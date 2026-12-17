@@ -490,20 +490,39 @@ body {
     text-shadow: var(--overlay-shadow);
   }
 
-  .Root__main-view::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 9999;
-    background: rgb(0 0 0 / 80%);
-    pointer-events: none;
-  }
-
   .main-nowPlayingBar-left .main-nowPlayingWidget-coverArtButton,
   .main-coverSlotExpanded-container .cover-art {
     opacity: 0;
   }
+}
 
+:root[data-glass-inactive] .Root__main-view::after,
+.Root__top-container[data-library-open] .Root__main-view::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 9999;
+  background: rgb(0 0 0 / 80%);
+  pointer-events: none;
+}
+
+.main-view-container__scroll-node > [data-overlayscrollbars-viewport] {
+  container-type: scroll-state;
+}
+
+@container scroll-state(scrollable: top) {
+  :root:not([data-glass-inactive]) .Root__top-container:not([data-library-open])
+    .main-view-container__scroll-node > [data-overlayscrollbars-viewport]::before {
+    content: "";
+    display: block;
+    position: sticky;
+    top: 0;
+    z-index: 9999;
+    height: var(--nav-clearance);
+    margin-bottom: calc(-1 * var(--nav-clearance));
+    background: linear-gradient(black, rgb(0 0 0 / 75%) 55%, transparent);
+    pointer-events: none;
+  }
 }
 
 .global-nav .Root__main-view {
