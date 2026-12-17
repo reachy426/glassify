@@ -451,62 +451,43 @@ body {
   fill-opacity: 0.15;
 }
 
-/* A single backdrop prevents seams where the title bar meets the rails. */
-.global-nav .Root__top-container:not(:has(.over-cinema-scroll))::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  pointer-events: none;
-  background: rgba(var(--spice-rgb-player), 0.4);
-  backdrop-filter: var(--glass-filter, blur(15px) saturate(1.2));
-  --left: calc(var(--library-width, 0px) + var(--main-gap));
-  --right: calc(100% - var(--peek-width, 0px));
-  --bar: var(--nav-clearance);
-  --lr: min(var(--corner-radius), var(--left));
-  --rr: min(var(--corner-radius), var(--peek-width, 0px));
-  clip-path: polygon(0 0, 100% 0, 100% 100%, var(--right) 100%,
-    var(--right) var(--bar), var(--left) var(--bar), var(--left) 100%, 0 100%);
-  clip-path: shape(from 0 0, hline to 100%, vline to 100%, hline to var(--right),
-    vline to calc(var(--bar) + var(--rr)),
-    arc to calc(var(--right) - var(--rr)) var(--bar) of var(--rr) ccw,
-    hline to calc(var(--left) + var(--lr)),
-    arc to var(--left) calc(var(--bar) + var(--lr)) of var(--lr) ccw,
-    vline to 100%, hline to 0, close);
-}
-
-.global-nav .Root__top-container:has(> .Root__nav-bar[hidden]) {
-  &::before {
-    --left: 0px;
-  }
-
-  &:not(:has(> .Root__right-sidebar > .Root__right-sidebar-peek:not(.Root__right-sidebar-expanded)))::before {
-    height: var(--nav-clearance);
-    clip-path: none;
-  }
-}
-
-:root[data-glass-inactive] {
+/* Only the focused player samples the content behind it. */
+:root {
   --glass-filter: none;
   --overlay-shadow: 0 1px 3px rgb(0 0 0 / 95%), 0 0 1px black;
 
-  .Root__top-container::before,
   .main-topBar-container::after,
   .main-topBar-background.main-topBar-backgroundWithFade::after {
     content: none;
   }
 
-  .main-nowPlayingBar-nowPlayingBar,
   .main-globalNav-searchInputSection .main-actionBar-ActionBarContainer,
   .main-trackList-trackListHeader,
   .main-topBar-background,
-  .main-contextMenu-menu,
   .main-navBar-mainNav > div,
-  .Root__globalNav :is(button, .main-userWidget-box, .main-topBar-searchBar, .glass-library-toggle),
+  .Root__globalNav :is(button, .main-userWidget-box, .main-topBar-searchBar, .main-globalNav-navLink),
   .Root__main-view [data-encore-id="chip"][aria-checked="false"] > span {
     background-color: transparent !important;
     border-color: transparent !important;
     box-shadow: none !important;
+  }
+
+  :is(.Root__globalNav, .Root__nav-bar, .main-topBar-container, .main-trackList-trackListHeader),
+  .Root__globalNav input,
+  .Root__nav-bar :is(input, button),
+  .Root__main-view [data-encore-id="chip"][aria-checked="false"] > span {
+    text-shadow: var(--overlay-shadow);
+  }
+}
+
+:root[data-glass-inactive] {
+  .main-nowPlayingBar-nowPlayingBar,
+  .main-contextMenu-menu {
+    background-color: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    backdrop-filter: none;
+    text-shadow: var(--overlay-shadow);
   }
 
   .Root__main-view::after {
@@ -523,12 +504,6 @@ body {
     opacity: 0;
   }
 
-  :is(.Root__globalNav, .Root__nav-bar, .main-nowPlayingBar-nowPlayingBar, .main-topBar-container, .main-trackList-trackListHeader, .main-contextMenu-menu),
-  .Root__globalNav input,
-  .Root__nav-bar :is(input, button),
-  .Root__main-view [data-encore-id="chip"][aria-checked="false"] > span {
-    text-shadow: var(--overlay-shadow);
-  }
 }
 
 .global-nav .Root__main-view {
@@ -616,7 +591,7 @@ body {
   box-shadow:
     hsl(var(--shadow-color) / 0.35) 0px 2.5px 2.1px -5px,
     rgba(0, 0, 0, 0.3) 0px 8px 16px -8px;
-  backdrop-filter: var(--glass-filter, blur(15px) saturate(1.2));
+  backdrop-filter: blur(15px) saturate(1.2);
   padding-inline: 10px !important;
   align-items: center;
   justify-content: space-between;

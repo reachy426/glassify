@@ -1,6 +1,8 @@
 # Glassify
 
-Glassify is a [Spicetify](https://spicetify.app/) theme for Spotify desktop. The compact top bar and sidebars share a continuous glass surface with rounded inner corners. Album artwork and playlist colors show through as you scroll. Dark and light schemes are included.
+Glassify is a [Spicetify](https://spicetify.app/) theme for Spotify desktop. On the **low-cost** branch, only the floating player uses glass while Spotify is focused. The top bar, sidebars and pinned headers stay transparent without blurring the page. Dark and light schemes are included.
+
+The screenshots below show the [main](https://github.com/reachy426/glassify/tree/main) layout with glass navigation. For the original glass treatment, see [blur-all](https://github.com/reachy426/glassify/tree/blur-all).
 
 ![Best of .ORG 2026 with the library hidden, Now Playing open and the floating player visible](Screenshots/playlist.png)
 
@@ -8,7 +10,7 @@ Glassify is a [Spicetify](https://spicetify.app/) theme for Spotify desktop. The
 
 ### Three ways to use Your Library
 
-- **Hidden:** Open a playlist, album or artist and the entire left sidebar disappears, including the cover icons. Click the circular sidebar button next to Back to bring it back.
+- **Hidden:** Open a playlist, album or artist and the entire left sidebar disappears, including the cover icons. Click the sidebar button next to Back to bring it back.
 - **Cover rail:** Click the icon beside **Your Library** to collapse the list into a column of covers. Click the icon again to expand it.
 - **Full library:** Browse, search and filter your collection over the current page. The content underneath stays in place as you resize or hide the library.
 
@@ -22,9 +24,9 @@ The floating player stays visible by default. Click **Auto-hide player** next to
 
 ### More room for music
 
-- Collapse **Now Playing** to a slim glass strip over the right edge of the page. Click the arrow to reopen it.
+- Collapse **Now Playing** to a slim strip over the right edge of the page. Click the arrow to reopen it.
 - Canvas loops pause when you scroll them out of view, collapse **Now Playing** or minimize Spotify. They resume when visible again if the music is still playing.
-- When you switch to another app, the main content dims and the glass backgrounds turn transparent. Library covers and artist photos stay visible. The floating player hides its artwork but keeps its controls in place. Return to Spotify to restore the full view.
+- When you switch to another app, the main content dims and the player loses its blur and hides its artwork. Library covers, artist photos and playback controls stay visible. Return to Spotify to restore normal brightness and the glass player.
 - On Home, the filter buttons float individually over the artwork instead of sitting on a full-width panel.
 - On macOS, the navigation buttons line up with the window controls.
 
@@ -35,7 +37,7 @@ You’ll need the Spotify desktop app and a working [Spicetify installation](htt
 ### macOS and Linux
 
 ```bash
-git clone https://github.com/reachy426/glassify.git
+git clone --branch low-cost https://github.com/reachy426/glassify.git
 cd glassify
 theme_dir="$(dirname "$(spicetify -c)")/Themes"
 mkdir -p "$theme_dir"
@@ -45,7 +47,7 @@ cp -R Glassify "$theme_dir/"
 ### Windows (PowerShell)
 
 ```powershell
-git clone https://github.com/reachy426/glassify.git
+git clone --branch low-cost https://github.com/reachy426/glassify.git
 Set-Location glassify
 $themeDir = Join-Path (Split-Path (spicetify -c)) "Themes"
 New-Item -ItemType Directory -Force -Path $themeDir | Out-Null
