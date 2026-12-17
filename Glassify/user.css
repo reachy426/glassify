@@ -496,6 +496,13 @@ body {
   }
 }
 
+/* Recent searches: 1.4 × Spotify's 398px cap, clear of the player. */
+.main-globalNav-searchInputSection:has(input:placeholder-shown) #search-dropdown .main-actionBar-ActionBarContainer {
+  max-height: min(557px, calc((100vh - var(--nav-clearance) - var(--player-bottom) - 72px) / 0.7));
+}
+
+:root:not([data-glass-inactive]) .Root__top-container:has(.main-topBar-searchBar[aria-expanded="true"])
+  :is(.Root__main-view, .Root__right-sidebar, .Root__nav-bar)::after,
 :root[data-glass-inactive] .Root__main-view::after,
 .Root__top-container[data-library-open] .Root__main-view::after {
   content: "";
@@ -1635,8 +1642,19 @@ section[class*="Section"],
 }
 
 /* --- Fixes: fullscreen lyrics header, volume slider, titlebar inset --- */
+/* Replace the full-width window drag strip with the cinema header's empty space. */
+body:has(.over-cinema-scroll) .body-drag-top {
+  display: none !important;
+}
+
 /* Center the cinema title without moving the media controls. */
 .Root__top-container > :has(.over-cinema-scroll) > [style*="--header-text-color"] {
+  -webkit-app-region: drag;
+
+  :is(a, button, [role="radio"], [role="button"]) {
+    -webkit-app-region: no-drag;
+  }
+
   display: grid;
   grid-template-columns: 1fr minmax(0, max-content) 1fr;
   padding-inline: 16px;
