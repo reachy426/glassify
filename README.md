@@ -1,8 +1,30 @@
 # Glassify
 
-Glassify is a Liquid Glass–inspired [Spicetify](https://spicetify.app/) theme for Spotify desktop. It brings translucent panels, a redesigned playback bar, and a macOS Tahoe–inspired layout to Spotify, with dark and light color schemes.
+Glassify is a [Spicetify](https://spicetify.app/) theme for Spotify desktop. The compact top bar and sidebars share a continuous glass surface with rounded inner corners. Album artwork and playlist colors show through as you scroll. Dark and light schemes are included.
 
-![Glassify dark theme in Spotify](Screenshots/glassify-dark.png)
+![Best of .ORG 2026 with the library hidden, Now Playing open and the floating player visible](Screenshots/playlist.png)
+
+## What’s different
+
+### Three ways to use Your Library
+
+- **Hidden:** Open a playlist, album or artist and the entire left sidebar disappears, including the cover icons. Click the circular sidebar button next to Back to bring it back.
+- **Cover rail:** Click the icon beside **Your Library** to collapse the list into a column of covers. Click the icon again to expand it.
+- **Full library:** Browse, search and filter your collection over the current page. The content underneath stays in place as you resize or hide the library.
+
+![Daily Mix 2 with the compact cover rail on the left and lyrics on the right](Screenshots/cover-rail.png)
+
+### Playback controls that stay out of the way
+
+The floating player stays centered and keeps its width when you switch library views. With the full library open, it slides away so you can reach the bottom of the list. Move the pointer to the bottom edge of the window or tab into the controls to bring it back.
+
+![Discover Weekly with the full library open, the player hidden and Now Playing reduced to an arrow](Screenshots/library.png)
+
+### More room for music
+
+- Collapse **Now Playing** to a slim glass strip over the right edge of the page. Click the arrow to reopen it.
+- On Home, the filter buttons float individually over the artwork instead of sitting on a full-width panel.
+- On macOS, the navigation buttons line up with the window controls.
 
 ## Install
 
@@ -34,6 +56,8 @@ Copy-Item -Recurse -Force .\Glassify $themeDir
 spicetify config current_theme Glassify color_scheme Glass-dark inject_css 1 replace_colors 1 inject_theme_js 1
 spicetify apply
 ```
+
+Keep `inject_theme_js` enabled for the sidebar button and automatic hiding when you open a playlist, album or artist.
 
 If Spicetify asks for a Spotify backup on first use, run `spicetify backup apply` instead. Restart Spotify if the theme doesn’t appear immediately.
 

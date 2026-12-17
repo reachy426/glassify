@@ -40,20 +40,48 @@ waitForElement(
   }
 );
 
-// adjust topbar margin with left sidebar width
-waitForElement([".Root__nav-bar, #Desktop_LeftSidebar_Id"], ([resizer]) => {
-  function updateVariable() {
-    const computedStyle = getComputedStyle(resizer);
-    const value =
-      Number(computedStyle.getPropertyValue("--left-sidebar-width").trim()) ||
-      resizer.clientWidth;
-    waitForElement([".Root__globalNav"], ([globalNav]) => {
-      globalNav.style.setProperty("--left-sidebar-width", value);
+waitForElement([".Root__nav-bar, #Desktop_LeftSidebar_Id"], ([sidebar]) => {
+  const shell = sidebar.closest(".Root__top-container");
+  const observer = new ResizeObserver(([entry]) => {
+    const width = Math.round(entry.borderBoxSize[0].inlineSize);
+    shell.toggleAttribute("data-library-open", width >= 121);
+    shell.style.setProperty("--library-width", `${width}px`);
+  });
+  observer.observe(sidebar, { box: "border-box" });
+  waitForElement([".main-globalNav-historyButtons"], ([history]) => {
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "glass-library-toggle";
+    if (sidebar.id) toggle.setAttribute("aria-controls", sidebar.id);
+    toggle.innerHTML = `<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+      <rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/>
+    </svg>`;
+    function updateToggle() {
+      const visible = !sidebar.hidden;
+      toggle.setAttribute("aria-expanded", String(visible));
+      toggle.title = document.documentElement.lang.startsWith("zh")
+        ? (visible ? "隐藏左侧栏" : "显示左侧栏")
+        : (visible ? "Hide left sidebar" : "Show left sidebar");
+      toggle.setAttribute("aria-label", toggle.title);
+    }
+    toggle.addEventListener("click", () => {
+      sidebar.hidden = !sidebar.hidden;
+      updateToggle();
     });
-  }
-  const observer = new ResizeObserver(updateVariable);
-  observer.observe(resizer);
-  updateVariable();
+    updateToggle();
+    history.prepend(toggle);
+
+    const routes = Spicetify.Platform.History;
+    let previousPath = routes.location.pathname;
+    routes.listen(({ pathname }) => {
+      if (pathname === previousPath) return;
+      previousPath = pathname;
+      if (!sidebar.hidden && /^\/(playlist|artist|album)\/[^/]+/.test(pathname)) {
+        sidebar.hidden = true;
+        updateToggle();
+      }
+    });
+  });
 });
 
 let version;
