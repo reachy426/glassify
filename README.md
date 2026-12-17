@@ -4,6 +4,16 @@ Glassify is a [Spicetify](https://spicetify.app/) theme for Spotify desktop. The
 
 ![Best of .ORG 2026 with the library hidden, Now Playing open and the floating player visible](Screenshots/playlist.png)
 
+## Choose a branch
+
+| Branch | Spotify focused | Spotify unfocused |
+| --- | --- | --- |
+| [blur-all](https://github.com/reachy426/glassify/tree/blur-all) | Glass navigation, sidebars and player | Glass stays on; no dimming |
+| [main](https://github.com/reachy426/glassify/tree/main) (default) | Glass navigation, sidebars and player | Glass turns off and the main content dims |
+| [low-cost](https://github.com/reachy426/glassify/tree/low-cost) | Only the player uses glass. Expanding Your Library dims the page; otherwise a gradient stays inside the top bar when scrolled | Glass turns off and the main content dims |
+
+On **low-cost**, opening the full library dims the main content by 80% without dimming the library or playback controls. With the cover rail visible or the library hidden, scrolling down reveals a static gradient that fades out at the bottom of the top bar. Scroll back to the top to clear it.
+
 ## What’s different
 
 ### Three ways to use Your Library
