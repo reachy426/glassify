@@ -1,0 +1,10 @@
+{
+  "name": "glassify-browser-tests",
+  "private": true,
+  "scripts": {
+    "test": "playwright test theme.spec.js --workers=1 --reporter=list --output=node_modules/.results"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0"
+  }
+}

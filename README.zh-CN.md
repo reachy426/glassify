@@ -48,7 +48,7 @@ Glassify 是一款适用于 Spotify 桌面客户端的 [Spicetify](https://spice
 
 ## 安装
 
-请先安装 Spotify 桌面客户端，并按[官方说明](https://spicetify.app/docs/advanced-usage/installation/)配置 Spicetify。
+请使用带有新版资料库的 Spotify 桌面客户端，并按[官方说明](https://spicetify.app/docs/advanced-usage/installation/)配置 Spicetify。`low-cost` 不再支持旧版侧栏及自定义文件夹封面，不会删除已保存的图片。
 
 以下命令安装 `low-cost`。若要安装其他版本，把 `--branch` 后的分支名换成 `main` 或 `blur-all`。
 
@@ -84,6 +84,10 @@ spicetify apply
 切换浅色模式：运行 `spicetify config color_scheme Glass-light`，再运行 `spicetify apply`。切回深色时将 `Glass-light` 换成 `Glass-dark`。
 
 恢复原版客户端：运行 `spicetify restore`。**这也会移除客户端上的其他 Spicetify 自定义设置。**
+
+## 浏览器测试
+
+安装 Node.js 后，依次运行 `cd tests`、`npm ci`、`npx playwright install chromium --only-shell` 和 `npm test`。测试在独立浏览器中运行，无需登录 Spotify。
 
 ## 致谢
 

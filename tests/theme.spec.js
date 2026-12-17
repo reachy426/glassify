@@ -1,0 +1,224 @@
+const { test, expect } = require("@playwright/test");
+const { readFileSync } = require("node:fs");
+const { join } = require("node:path");
+
+const theme = join(__dirname, "../Glassify");
+const playback =
+  '<div class="playback-bar"><div class="progress-bar"><div class="x-progressBar-fillColor"></div></div><input type="range" max="240000" value="1000"></div>';
+const controls = `<div class="main-nowPlayingBar-nowPlayingBar" style="height:60px"><div class="main-nowPlayingBar-center">${playback}</div></div>`;
+const shell = `<div class="Root__top-container">
+  <div class="Root__globalNav"><div class="main-globalNav-historyButtons"></div></div>
+  <div class="Root__nav-bar" style="width:72px"><div class="main-yourLibraryX-headerIsCollapsed"></div></div>
+  <div class="Root__main-view">${playback}</div>
+  <div class="Root__now-playing-bar">${controls}</div>
+</div>`;
+const bar = ".main-nowPlayingBar-nowPlayingBar";
+const mode = ".glass-player-mode";
+
+// A private origin keeps the theme's persisted settings away from Spotify.
+test.beforeEach(async ({ page }) => {
+  await page.route("http://glassify.test/", (route) =>
+    route.fulfill({ contentType: "text/html", body: `<!doctype html>${shell}` }),
+  );
+  await page.goto("http://glassify.test/");
+  await page.addStyleTag({ content: "* { box-sizing: border-box } body { margin: 0 }" });
+  await page.addStyleTag({ path: join(theme, "user.css") });
+});
+
+async function connect(page) {
+  await page.evaluate(() => {
+    const routes = new Set();
+    window.navigate = (pathname) => routes.forEach((fn) => fn({ pathname }));
+    window.Spicetify = {
+      Platform: {
+        PlayerAPI: { getState: () => ({ isPaused: false }) },
+        History: {
+          location: { pathname: "/" },
+          listen(fn) {
+            routes.add(fn);
+            return () => routes.delete(fn);
+          },
+        },
+      },
+      Player: Object.assign(new EventTarget(), {
+        formatTime: (ms) => `${ms / 1000}s`,
+      }),
+    };
+  });
+}
+
+async function start(page) {
+  await connect(page);
+  await page.addScriptTag({ path: join(theme, "theme.js") });
+}
+
+test("late Spotify APIs, two progress bars and a replacement player", async ({ page }) => {
+  await page.addScriptTag({ path: join(theme, "theme.js") });
+  await connect(page);
+  await expect(page.locator(mode)).toHaveCount(1);
+  await expect(page.locator(".Root__main-view .prog-tooltip")).toHaveCount(0);
+  await expect(page.locator(".Root__main-view .playback-bar")).toHaveCSS("position", "static");
+  await page.locator(`${bar} .playback-bar`).hover();
+  await expect(page.locator(".prog-tooltip")).toHaveText("1s / 240s");
+  await page.locator(`${bar} input`).evaluate((e) => {
+    e.step = "15000";
+    e.setAttribute("value", "17000");
+  });
+  await expect(page.locator(".prog-tooltip")).toHaveText("17s / 240s");
+  for (const state of ["auto", "compact"]) {
+    await page.locator(mode).click();
+    await expect(page.locator(bar)).toHaveAttribute("data-player-mode", state);
+  }
+  await page.locator(bar).evaluate((e, html) => {
+    e.outerHTML = html;
+  }, controls);
+  await expect(page.locator(bar)).toHaveAttribute("data-player-mode", "compact");
+  await expect(page.locator(`${bar} .prog-tooltip`)).toHaveCount(1);
+  await expect(page.locator(`${bar} .playback-bar`)).toHaveCSS("width", "1280px");
+  await page.locator(mode).click();
+  await expect(page.locator(bar)).toHaveAttribute("data-player-mode", "fixed");
+});
+
+test("navigation still hides the library after the toolbar is rebuilt", async ({ page }) => {
+  await start(page);
+  await page.locator(".main-globalNav-historyButtons").evaluate((e) => e.replaceWith(e.cloneNode(false)));
+  for (const type of ["playlist", "album", "artist"]) {
+    await page.evaluate((type) => window.navigate(`/${type}/123`), type);
+    await expect(page.locator(".Root__nav-bar")).toHaveJSProperty("hidden", true);
+    await page.locator(".glass-library-toggle").click();
+    await expect(page.locator(".Root__nav-bar")).toHaveJSProperty("hidden", false);
+  }
+});
+
+test("compact color follows a late preview and clears on removal", async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem("glassify:player-mode", "compact"));
+  await start(page);
+  await page
+    .locator(".Root__top-container")
+    .evaluate((root) =>
+      root.insertAdjacentHTML(
+        "beforeend",
+        '<aside class="Root__right-sidebar"><div data-npv-root><div data-testid="lyrics-npv-section" style="--lyrics-color-background:red"></div></div></aside>',
+      ),
+    );
+  const preview = page.getByTestId("lyrics-npv-section");
+  const color = () => page.locator(bar).evaluate((e) => e.style.getPropertyValue("--preview-color"));
+  expect(await color()).toBe("red");
+  await preview.evaluate((e) => e.style.setProperty("--lyrics-color-background", "blue"));
+  expect(await color()).toBe("blue");
+  await preview.evaluate((e) => e.remove());
+  expect(await color()).toBe("");
+});
+
+test("only normal progress animates, not seeks or track changes", async ({ page }) => {
+  await start(page);
+  const fill = page.locator(`${bar} .x-progressBar-fillColor`);
+  const seek = (value) =>
+    page.locator(`${bar} input`).evaluate((el, value) => el.setAttribute("value", value), value);
+  await seek(16000);
+  await expect(fill).toHaveCSS("transition-duration", "0s");
+  await seek(16100);
+  await expect(fill).toHaveCSS("transition-duration", "1s");
+  await seek(1000);
+  await expect(fill).toHaveCSS("transition-duration", "0s");
+  await seek(1100);
+  await page.evaluate(() => Spicetify.Player.dispatchEvent(new Event("songchange")));
+  await expect(fill).toHaveCSS("transition-duration", "0s");
+});
+
+test("podcast Play stays centered between the seek buttons in a narrow window", async ({ page }) => {
+  await page.setViewportSize({ width: 790, height: 620 });
+  await page.addStyleTag({ content: ".player-controls__buttons button{width:32px;height:32px}" });
+  await page.locator(bar).evaluate((el) => {
+    el.insertAdjacentHTML("afterbegin", '<div class="main-nowPlayingBar-left"></div>');
+    el.insertAdjacentHTML("beforeend", '<div class="main-nowPlayingBar-right"></div>');
+  });
+  await page.locator(".main-nowPlayingBar-center").evaluate((el) =>
+    el.insertAdjacentHTML(
+      "afterbegin",
+      `
+    <div class="player-controls__buttons">
+      <div class="player-controls__left"><button></button><button></button><button data-testid="control-button-seek-back-15"></button></div>
+      <button id="play"></button>
+      <div class="player-controls__right"><button id="skip"></button><button></button><button style="width:48px"></button></div>
+    </div>`,
+    ),
+  );
+  await start(page);
+  const play = await page.locator("#play").boundingBox();
+  const prev = await page.getByTestId("control-button-seek-back-15").boundingBox();
+  const next = await page.locator("#skip").boundingBox();
+  expect(play.x + play.width / 2).toBeCloseTo(395, 0);
+  expect(prev.x + prev.width).toBeLessThan(play.x);
+  expect(next.x).toBeGreaterThan(play.x + play.width);
+});
+
+test("missing APIs stop retrying after 30 seconds", async ({ page }) => {
+  await page.clock.install();
+  await page.addScriptTag({ path: join(theme, "theme.js") });
+  await page.clock.runFor(31000);
+  await connect(page);
+  await page.clock.runFor(3000);
+  await expect(page.locator(mode)).toHaveCount(0);
+});
+
+test("offscreen artwork pauses, then resumes without touching podcast video", async ({ page }) => {
+  await start(page);
+  await page.evaluate(async () => {
+    const sidebar = document.createElement("aside");
+    sidebar.className = "Root__right-sidebar";
+    sidebar.innerHTML =
+      "<div data-npv-root><video loop muted playsinline></video><video controls muted playsinline></video></div>";
+    document.querySelector(".Root__top-container").append(sidebar);
+    const canvas = document.createElement("canvas");
+    const stream = canvas.captureStream();
+    const playing = [...sidebar.querySelectorAll("video")].map((video) => {
+      video.srcObject = stream;
+      return video.play();
+    });
+    canvas.getContext("2d").fillRect(0, 0, 20, 20);
+    await Promise.all(playing);
+  });
+  const artwork = page.locator("video[loop]");
+  await artwork.evaluate((e) => (e.style.transform = "translateY(200vh)"));
+  await expect(artwork).toHaveJSProperty("paused", true);
+  await expect(page.locator("video[controls]")).toHaveJSProperty("paused", false);
+  await artwork.evaluate((e) => (e.style.transform = "none"));
+  await expect(artwork).toHaveJSProperty("paused", false);
+});
+
+for (const scheme of ["Glass-dark", "Glass-light"]) {
+  test(`${scheme}: search results center on the window and do not cover playback`, async ({ page }) => {
+    const colors = readFileSync(join(theme, "color.ini"), "utf8").split(`[${scheme}]`)[1].split("[")[0];
+    const vars = Array.from(
+      colors.matchAll(/^([\w-]+)\s*=\s*([a-f\d]{6})/gim),
+      (m) => `--spice-${m[1]}:#${m[2]};`,
+    ).join("");
+    await page.addStyleTag({ content: `:root{${vars}}` });
+    await start(page);
+    await page
+      .locator(".Root__globalNav")
+      .evaluate((nav) =>
+        nav.insertAdjacentHTML(
+          "beforeend",
+          '<div class="main-globalNav-searchSection"><input class="main-topBar-searchBar" aria-expanded="true"><div id="search-dropdown"><div class="main-actionBar-ActionBarContainer" style="height:700px"></div></div></div>',
+        ),
+      );
+    for (const width of [790, 1280]) {
+      await page.setViewportSize({ width, height: 620 });
+      const box = await page.locator("#search-dropdown > div").boundingBox();
+      expect(Math.abs(box.x + box.width / 2 - width / 2)).toBeLessThan(1);
+      expect(Math.abs(box.y + box.height / 2 - 310)).toBeLessThan(1);
+      expect(box.y + box.height).toBeLessThan((await page.locator(bar).boundingBox()).y);
+    }
+    await page.locator(".main-topBar-searchBar").evaluate((e) => e.setAttribute("aria-expanded", "false"));
+    const dim = await page
+      .locator(".Root__main-view")
+      .evaluate((e) => getComputedStyle(e, "::after").backgroundColor);
+    expect(dim).toBe("rgba(0, 0, 0, 0.15)");
+    await expect(page.locator(".main-topBar-searchBar")).toHaveCSS(
+      "color",
+      scheme === "Glass-dark" ? "rgb(240, 240, 240)" : "rgb(26, 26, 26)",
+    );
+  });
+}

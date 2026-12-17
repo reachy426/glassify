@@ -42,7 +42,7 @@ Click the dot above Play to cycle through three modes. Glassify remembers your c
 
 ## Install
 
-You’ll need the Spotify desktop app and a working [Spicetify installation](https://spicetify.app/docs/advanced-usage/installation/).
+You’ll need the current Spotify desktop app with Your Library and a working [Spicetify installation](https://spicetify.app/docs/advanced-usage/installation/). The `low-cost` branch no longer supports the legacy sidebar or custom folder images. Previously saved images are not deleted.
 
 ### macOS and Linux
 
@@ -78,6 +78,10 @@ If Spicetify asks for a Spotify backup on first use, run `spicetify backup apply
 To switch to light mode, run `spicetify config color_scheme Glass-light` followed by `spicetify apply`. Use `Glass-dark` to switch back.
 
 To restore the unmodified Spotify client, run `spicetify restore`. This also removes other Spicetify customizations from the client.
+
+## Browser checks
+
+With Node.js installed, run `cd tests`, `npm ci`, `npx playwright install chromium --only-shell`, then `npm test`. These checks run outside Spotify and do not use your account.
 
 ## Credits
 
