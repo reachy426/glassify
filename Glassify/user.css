@@ -437,6 +437,15 @@ body {
   background: rgba(var(--spice-rgb-text), 0.16);
 }
 
+.Root__globalNav .main-globalNav-searchContainer {
+  max-width: 420px;
+  margin-inline: auto;
+}
+
+.Root__right-sidebar .main-nowPlayingView-headerContainer:has([data-encore-id="tabs"]) {
+  margin-top: var(--nav-clearance);
+}
+
 .Root__globalNav .main-globalNav-browseButtonWrapper {
   border-inline-start: none !important;
 }
@@ -818,15 +827,6 @@ li div:has(> .main-yourLibraryX-rowCover) {
 .fRZRXRIV2YBCFLYgwDAr > svg {
   width: 15px;
   height: 15px;
-}
-
-/* remove hover effect */
-li > div > div::after {
-  background-color: var(--spice-main) !important;
-}
-
-li > div::after {
-  background-color: var(--spice-selected-row) !important;
 }
 
 /* give background to active playlist */
@@ -1485,8 +1485,8 @@ img.playlist-picture[src$=".svg"] {
   background-image: none !important;
 }
 
-li > div > div::after,
-li > div::after {
+li > div > div:where(:not([data-npv-root] [data-encore-id="listRow"]))::after,
+li > div:where(:not([data-npv-root] [data-encore-id="listRow"]))::after {
   background-color: var(--spice-main) !important;
 }
 
@@ -1924,6 +1924,48 @@ body:has(.over-cinema-scroll) .body-drag-top {
 .player-controls__buttons {
   gap: 12px !important;
   justify-content: center;
+}
+
+/* Podcasts have three controls on each side, including a wider sleep timer. */
+.main-nowPlayingBar-nowPlayingBar:not([data-player-mode="compact"])
+  .main-nowPlayingBar-center:has([data-testid="control-button-seek-back-15"]) {
+  flex-basis: 312px !important;
+
+  .player-controls__buttons {
+    display: grid;
+    grid-template-columns: 1fr 32px 1fr;
+    gap: 8px !important;
+  }
+
+  .player-controls__left {
+    justify-content: end;
+  }
+
+  .player-controls__right {
+    justify-content: start;
+  }
+
+  @media (max-width: 880px) {
+    flex-basis: 288px !important;
+
+    .player-controls__buttons,
+    .player-controls__left,
+    .player-controls__right {
+      gap: 4px !important;
+    }
+  }
+}
+
+@media (max-width: 800px) {
+  .main-nowPlayingBar-nowPlayingBar:has([data-testid="control-button-seek-back-15"]) {
+    .volume-bar.main-nowPlayingBar-volumeBar {
+      min-width: 48px !important;
+    }
+
+    .main-nowPlayingBar-extraControls {
+      gap: 2px !important;
+    }
+  }
 }
 
 /* Balanced spacing for right-side icons and volume */
