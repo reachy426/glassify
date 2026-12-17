@@ -12,7 +12,7 @@ Glassify is a [Spicetify](https://spicetify.app/) theme for Spotify desktop. On 
 | [main](https://github.com/reachy426/glassify/tree/main) (default) | Glass navigation, sidebars and player | Glass turns off and the main content dims |
 | [low-cost](https://github.com/reachy426/glassify/tree/low-cost) | Only the player uses glass. Expanding Your Library dims the page; otherwise a gradient stays inside the top bar when scrolled | Glass turns off and the main content dims |
 
-On **low-cost**, opening the full library dims the main content by 80% without dimming the library or playback controls. With the cover rail visible or the library hidden, scrolling down reveals a static gradient that fades out at the bottom of the top bar. Scroll back to the top to clear it.
+On **low-cost**, the page dims by 15% with the cover rail, 25% with the full library and 50% when you switch apps. Hiding the library restores full brightness. Opening search darkens the background further. With the rail visible or the library hidden, scrolling reveals a gradient inside the top bar.
 
 ![Husbands artist page on low-cost with transparent navigation, the Now Playing panel and a glass player](Screenshots/husbands.png)
 
@@ -21,12 +21,16 @@ On **low-cost**, opening the full library dims the main content by 80% without d
 ### Three ways to use Your Library
 
 - **Hidden:** Open a playlist, album or artist and the entire left sidebar disappears, including the cover icons. Click the sidebar button next to Back to bring it back.
-- **Cover rail:** Click the icon beside **Your Library** to collapse the list into a column of covers. Click the icon again to expand it.
-- **Full library:** Browse, search and filter your collection over the current page. The content underneath stays in place as you resize or hide the library.
+- **Cover rail:** Left-click the sidebar button next to Back to show floating covers. Left-click again to hide them.
+- **Full library:** Right-click the same button (or press Shift+Enter when focused) to show the full list. Repeat to hide it. The icon reflects the current width.
 
 ### Playback controls that stay out of the way
 
-The floating player stays visible by default. Click **Auto-hide player** next to the Liked Songs button to hide it while scrolling or while the full library is open. Move the pointer to the bottom edge or tab into the controls to bring it back. Click the button again to keep the player visible. Glassify remembers your choice.
+Click the dot above Play to cycle through three modes. Glassify remembers your choice.
+
+- **Fixed (solid dot):** The full player stays visible.
+- **Auto-hide (ring):** The player hides while scrolling or when the library is expanded. Move the pointer to the bottom edge or tab into the controls to reveal it.
+- **Compact (ring with a dot):** Previous, Play/Pause and Next float without a glass background. Drag the progress bar along the bottom edge of the window to seek. Click the dot again to restore the full player.
 
 ### More room for music
 

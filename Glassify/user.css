@@ -223,13 +223,6 @@ body {
   margin-left: 20px;
 }
 
-/* 1) Treat playbar as flex with ordering */
-.main-nowPlayingBar-nowPlayingBar {
-  display: flex !important;
-  align-items: center !important;
-}
-
-/* Album cover smaller */
 .main-nowPlayingBar-coverArt {
   width: 20px !important;
   height: 20px !important;
@@ -363,19 +356,17 @@ body {
 
 .global-nav .Root__main-view {
   grid-column: 1 / 3 !important;
-  margin-left: 0;
   isolation: isolate;
   border-radius: var(--corner-radius) var(--corner-radius) 0 0 !important;
 }
 
 .Root__main-view {
-  border-radius: var(--corner-radius) var(--corner-radius) 0 0 !important;
   grid-area: main-view !important;
   margin-left: 10px;
   margin-right: 10px;
 }
 .main-topBar-background {
-  border-radius: var(--corner-radius) var(--corner-radius) !important;
+  border-radius: var(--corner-radius) !important;
   backdrop-filter: var(--glass-filter, blur(15px) saturate(1.2));
   margin-left: 20px;
   margin-right: 20px;
@@ -446,9 +437,8 @@ body {
   background: rgba(var(--spice-rgb-text), 0.16);
 }
 
-.glass-library-toggle[aria-expanded="true"] rect {
-  fill: currentColor;
-  fill-opacity: 0.15;
+.Root__globalNav .main-globalNav-browseButtonWrapper {
+  border-inline-start: none !important;
 }
 
 /* Only the focused player samples the content behind it. */
@@ -501,25 +491,57 @@ body {
   max-height: min(557px, calc((100vh - var(--nav-clearance) - var(--player-bottom) - 72px) / 0.7));
 }
 
+.Root__top-container:where(:has(> .Root__nav-bar:not([hidden]))) {
+  --content-dim: 15%;
+}
+
+.Root__top-container[data-library-open] {
+  --content-dim: 25%;
+}
+
+.Root__top-container[data-library-open] > .Root__nav-bar::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 calc(-1 * var(--main-gap));
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(to right, rgb(0 0 0 / 32%), rgb(0 0 0 / 22%) 55%, transparent);
+}
+
+:root[data-glass-inactive] .Root__top-container {
+  --content-dim: 50%;
+}
+
+:root:not([data-glass-inactive]) .Root__top-container:has(.main-topBar-searchBar[aria-expanded="true"]) {
+  --content-dim: 80%;
+}
+
 :root:not([data-glass-inactive]) .Root__top-container:has(.main-topBar-searchBar[aria-expanded="true"])
   :is(.Root__main-view, .Root__right-sidebar, .Root__nav-bar)::after,
 :root[data-glass-inactive] .Root__main-view::after,
-.Root__top-container[data-library-open] .Root__main-view::after {
+.Root__top-container:has(> .Root__nav-bar:not([hidden])) .Root__main-view::after {
   content: "";
   position: absolute;
   inset: 0;
   z-index: 9999;
-  background: rgb(0 0 0 / 80%);
+  background: rgb(0 0 0 / var(--content-dim));
   pointer-events: none;
 }
 
-.main-view-container__scroll-node > [data-overlayscrollbars-viewport] {
+.Root__right-sidebar > .LayoutResizer__inline-start {
+  inset-inline-start: 0 !important;
+  z-index: 3;
+}
+
+.main-view-container__scroll-node > [data-overlayscrollbars-viewport],
+.Root__right-sidebar [data-npv-root] [data-overlayscrollbars-viewport] {
   container-type: scroll-state;
 }
 
 @container scroll-state(scrollable: top) {
   :root:not([data-glass-inactive]) .Root__top-container:not([data-library-open])
-    .main-view-container__scroll-node > [data-overlayscrollbars-viewport]::before {
+    .main-view-container__scroll-node > [data-overlayscrollbars-viewport]::before,
+  :root:not([data-glass-inactive]) .Root__right-sidebar [data-npv-root] [data-overlayscrollbars-viewport]::before {
     content: "";
     display: block;
     position: sticky;
@@ -590,12 +612,36 @@ body {
   --progress-bar-radius: 999px;
   --fg-color: var(--spice-accent);
   --bg-color: var(--spice-accent_inactive);
-  position: fixed;
+  position: absolute;
   justify-content: center;
   align-items: center;
-  bottom: 0px;
-  max-width: 40%;
-  left: 38%;
+  top: calc(50% + 22px);
+  left: 0;
+  width: 100%;
+}
+
+.main-nowPlayingBar-nowPlayingBar:not([data-player-mode="compact"]) .playback-bar {
+  width: min(32vw, 340px);
+  left: 50%;
+  transform: translateX(-50%);
+
+  &::after {
+    content: "";
+    position: absolute;
+    right: -2px;
+    top: calc(50% - 2px);
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #fffc;
+    box-shadow: 0 1px 2px #0008;
+    pointer-events: none;
+  }
+}
+
+.playback-bar .progress-bar {
+  right: 0;
+  top: 0;
 }
 
 .main-topBar-searchBar {
@@ -605,11 +651,12 @@ body {
 }
 
 .main-nowPlayingBar-nowPlayingBar {
+  display: flex !important;
   position: fixed !important;
   left: 50%;
   bottom: var(--player-bottom);
   transform: translateX(-50%);
-  width: min(78vw, 880px) !important;
+  width: min(calc(100vw - 32px), clamp(860px, 88vw, 1000px)) !important;
   max-height: 60px;
   background-color: var(--spice-player) 0.1 !important;
   border-radius: 999px;
@@ -619,7 +666,7 @@ body {
     rgba(0, 0, 0, 0.3) 0px 8px 16px -8px;
   backdrop-filter: blur(15px) saturate(1.2);
   padding-inline: 10px !important;
-  align-items: center;
+  align-items: center !important;
   justify-content: space-between;
 }
 
@@ -651,26 +698,11 @@ body {
   padding: 8px;
 }
 
-/* rearrange player bar */
-.main-nowPlayingBar-left {
-  order: 1;
-  flex: 1;
-  width: auto;
-  min-width: unset !important;
-}
-
-.main-nowPlayingBar-center {
-  order: 0;
-  flex: 1;
-  width: auto;
-  min-width: unset !important;
-}
-
+.main-nowPlayingBar-left,
+.main-nowPlayingBar-center,
 .main-nowPlayingBar-right {
-  order: 2;
-  flex: 1;
   width: auto;
-  min-width: unset !important;
+  min-width: 0 !important;
 }
 
 /* hide time elapsed */
@@ -682,11 +714,12 @@ body {
 /* custom dynamic prog tooltip */
 .playback-bar .prog-tooltip {
   position: absolute;
-  width: 60%;
+  width: 132px;
   height: 25px;
-  top: 35px;
-  left: clamp(12px, var(--progress, 0%) - 30%, 40% - 12px);
-  padding: 10px 10px;
+  top: calc(100% + 2px);
+  left: clamp(8px, var(--progress, 0%) - 66px, 100% - 140px);
+  line-height: 23px;
+  pointer-events: none;
   border-radius: 25px;
   border: 1px solid rgba(255, 255, 255, 0.1) !important;
   text-align: center;
@@ -820,23 +853,38 @@ li > div::after {
   margin-top: -8px;
 }
 
-.main-yourLibraryX-collapseButton button,
+.main-yourLibraryX-headerIsCollapsed .main-yourLibraryX-collapseButton,
 .main-yourLibraryX-collapseButton button > span:has(svg) {
+  display: none !important;
+}
+
+.main-yourLibraryX-collapseButton button {
+  padding-inline: 0 !important;
+  gap: 0 !important;
   transform: none !important;
-  opacity: 1 !important;
 }
 
-.main-yourLibraryX-headerIsCollapsed .main-yourLibraryX-collapseButton button > span:first-child {
-  opacity: 0 !important;
-}
+.Root__nav-bar:has(.main-yourLibraryX-headerIsCollapsed) {
+  .main-yourLibraryX-header {
+    padding-block: 1px 0 !important;
+  }
 
-.main-yourLibraryX-collapseButton button svg {
-  width: 24px !important;
-  height: 24px !important;
-}
+  .main-yourLibraryX-libraryRootlist {
+    margin-top: -4px;
+  }
 
-.main-yourLibraryX-collapseButton button > span:has(svg) {
-  background: transparent !important;
+  :is(.main-yourLibraryX-header, .main-yourLibraryX-libraryRootlist, .main-rootlist-wrapper, [data-encore-id="listRow"]) {
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .main-yourLibraryX-listItem div:has(> img) {
+    box-shadow: 0 2px 5px #0006, 0 0 0 1px #ffffff26;
+  }
+
+  svg {
+    filter: drop-shadow(0 1px 2px #000a);
+  }
 }
 
 .Root__nav-bar [data-encore-id="listRow"] {
@@ -896,24 +944,12 @@ li > div::after {
   color: var(--spice-sidebar-text);
 }
 
-/* Main window background very close to Apple Music */
-.Root__main-view,
-.Root__top-container,
-.global-nav .Root__main-view {
-  background-color: var(--spice-main) !important;
-  background-image: none !important;
-}
-
-/* Remove playlist body gradient, keep flat light background */
+/* Remove playlist body gradient */
 .main-entityHeader-withBackgroundImage
   + .main-view-container__scroll-node-child,
 .main-entityHeader-background.main-entityHeader-overlay::after {
   background: transparent !important;
 }
-.main-topBar-background {
-  border-radius: var(--corner-radius);
-}
-
 .main-topBar-overlay,
 .main-trackList-trackListHeader {
   background-color: transparent !important;
@@ -1135,7 +1171,6 @@ input {
 
 .Root__top-container {
   padding: 10px 0;
-  background-color: transparent !important;
 }
 
 .Root__right-sidebar {
@@ -1143,7 +1178,6 @@ input {
 }
 
 .Root__main-view {
-  background-color: transparent !important;
   border-radius: var(--corner-radius) var(--corner-radius) 0 0 !important;
   border: 0px solid #ffffff10;
 }
@@ -1218,8 +1252,17 @@ input {
   background-color: var(--spice-tab-active);
 }
 
-.Root__nav-bar .main-rootlist-rootlist .os-scrollbar-handle {
-  display: none;
+/* Narrow the paint, not the drag target. */
+.os-scrollbar-vertical:not(:hover, :active) .os-scrollbar-handle {
+  mask: linear-gradient(black, black) center / 2px 100% no-repeat;
+}
+
+.os-scrollbar-horizontal:not(:hover, :active) .os-scrollbar-handle {
+  mask: linear-gradient(black, black) center / 100% 2px no-repeat;
+}
+
+.playback-progressbar:not(:hover, :active, :focus-within) .progress-bar {
+  --progress-bar-height: 1px;
 }
 
 .Root__top-container:has(> .Root__top-container--right-sidebar-hidden) {
@@ -1491,7 +1534,7 @@ li > div::after {
 .player-controls__right {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px !important;
   flex: 0;
 }
 
@@ -1512,8 +1555,8 @@ li > div::after {
 .main-skipBackButton-button svg,
 .main-repeatButton-button svg,
 .main-shuffleButton-button svg {
-  width: 16px !important;
-  height: 16px !important;
+  width: 18px !important;
+  height: 18px !important;
   color: var(--spice-subtext);
 }
 
@@ -1524,24 +1567,10 @@ li > div::after {
   color: var(--spice-text);
 }
 
-.player-controls__left,
-.player-controls__right {
-  gap: 0px;
-}
-
 .Q8TIE2Y2AX304EkuFSZh {
   margin-left: 8px;
   background-color: transparent !important;
   color: rgba(var(--spice-text), 0.16);
-}
-
-/* Slightly shrink secondary icons so play stands out */
-.main-skipForwardButton-button svg,
-.main-skipBackButton-button svg,
-.main-repeatButton-button svg,
-.main-shuffleButton-button svg {
-  width: 18px !important;
-  height: 18px !important;
 }
 
 /* Lighten top Shop/Home icons (global nav actions) */
@@ -1680,6 +1709,10 @@ body:has(.over-cinema-scroll) .body-drag-top {
   }
 }
 
+.over-cinema-scroll > div:has(> button) {
+  bottom: calc(var(--player-bottom) + 98px) !important;
+}
+
 /* Hide profile and top-right actions while fullscreen lyrics/cinema is open */
 .Root__top-container:has(.over-cinema-scroll) #global-nav-bar .main-topBar-topbarContentRight,
 .Root__top-container:has(.over-cinema-scroll) .Root__globalNav .main-topBar-topbarContentRight {
@@ -1703,7 +1736,7 @@ body:has(.over-cinema-scroll) .body-drag-top {
 }
 
 @media (hover: hover) {
-  [data-library-open]:not(:has(.over-cinema-scroll)) .main-nowPlayingBar-nowPlayingBar[data-auto-hide] {
+  [data-library-open]:not(:has(.over-cinema-scroll)) .main-nowPlayingBar-nowPlayingBar[data-player-mode="auto"] {
     /* Leave a hit strip at the window edge, then bridge the gap to the pill. */
     &::before {
       content: "";
@@ -1748,61 +1781,144 @@ body:has(.over-cinema-scroll) .body-drag-top {
   display: flex;
   align-items: center;
   flex: 1 1 0 !important;
-  min-width: 0 !important;
 }
 
 .main-nowPlayingBar-left > div {
   flex: 1;
   min-width: 0;
+  padding-inline-start: 6px;
 }
 
-.glass-auto-hide {
-  order: 1;
+.main-nowPlayingBar-nowPlayingBar > .glass-player-mode {
+  position: absolute;
+  left: 50%;
+  top: -32px;
+  transform: translateX(-50%);
+  margin: 0 !important;
+  width: 28px;
+  height: 28px;
+  padding: 0;
   display: grid;
   place-items: center;
-  flex: 0 0 32px;
-  height: 32px;
-  padding: 0;
-  margin-left: 6px;
-  border: none;
+  border: 0;
   border-radius: 50%;
-  color: var(--spice-subtext);
   background: transparent;
+  color: white;
   cursor: pointer;
+  z-index: 1;
 }
 
-.glass-auto-hide:hover,
-.glass-auto-hide[aria-pressed="true"] {
-  background: rgba(var(--spice-rgb-text), 0.14);
+.glass-player-mode::before {
+  content: "";
+  grid-area: 1 / 1;
+  width: 10px;
+  height: 10px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  background: currentColor;
+  box-shadow: 0 0 0 1px #0005, 0 1px 4px #0008;
 }
 
-.glass-auto-hide[aria-pressed="true"] {
-  color: var(--spice-button-active, #1ed760);
+.glass-player-mode:is(:hover, :focus-visible)::before {
+  box-shadow: 0 0 0 4px #8886, 0 1px 5px #0009;
+}
+
+[data-player-mode]:not([data-player-mode="fixed"]) > .glass-player-mode::before {
+  background: #151515a6;
+}
+
+.main-nowPlayingBar-nowPlayingBar[data-player-mode="compact"] {
+  width: 128px !important;
+  height: 44px !important;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+  border: none !important;
+
+  padding: 0 !important;
+  justify-content: center !important;
+
+  /* The mode dot sits on the outer fade, 40px from Play. */
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -28px 0;
+    z-index: -1;
+    pointer-events: none;
+    --shade: var(--preview-color, #333);
+    background: radial-gradient(circle closest-side,
+      color-mix(in srgb, var(--shade) 78%, transparent),
+      color-mix(in srgb, var(--shade) 60%, transparent) 60%,
+      color-mix(in srgb, var(--shade) 30%, transparent) 80%, transparent);
+  }
+
+  .player-controls__buttons button {
+    filter: drop-shadow(0 0 1px #0009) drop-shadow(0 2px 3px #0006);
+  }
+
+  .player-controls__buttons {
+    gap: 6px !important;
+  }
+
+  /* Keep Spotify's seek target and timing, anchored to the window bottom. */
+  .playback-bar {
+    top: calc(50% + 14px + var(--player-bottom));
+    left: calc(50% - 50vw);
+    width: 100vw;
+    max-width: none;
+  }
+
+  .prog-tooltip {
+    top: auto;
+    bottom: 100%;
+  }
+
+  > .glass-player-mode::after {
+    content: "";
+    grid-area: 1 / 1;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  > :is(.main-nowPlayingBar-left, .main-nowPlayingBar-right),
+  :is(.player-controls__left, .player-controls__right) > :not([data-testid^="control-button-skip-"]) {
+    display: none !important;
+  }
+
+  > .main-nowPlayingBar-center {
+    flex: 0 0 108px !important;
+    margin: 0 !important;
+  }
 }
 
 .main-nowPlayingBar-center {
   order: 1 !important;
+  position: relative;
   flex: 0 0 230px !important;
-  min-width: 230px !important;
-  width: 230px !important;
 }
 
 .main-nowPlayingBar-right {
   order: 2 !important;
   flex: 1 1 0 !important;
-  min-width: 252px !important;
   justify-content: flex-end;
 }
 
-.main-nowPlayingBar-left .Lbox8s5ddUwuftPuCGyx {
-  flex: 1 1 auto !important;
-  min-width: 0 !important;
+@media (max-width: 880px) {
+  .main-nowPlayingBar-nowPlayingBar > * {
+    margin-inline: 0 !important;
+  }
+
+  .main-nowPlayingBar-center {
+    flex-basis: 208px !important;
+  }
 }
 
-/* Even spacing inside playback controls */
-.player-controls__left,
-.player-controls__right {
-  gap: 8px !important;
+.main-nowPlayingBar-left .main-nowPlayingWidget-coverArtContainer + div {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
 }
 
 .player-controls__buttons {

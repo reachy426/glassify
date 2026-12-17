@@ -82,62 +82,57 @@ waitForElement([".Root__top-container"], ([topContainer]) => {
   topContainer.prepend(shadow);
 });
 
-// Spicetify.Platform.ConnectAPI.state.connectionStatus;
+function watchLibraryFade(nav) {
+  waitForElement([`${nav} .os-viewport.os-viewport-native-scrollbars-invisible`], ([node]) => {
+    node.setAttribute("fade", "bottom");
+    node.addEventListener("scroll", () => {
+      const top = node.scrollTop;
+      const fade = top === 0 ? "bottom" : top === node.scrollHeight - node.clientHeight ? "top" : "full";
+      if (node.getAttribute("fade") !== fade) node.setAttribute("fade", fade);
+    }, { passive: true });
+  });
+}
 
-// add fade effect on playlist/folder list
-waitForElement(
-  [".main-navBar-mainNav .os-viewport.os-viewport-native-scrollbars-invisible"],
-  ([scrollNode]) => {
-    scrollNode.setAttribute("fade", "bottom");
-    scrollNode.addEventListener("scroll", () => {
-      if (scrollNode.scrollTop == 0) {
-        scrollNode.setAttribute("fade", "bottom");
-      } else if (
-        scrollNode.scrollHeight -
-          scrollNode.clientHeight -
-          scrollNode.scrollTop ==
-        0
-      ) {
-        scrollNode.setAttribute("fade", "top");
-      } else {
-        scrollNode.setAttribute("fade", "full");
-      }
-    });
-  }
-);
+watchLibraryFade(".main-navBar-mainNav");
 
 waitForElement([".Root__nav-bar, #Desktop_LeftSidebar_Id"], ([sidebar]) => {
   const shell = sidebar.closest(".Root__top-container");
-  let width;
-  const observer = new ResizeObserver(([entry]) => {
-    const next = Math.round(entry.borderBoxSize[0].inlineSize);
-    if (width === next) return;
-    width = next;
-    shell.toggleAttribute("data-library-open", width >= 121);
-    shell.style.setProperty("--library-width", `${width}px`);
-  });
-  observer.observe(sidebar, { box: "border-box" });
   waitForElement([".main-globalNav-historyButtons"], ([history]) => {
     const toggle = document.createElement("button");
     toggle.type = "button";
     toggle.className = "glass-library-toggle";
     if (sidebar.id) toggle.setAttribute("aria-controls", sidebar.id);
     toggle.innerHTML = `<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-      <rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/>
+      <rect x="3" y="4" width="18" height="16" rx="3"/><path fill="currentColor" stroke="none"/>
     </svg>`;
+    const panel = toggle.querySelector("path");
+    const zh = document.documentElement.lang.startsWith("zh");
     function updateToggle() {
-      const visible = !sidebar.hidden;
-      toggle.setAttribute("aria-expanded", String(visible));
-      toggle.title = document.documentElement.lang.startsWith("zh")
-        ? (visible ? "隐藏左侧栏" : "显示左侧栏")
-        : (visible ? "Hide left sidebar" : "Show left sidebar");
+      const width = sidebar.offsetWidth;
+      const wide = width >= 121;
+      shell.toggleAttribute("data-library-open", wide);
+      shell.style.setProperty("--library-width", `${width}px`);
+      panel.setAttribute("d", !width ? "" : wide ? "M6 6h7v12H6z" : "M6 6h3v12H6z");
+      toggle.setAttribute("aria-expanded", String(!sidebar.hidden));
+      toggle.title = zh
+        ? `左击${width && !wide ? "隐藏" : "打开"}窄栏 · 右击${wide ? "隐藏" : "打开"}宽栏`
+        : `Click to ${width && !wide ? "hide" : "show"} covers · Right-click to ${wide ? "hide" : "show"} library`;
       toggle.setAttribute("aria-label", toggle.title);
     }
-    toggle.addEventListener("click", () => {
-      sidebar.hidden = !sidebar.hidden;
+    function selectLibrary(wide) {
+      const collapsed = sidebar.querySelector(".main-yourLibraryX-headerIsCollapsed");
+      const changeWidth = Boolean(collapsed) === wide;
+      sidebar.hidden = !sidebar.hidden && !changeWidth;
+      if (changeWidth) sidebar.querySelector(".main-yourLibraryX-collapseButton button")?.click();
       updateToggle();
+    }
+    toggle.addEventListener("click", event => selectLibrary(event.shiftKey));
+    toggle.addEventListener("contextmenu", event => {
+      event.preventDefault();
+      event.stopPropagation();
+      selectLibrary(true);
     });
-    updateToggle();
+    new ResizeObserver(updateToggle).observe(sidebar, { box: "border-box" });
     history.prepend(toggle);
 
     const routes = Spicetify.Platform.History;
@@ -153,25 +148,55 @@ waitForElement([".Root__nav-bar, #Desktop_LeftSidebar_Id"], ([sidebar]) => {
   });
 });
 
-waitForElement([".main-nowPlayingBar-left"], ([left]) => {
-  const player = left.closest(".main-nowPlayingBar-nowPlayingBar");
+waitForElement([".main-nowPlayingBar-nowPlayingBar"], ([player]) => {
+  const key = "glassify:player-mode";
+  const modes = ["fixed", "auto", "compact"];
+  const zh = document.documentElement.lang.startsWith("zh");
+  const labels = zh ? ["固定", "自动隐藏", "收缩"] : ["Fixed", "Auto-hide", "Compact"];
   const toggle = document.createElement("button");
   toggle.type = "button";
-  toggle.className = "glass-auto-hide";
-  toggle.title = document.documentElement.lang.startsWith("zh")
-    ? "自动隐藏播放栏" : "Auto-hide player";
-  toggle.setAttribute("aria-label", toggle.title);
-  toggle.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <rect x="2" y="16" width="20" height="5" rx="2.5"/><path d="M7 6l5 5 5-5"/>
-  </svg>`;
-  const key = "glassify:player-auto-hide";
-  function setAutoHide(enabled) {
-    toggle.setAttribute("aria-pressed", String(enabled));
-    player.toggleAttribute("data-auto-hide", enabled);
+  toggle.className = "glass-player-mode";
+
+  const sidebar = document.querySelector(".Root__right-sidebar");
+  let preview;
+  function syncColor() {
+    const color = preview?.style.getPropertyValue("--lyrics-color-background");
+    player.style.setProperty("--preview-color", color || "");
+  }
+  const colors = new MutationObserver(syncColor);
+  function syncPreview() {
+    if (preview?.isConnected) return;
+    colors.disconnect();
+    preview = sidebar.querySelector('[data-testid="lyrics-npv-section"]');
+    if (preview) colors.observe(preview, { attributeFilter: ["style"] });
+    syncColor();
+  }
+  const sections = new MutationObserver(syncPreview);
+
+  let nextMode;
+  function setMode(mode) {
+    const index = modes.indexOf(mode);
+    const nextIndex = (index + 1) % modes.length;
+    nextMode = modes[nextIndex];
+    const next = labels[nextIndex];
+    player.dataset.playerMode = mode;
+    if (mode === "compact" && sidebar) {
+      sections.observe(sidebar, { childList: true, subtree: true });
+      syncPreview();
+    } else {
+      sections.disconnect();
+      colors.disconnect();
+      preview = null;
+    }
+    toggle.title = zh
+      ? `播放栏：${labels[index]}。点击切换到${next}`
+      : `Player: ${labels[index]}. Switch to ${next}`;
+    toggle.setAttribute("aria-label", toggle.title);
     syncScroll();
   }
+
   function syncScroll() {
-    if (!document.hidden && player.hasAttribute("data-auto-hide")) {
+    if (!document.hidden && player.dataset.playerMode === "auto") {
       document.addEventListener("scroll", onScroll, { capture: true, passive: true });
     } else {
       document.removeEventListener("scroll", onScroll, true);
@@ -187,13 +212,13 @@ waitForElement([".main-nowPlayingBar-left"], ([left]) => {
     timer = setTimeout(() => player.removeAttribute("data-glass-scrolling"), 180);
   }
   toggle.addEventListener("click", () => {
-    const enabled = !player.hasAttribute("data-auto-hide");
-    setAutoHide(enabled);
-    localStorage.setItem(key, String(enabled));
+    setMode(nextMode);
+    localStorage.setItem(key, player.dataset.playerMode);
   });
   document.addEventListener("visibilitychange", syncScroll);
-  setAutoHide(localStorage.getItem(key) === "true");
-  left.append(toggle);
+  const saved = localStorage.getItem(key);
+  setMode(modes.includes(saved) ? saved : localStorage.getItem("glassify:player-auto-hide") === "true" ? "auto" : "fixed");
+  player.append(toggle);
 });
 
 let version;
@@ -321,11 +346,7 @@ let ylx;
 const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
 function updateTheme() {
   if (!Spicetify.Prefs || !Spicetify.updateTheme) return;
-  if (mediaQuery.matches) {
-    Spicetify.Prefs.theme = "Glass";
-  } else {
-    Spicetify.Prefs.theme = "Glass-light";
-  }
+  Spicetify.Prefs.theme = mediaQuery.matches ? "Glass" : "Glass-light";
   Spicetify.updateTheme();
 }
 mediaQuery.addEventListener("change", updateTheme);
@@ -338,85 +359,31 @@ function legacy() {
     return;
   }
 
-  // allow resizing of the navbar
-  waitForElement([".Root__nav-bar .LayoutResizer__input"], ([resizer]) => {
-    const observer = new MutationObserver(updateVariable);
-    observer.observe(resizer, { attributes: true, attributeFilter: ["value"] });
-    function updateVariable() {
-      let value = resizer.value;
-      if (value < 121) {
-        value = 72;
-        document.documentElement.classList.add("left-sidebar-collapsed");
-      } else {
-        document.documentElement.classList.remove("left-sidebar-collapsed");
-      }
-      document.documentElement.style.setProperty(
-        "--nav-bar-width",
-        value + "px"
-      );
-    }
-    updateVariable();
+  function watchWidth(selector, update) {
+    waitForElement([selector], ([resizer]) => {
+      const sync = () => update(resizer.value);
+      new MutationObserver(sync).observe(resizer, { attributeFilter: ["value"] });
+      sync();
+    });
+  }
+
+  const root = document.documentElement;
+  watchWidth(".Root__nav-bar .LayoutResizer__input", width => {
+    const collapsed = width < 121;
+    root.classList.toggle("left-sidebar-collapsed", collapsed);
+    root.style.setProperty("--nav-bar-width", `${collapsed ? 72 : width}px`);
+  });
+  watchWidth(".Root__right-sidebar .LayoutResizer__input", width => {
+    root.classList.toggle("buddyFeed-hide-text", width < (version < 121200000 ? 321 : 281));
   });
 
-  // allow resizing of the buddy feed
-  waitForElement(
-    [".Root__right-sidebar .LayoutResizer__input"],
-    ([resizer]) => {
-      const observer = new MutationObserver(updateVariable);
-      observer.observe(resizer, {
-        attributes: true,
-        attributeFilter: ["value"],
-      });
-      function updateVariable() {
-        let value = resizer.value;
-        let min_value = version < 121200000 ? 321 : 281;
-        if (value < min_value) {
-          value = 72;
-          document.documentElement.classList.add("buddyFeed-hide-text");
-        } else {
-          document.documentElement.classList.remove("buddyFeed-hide-text");
-        }
-      }
-      updateVariable();
-    }
-  );
-
-  waitForElement([".main-nowPlayingBar-container"], ([nowPlayingBar]) => {
-    const observer = new MutationObserver(updateVariable);
-    observer.observe(nowPlayingBar, { childList: true });
-    function updateVariable() {
-      if (nowPlayingBar.childElementCount === 2) {
-        document.documentElement.classList.add("connected");
-      } else {
-        document.documentElement.classList.remove("connected");
-      }
-    }
-    updateVariable();
+  waitForElement([".main-nowPlayingBar-container"], ([bar]) => {
+    const sync = () => root.classList.toggle("connected", bar.childElementCount === 2);
+    new MutationObserver(sync).observe(bar, { childList: true });
+    sync();
   });
 
-  // add fade effect on playlist/folder list
-  waitForElement(
-    [
-      ".main-navBar-navBar .os-viewport.os-viewport-native-scrollbars-invisible",
-    ],
-    ([scrollNode]) => {
-      scrollNode.setAttribute("fade", "bottom");
-      scrollNode.addEventListener("scroll", () => {
-        if (scrollNode.scrollTop == 0) {
-          scrollNode.setAttribute("fade", "bottom");
-        } else if (
-          scrollNode.scrollHeight -
-            scrollNode.clientHeight -
-            scrollNode.scrollTop ==
-          0
-        ) {
-          scrollNode.setAttribute("fade", "top");
-        } else {
-          scrollNode.setAttribute("fade", "full");
-        }
-      });
-    }
-  );
+  watchLibraryFade(".main-navBar-navBar");
 
   waitForElement(
     [
@@ -427,7 +394,16 @@ function legacy() {
       const listElem = firstItem.parentElement;
       root.classList.add("dribs-playlist-list");
 
-      /** Replace Playlist name with their pictures */
+      function setPicture(link, src) {
+        let img = link.querySelector("img");
+        if (!img) {
+          img = document.createElement("img");
+          img.className = "playlist-picture";
+          link.prepend(img);
+        }
+        img.src = src || "https://cdn.jsdelivr.net/gh/spicetify/spicetify-themes@master/Dribbblish/images/tracklist-row-song-fallback.svg";
+      }
+
       function loadPlaylistImage() {
         for (const item of listElem.children) {
           let link = item.querySelector("a");
@@ -438,36 +414,14 @@ function legacy() {
           if (app === "playlist") {
             uri = `spotify:playlist:${uid}`;
           } else if (app === "folder") {
-            const base64 = localStorage.getItem(
-              "dribbblish:folder-image:" + uid
-            );
-            let img = link.querySelector("img");
-            if (!img) {
-              img = document.createElement("img");
-              img.classList.add("playlist-picture");
-              link.prepend(img);
-            }
-            img.src =
-              base64 ||
-              "https://cdn.jsdelivr.net/gh/spicetify/spicetify-themes@master/Dribbblish/images/tracklist-row-song-fallback.svg";
+            setPicture(link, localStorage.getItem("dribbblish:folder-image:" + uid));
             continue;
           }
 
           Spicetify.CosmosAsync.get(
             `sp://core-playlist/v1/playlist/${uri}/metadata`,
             { policy: { picture: true } }
-          ).then((res) => {
-            const meta = res.metadata;
-            let img = link.querySelector("img");
-            if (!img) {
-              img = document.createElement("img");
-              img.classList.add("playlist-picture");
-              link.prepend(img);
-            }
-            img.src =
-              meta.picture ||
-              "https://cdn.jsdelivr.net/gh/spicetify/spicetify-themes@master/Dribbblish/images/tracklist-row-song-fallback.svg";
-          });
+          ).then(res => setPicture(link, res.metadata.picture));
         }
       }
 
