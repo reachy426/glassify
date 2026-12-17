@@ -9,6 +9,72 @@ function waitForElement(els, func, timeout = 100) {
 
 let DribbblishShared = {};
 
+function syncWindowFocus() {
+  document.documentElement.toggleAttribute("data-glass-inactive", !document.hasFocus());
+}
+window.addEventListener("focus", syncWindowFocus);
+window.addEventListener("blur", syncWindowFocus);
+syncWindowFocus();
+
+// Only Spotify's muted, looping Now Playing artwork belongs to the theme.
+function watchCanvas() {
+  const selector = ".Root__right-sidebar [data-npv-root] video[loop][playsinline]";
+  let canvas, suspendedSrc;
+  let visible = true;
+  const viewport = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (entry.target !== canvas) continue;
+      visible = entry.isIntersecting;
+      sync();
+    }
+  });
+  const panel = new MutationObserver(sync);
+
+  function sync() {
+    if (!canvas) return;
+    if (!canvas.isConnected || !canvas.matches(selector)) {
+      viewport.disconnect();
+      panel.disconnect();
+      canvas = suspendedSrc = null;
+      return;
+    }
+    if (!canvas.muted || canvas.controls || canvas === document.pictureInPictureElement) return;
+    if (document.hidden || !visible || canvas.closest('[aria-hidden="true"]')) {
+      if (!canvas.paused) {
+        suspendedSrc = canvas.currentSrc;
+        canvas.pause();
+      }
+    } else if (suspendedSrc) {
+      const resume = suspendedSrc === canvas.currentSrc && Spicetify.Player.isPlaying();
+      suspendedSrc = null;
+      if (resume && canvas.paused) {
+        canvas.play().catch((error) => {
+          if (error.name !== "AbortError") console.warn("Canvas resume failed", error);
+        });
+      }
+    }
+  }
+
+  function watch(video) {
+    if (!video?.matches(selector) || !video.muted || video.controls) return;
+    if (canvas !== video) {
+      viewport.disconnect();
+      panel.disconnect();
+      canvas = video;
+      suspendedSrc = null;
+      visible = true;
+      viewport.observe(video);
+      const peek = video.closest(".Root__right-sidebar-peekContent");
+      if (peek) panel.observe(peek, { attributeFilter: ["aria-hidden"] });
+    }
+    sync();
+  }
+
+  document.addEventListener("play", ({ target }) => watch(target), true);
+  document.addEventListener("visibilitychange", sync);
+  watch(document.querySelector(selector));
+}
+
 // back shadow
 waitForElement([".Root__top-container"], ([topContainer]) => {
   const shadow = document.createElement("div");
@@ -42,8 +108,11 @@ waitForElement(
 
 waitForElement([".Root__nav-bar, #Desktop_LeftSidebar_Id"], ([sidebar]) => {
   const shell = sidebar.closest(".Root__top-container");
+  let width;
   const observer = new ResizeObserver(([entry]) => {
-    const width = Math.round(entry.borderBoxSize[0].inlineSize);
+    const next = Math.round(entry.borderBoxSize[0].inlineSize);
+    if (width === next) return;
+    width = next;
     shell.toggleAttribute("data-library-open", width >= 121);
     shell.style.setProperty("--library-width", `${width}px`);
   });
@@ -84,6 +153,49 @@ waitForElement([".Root__nav-bar, #Desktop_LeftSidebar_Id"], ([sidebar]) => {
   });
 });
 
+waitForElement([".main-nowPlayingBar-left"], ([left]) => {
+  const player = left.closest(".main-nowPlayingBar-nowPlayingBar");
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.className = "glass-auto-hide";
+  toggle.title = document.documentElement.lang.startsWith("zh")
+    ? "自动隐藏播放栏" : "Auto-hide player";
+  toggle.setAttribute("aria-label", toggle.title);
+  toggle.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <rect x="2" y="16" width="20" height="5" rx="2.5"/><path d="M7 6l5 5 5-5"/>
+  </svg>`;
+  const key = "glassify:player-auto-hide";
+  function setAutoHide(enabled) {
+    toggle.setAttribute("aria-pressed", String(enabled));
+    player.toggleAttribute("data-auto-hide", enabled);
+    syncScroll();
+  }
+  function syncScroll() {
+    if (!document.hidden && player.hasAttribute("data-auto-hide")) {
+      document.addEventListener("scroll", onScroll, { capture: true, passive: true });
+    } else {
+      document.removeEventListener("scroll", onScroll, true);
+      clearTimeout(timer);
+      player.removeAttribute("data-glass-scrolling");
+    }
+  }
+  let timer;
+  function onScroll({ target }) {
+    if (!target.closest?.(".Root__main-view, .Root__right-sidebar, .Root__nav-bar, .over-cinema-scroll")) return;
+    if (!player.hasAttribute("data-glass-scrolling")) player.setAttribute("data-glass-scrolling", "");
+    clearTimeout(timer);
+    timer = setTimeout(() => player.removeAttribute("data-glass-scrolling"), 180);
+  }
+  toggle.addEventListener("click", () => {
+    const enabled = !player.hasAttribute("data-auto-hide");
+    setAutoHide(enabled);
+    localStorage.setItem(key, String(enabled));
+  });
+  document.addEventListener("visibilitychange", syncScroll);
+  setAutoHide(localStorage.getItem(key) === "true");
+  left.append(toggle);
+});
+
 let version;
 let ylx;
 
@@ -112,28 +224,41 @@ let ylx;
     ylx = true;
   }
 
+  watchCanvas();
   const tooltip = document.createElement("div");
   tooltip.className = "prog-tooltip";
   progBar.append(tooltip);
 
-  function updateProgTime({ data: e }) {
-    const maxWidth = progBar.offsetWidth;
-    const curWidth = Spicetify.Player.getProgressPercent() * maxWidth;
-    const ttWidth = tooltip.offsetWidth / 2;
-    if (curWidth < ttWidth + 12) {
-      tooltip.style.left = "12px";
-    } else if (curWidth > maxWidth - ttWidth - 12) {
-      tooltip.style.left = String(maxWidth - ttWidth * 2 - 12) + "px";
-    } else {
-      tooltip.style.left = String(curWidth - ttWidth) + "px";
-    }
-    tooltip.innerText =
-      Spicetify.Player.formatTime(e) +
-      " / " +
-      Spicetify.Player.formatTime(Spicetify.Player.getDuration());
+  // Keep each idle update below half a device pixel. Fast tracks stay continuous.
+  function updateProgressTiming() {
+    const duration = Number(progBar.querySelector('input[type="range"]')?.max);
+    const steps = Math.ceil(2000 * progBar.offsetWidth * devicePixelRatio / duration);
+    progBar.style.setProperty("--progress-timing", steps > 0 && steps < 30 ? `steps(${Math.max(8, steps)})` : "linear");
   }
-  Spicetify.Player.addEventListener("onprogress", updateProgTime);
-  updateProgTime({ data: Spicetify.Player.getProgress() });
+  new ResizeObserver(updateProgressTiming).observe(progBar);
+  new MutationObserver(updateProgressTiming).observe(progBar, { subtree: true, attributeFilter: ["max"] });
+
+  function updateProgTime() {
+    const player = Spicetify.Player;
+    tooltip.style.setProperty("--progress", `${player.getProgressPercent() * 100}%`);
+    tooltip.textContent =
+      player.formatTime(player.getProgress()) + " / " + player.formatTime(player.getDuration());
+  }
+  function syncTooltip() {
+    Spicetify.Player.removeEventListener("onprogress", updateProgTime);
+    if (!document.hidden && progBar.matches(":hover")) {
+      updateProgTime();
+      Spicetify.Player.addEventListener("onprogress", updateProgTime);
+    }
+  }
+  function syncVisibility() {
+    progBar.closest(".main-nowPlayingBar-nowPlayingBar").toggleAttribute("data-glass-hidden", document.hidden);
+    syncTooltip();
+  }
+  progBar.addEventListener("pointerenter", syncTooltip);
+  progBar.addEventListener("pointerleave", syncTooltip);
+  document.addEventListener("visibilitychange", syncVisibility);
+  syncVisibility();
 
   // filepicker for custom folder images
   const filePickerForm = document.createElement("form");

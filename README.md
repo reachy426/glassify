@@ -16,13 +16,15 @@ Glassify is a [Spicetify](https://spicetify.app/) theme for Spotify desktop. The
 
 ### Playback controls that stay out of the way
 
-The floating player stays centered and keeps its width when you switch library views. With the full library open, it slides away so you can reach the bottom of the list. Move the pointer to the bottom edge of the window or tab into the controls to bring it back.
+The floating player stays visible by default. Click **Auto-hide player** next to the Liked Songs button to hide it while scrolling or while the full library is open. Move the pointer to the bottom edge or tab into the controls to bring it back. Click the button again to keep the player visible. Glassify remembers your choice.
 
 ![Discover Weekly with the full library open, the player hidden and Now Playing reduced to an arrow](Screenshots/library.png)
 
 ### More room for music
 
 - Collapse **Now Playing** to a slim glass strip over the right edge of the page. Click the arrow to reopen it.
+- Canvas loops pause when you scroll them out of view, collapse **Now Playing** or minimize Spotify. They resume when visible again if the music is still playing.
+- When you switch to another app, the main content dims and the glass backgrounds turn transparent. Library covers and artist photos stay visible. The floating player hides its artwork but keeps its controls in place. Return to Spotify to restore the full view.
 - On Home, the filter buttons float individually over the artwork instead of sitting on a full-width panel.
 - On macOS, the navigation buttons line up with the window controls.
 
