@@ -4,8 +4,6 @@ English · [简体中文](README.zh-CN.md)
 
 Glassify is a [Spicetify](https://spicetify.app/) theme for Spotify desktop. The compact top bar and sidebars share a continuous glass surface with rounded inner corners. Album artwork and playlist colors show through as you scroll. Dark and light schemes are included.
 
-![Best of .ORG 2026 with the library hidden, Now Playing open and the floating player visible](Screenshots/playlist.png)
-
 ## Choose a branch
 
 | Branch | Spotify focused | Spotify unfocused |
@@ -26,13 +24,9 @@ On **low-cost**, opening the full library dims the main content by 80% without d
 - **Cover rail:** Click the icon beside **Your Library** to collapse the list into a column of covers. Click the icon again to expand it.
 - **Full library:** Browse, search and filter your collection over the current page. The content underneath stays in place as you resize or hide the library.
 
-![Daily Mix 2 with the compact cover rail on the left and lyrics on the right](Screenshots/cover-rail.png)
-
 ### Playback controls that stay out of the way
 
 The floating player stays visible by default. Click **Auto-hide player** next to the Liked Songs button to hide it while scrolling or while the full library is open. Move the pointer to the bottom edge or tab into the controls to bring it back. Click the button again to keep the player visible. Glassify remembers your choice.
-
-![Discover Weekly with the full library open, the player hidden and Now Playing reduced to an arrow](Screenshots/library.png)
 
 ### More room for music
 
