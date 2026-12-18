@@ -301,7 +301,7 @@ test("glass stays on when the window loses focus", async ({ page }) => {
 });
 
 test("search results center on the window and do not cover playback", async ({ page }) => {
-  const colors = readFileSync(join(theme, "color.ini"), "utf8");
+  const colors = readFileSync(join(theme, "color.ini"), "utf8").split(/\n\[/, 1)[0];
   const vars = Array.from(
     colors.matchAll(/^([\w-]+)\s*=\s*([a-f\d]{6})/gim),
     (m) => `--spice-${m[1]}:#${m[2]};`,
