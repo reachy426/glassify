@@ -2,7 +2,7 @@
 
 English · [简体中文](README.zh-CN.md)
 
-Glassify is a [Spicetify](https://spicetify.app/) theme for Spotify desktop. On the **main** branch, only the floating player uses glass while Spotify is focused. The top bar, sidebars and pinned headers stay transparent without blurring the page. Dark and light schemes are included.
+Glassify is a [Spicetify](https://spicetify.app/) theme for Spotify desktop. On the **main** branch, only the floating player uses glass while Spotify is focused. The top bar, sidebars and pinned headers stay transparent without blurring the page.
 
 ## Playback performance on `main`
 
@@ -63,22 +63,9 @@ Click the dot above Play to cycle through three modes. Opening the full library 
 
 ## Install
 
-Start with Spotify desktop and [Spicetify](https://spicetify.app/docs/advanced-usage/installation/).
+Paste this into an AI assistant with access to your computer:
 
-1. [Download the main ZIP](https://github.com/reachy426/glassify/archive/refs/heads/main.zip) and unzip it.
-2. Run `spicetify path userdata`. Open the printed folder and copy **Glassify** from the archive into its `Themes` folder.
-3. Run in Terminal or PowerShell:
-
-```sh
-spicetify config current_theme Glassify color_scheme Glass-dark inject_css 1 replace_colors 1 inject_theme_js 1
-spicetify apply
-```
-
-For light mode, replace `Glass-dark` with `Glass-light`. If prompted for a first backup, use `spicetify backup apply` as the second command.
-
-## Browser checks
-
-With Node.js installed, run `cd tests`, `npm ci`, `npx playwright install chromium --only-shell`, then `npm test`. These checks run outside Spotify and do not use your account.
+> Use Spicetify to install and enable Glassify (https://github.com/reachy426/glassify/tree/main/Glassify). Copy only the three files in that folder to Spicetify’s Themes/Glassify. Select Glass-dark, enable theme CSS, JavaScript and color replacement, then apply and verify. Keep my other customizations.
 
 ## Credits
 
