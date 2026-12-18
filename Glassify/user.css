@@ -271,13 +271,14 @@ body {
   }
 }
 
-.Root__top-container:has(.main-topBar-searchBar[aria-expanded="true"])
-  :is(.Root__main-view, .Root__right-sidebar, .Root__nav-bar)::after {
+/* Above the player (6), below the search controls and results (10). */
+.Root__top-container:has(.main-topBar-searchBar[aria-expanded="true"])::after {
   content: "";
-  position: absolute;
+  position: fixed;
   inset: 0;
-  z-index: 9999;
-  background: rgb(0 0 0 / 80%);
+  z-index: 9;
+  background: rgb(0 0 0 / 55%);
+  backdrop-filter: var(--glass-filter);
   pointer-events: none;
 }
 
@@ -316,7 +317,7 @@ body {
   }
 
   .Root__globalNav :is(.main-globalNav-historyButtons button, .main-globalNav-navLink,
-    .main-topBar-topbarContentRight button, .main-userWidget-box, .main-topBar-searchBar),
+    .main-topBar-topbarContentRight button, .main-userWidget-box),
   .Root__main-view [data-encore-id="chip"][aria-checked="false"] > span {
     background-color: rgba(var(--spice-rgb-text), 0.08) !important;
     box-shadow: inset 0 0 0 1px rgba(var(--spice-rgb-text), 0.14) !important;
