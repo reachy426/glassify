@@ -6,15 +6,16 @@ Glassify is a [Spicetify](https://spicetify.app/) theme for Spotify desktop. On 
 
 ## Performance during playback
 
-On this Mac, `main` used about **25% less CPU while scrolling** than either glass branch. If you prefer glass, `blurred` came close to `main` when another app had focus. Choose `blur-all` to keep the glass visible instead.
+On this Mac, `main` used **25.5% CPU** during idle playback with the full player. Compact controls used slightly less CPU while scrolling, but not while idle. Only `main` was retested; the glass branches are shown for historical context.
 
 | Branch | Idle playback | Unfocused | Recent searches | Scrolling | RSS range (MiB) |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `main` | 32.6% | 14.1% | 32.4% | 81.1% | 1775–2035 |
-| `blurred` | 40.8% | 15.0% | 45.3% | 108.1% | 1690–1918 |
-| `blur-all` | 43.7% | 20.3% | 44.7% | 107.3% | 1780–1997 |
+| `main` · full | 25.5% | 12.8% | 27.5% | 85.0% | 1315–1374 |
+| `main` · compact | 27.9% | 15.1% | 28.0% | 81.4% | 1282–1379 |
+| `blurred` · previous run, full | 40.8% | 15.0% | 45.3% | 108.1% | 1690–1918 |
+| `blur-all` · previous run, full | 43.7% | 20.3% | 44.7% | 107.3% | 1780–1997 |
 
-**Setup:** Apple M5 Pro, macOS 27.3, Spotify 1.3.14.3042. Music played on Home in a 1056 × 672 CSS pixel window, with the cover rail, full player and collapsed right panel. No video was playing. Search showed 30 entries. Scrolling moved 780 px down and back each second.
+**Setup:** Apple M5 Pro, macOS 27.3, Spotify 1.3.14.3042. Music played on Home in a 1056 × 672 CSS pixel window with the cover rail visible and the right panel collapsed. No video was playing. Search showed 30 entries. Scrolling moved 780 px down and back each second. Both `main` modes used the same track at zero volume.
 
 **How to read the numbers:** CPU is the median of four one-second samples per cell, collected in two passes in reverse order. It includes Spotify and its helpers, not just the theme. 100% means one CPU core. The RSS range shows the lowest and highest combined resident memory readings across scenarios; caches vary and shared pages can be counted twice. These short samples do not measure GPU use or battery life.
 

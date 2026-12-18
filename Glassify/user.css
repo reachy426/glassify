@@ -841,12 +841,9 @@ body {
       color-mix(in srgb, var(--shade) 30%, transparent) 80%, transparent);
   }
 
-  .player-controls__buttons button {
-    filter: drop-shadow(0 0 1px #0009) drop-shadow(0 2px 3px #0006);
-  }
-
   .player-controls__buttons {
     gap: 6px !important;
+    filter: drop-shadow(0 0 1px #0009) drop-shadow(0 2px 3px #0006);
   }
 
   > .glass-track-caption {
