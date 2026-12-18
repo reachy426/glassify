@@ -212,6 +212,14 @@ test("wide library temporarily compacts the player without blocking clicks below
       return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === e;
     }),
   ).toBe(false);
+  await page.getByTestId("context-item-link").evaluate((e) => {
+    e.textContent = "Symphony No. 9 in D Minor, Op. 125: IV. Finale – Live at the Royal Albert Hall, London";
+  });
+  expect(await caption.evaluate((e) => e.clientWidth === e.scrollWidth)).toBe(true);
+  await page.setViewportSize({ width: 480, height: 640 });
+  const narrow = await caption.boundingBox();
+  expect(narrow.x).toBeGreaterThanOrEqual(32);
+  expect(narrow.x + narrow.width).toBeLessThanOrEqual(448);
   await side.evaluate((el) => (el.style.width = "72px"));
   await expect(page.locator(bar)).toHaveAttribute("data-player-mode", "auto");
   await expect(caption).toHaveCount(0);

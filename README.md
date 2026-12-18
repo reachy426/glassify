@@ -41,7 +41,7 @@ Click the dot above Play to cycle through three modes. Opening the full library 
 
 - Collapse **Now Playing** to a slim strip over the right edge of the page. Click the arrow to reopen it.
 - Canvas loops pause when you scroll them out of view, collapse **Now Playing** or minimize Spotify. They resume when visible again if the music is still playing.
-- When you switch to another app, the main content dims and the player loses its blur and hides its artwork. Library covers, artist photos and playback controls stay visible. Return to Spotify to restore normal brightness and the glass player.
+- On `main` and `blurred`, switching apps dims the page and hides the player’s glass and artwork. Library covers, artist photos and controls stay visible. `blur-all` keeps the glass and brightness unchanged.
 - On Home, the filter buttons float individually over the artwork instead of sitting on a full-width panel.
 - On macOS, the navigation buttons line up with the window controls.
 

@@ -855,7 +855,7 @@ body {
     top: calc(100% + var(--player-bottom) / 2 - 2px);
     left: 50%;
     transform: translate(-50%, -50%);
-    max-width: min(440px, 80vw);
+    max-width: calc(100vw - 64px);
     width: max-content;
     overflow: hidden;
     white-space: nowrap;
