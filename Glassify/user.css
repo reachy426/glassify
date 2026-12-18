@@ -315,7 +315,7 @@ body {
   position: absolute;
   inset: 0;
   z-index: 9999;
-  background: rgba(var(--spice-rgb-shadow, 0, 0, 0), 0.8);
+  background: rgba(var(--spice-rgb-shadow, 0, 0, 0), var(--content-dim));
   pointer-events: none;
 }
 
@@ -1120,6 +1120,20 @@ body {
 .main-nowPlayingBar-nowPlayingBar[data-glass-hidden],
 .main-nowPlayingBar-nowPlayingBar[data-glass-hidden] :is(.x-progressBar-fillColor, .progress-bar__slider, .prog-tooltip) {
   transition: none !important;
+}
+
+:root[data-glass-inactive]:not([data-glass-light]) .Root__top-container {
+  --content-dim: 80%;
+}
+
+/* Tint only the panel backing, never its artwork, cards or text. */
+:where(:root[data-glass-inactive]:not([data-glass-light])) .Root__top-container .Root__right-sidebar {
+  --panel-surface: color-mix(in srgb, var(--spice-main), var(--spice-shadow) var(--content-dim, 0%));
+  background-color: var(--panel-surface) !important;
+
+  :is(.main-nowPlayingView-container, .main-nowPlayingView-container aside, [data-npv-root], .os-viewport, .os-padding, [data-overlayscrollbars-viewport]) {
+    background-color: var(--panel-surface) !important;
+  }
 }
 
 /* right sidebar text */
