@@ -64,6 +64,21 @@
     }
 
     watchCanvas();
+    document.addEventListener(
+      "click",
+      (event) => {
+        const artwork = event.target.closest('button[value="artwork"][role="radio"][aria-checked="true"]');
+        if (!artwork) return;
+        // Spotify groups More, Full screen and Minimize together in the cinema header.
+        const header = artwork.closest('[style*="--header-text-color"]');
+        const minimize = header?.querySelector('button[aria-haspopup="menu"] + button + button:last-child');
+        if (minimize) {
+          event.stopPropagation();
+          minimize.click();
+        }
+      },
+      true,
+    );
     watchSlot(document.documentElement, ".Root__top-container", (shell) => {
       const stopLibrary = watchSlot(
         shell,
@@ -79,6 +94,17 @@
         },
         true,
       );
+      const stopRight = watchSlot(
+        shell,
+        ".Root__right-sidebar",
+        (sidebar) =>
+          watchSlot(
+            sidebar,
+            ".Root__right-sidebar > .LayoutResizer__inline-start input[type=range]",
+            maximizePanel,
+          ),
+        true,
+      );
       const stopPlayer = watchSlot(
         shell,
         ".Root__now-playing-bar",
@@ -88,9 +114,17 @@
       );
       return () => {
         stopLibrary();
+        stopRight();
         stopPlayer();
       };
     });
+  }
+
+  function maximizePanel(range) {
+    if (!range.max || range.value === range.max) return;
+    // Notify Spotify through its controlled slider so the layout and drag handle agree.
+    range.valueAsNumber = Number(range.max);
+    range.dispatchEvent(new Event("input", { bubbles: true }));
   }
 
   function setupLibrary(shell, sidebar, history, routes) {
@@ -239,6 +273,32 @@
     );
   }
 
+  function watchCaption(player) {
+    const caption = document.createElement("span");
+    caption.className = "glass-track-caption";
+    caption.setAttribute("aria-hidden", "true");
+    player.append(caption);
+    const stop = watchSlot(player, ".main-nowPlayingBar-left", (left) => {
+      function update() {
+        const title = left.querySelector('[data-testid="context-item-link"]')?.textContent.trim();
+        const artist = left.querySelector('[data-testid="now-playing-widget-v2-byline"]')?.textContent.trim();
+        const text = [artist, title].filter(Boolean).join(" - ");
+        if (caption.textContent !== text) caption.textContent = text;
+      }
+      const observer = new MutationObserver(update);
+      observer.observe(left, { childList: true, subtree: true, characterData: true });
+      update();
+      return () => {
+        observer.disconnect();
+        caption.textContent = "";
+      };
+    });
+    return () => {
+      stop();
+      caption.remove();
+    };
+  }
+
   function setupPlayerMode(player, shell) {
     const key = "glassify:player-mode";
     const modes = ["fixed", "auto", "compact"];
@@ -249,15 +309,18 @@
     toggle.className = "glass-player-mode";
 
     const stopProgress = watchSlot(player, ".playback-bar", (bar) => attachTooltip(player, bar));
-    let stopPreview, nextMode;
+    let stopPreview, stopCaption, nextMode;
     function setMode(mode) {
+      if (mode === player.dataset.playerMode && nextMode) return;
       const index = modes.indexOf(mode);
       const nextIndex = (index + 1) % modes.length;
       nextMode = modes[nextIndex];
       const next = labels[nextIndex];
       player.dataset.playerMode = mode;
       stopPreview?.();
+      stopCaption?.();
       stopPreview = mode === "compact" ? watchPreview(shell, player) : null;
+      stopCaption = mode === "compact" ? watchCaption(player) : null;
       toggle.title = zh
         ? `播放栏：${labels[index]}。点击切换到${next}`
         : `Player: ${labels[index]}. Switch to ${next}`;
@@ -282,21 +345,28 @@
       clearTimeout(timer);
       timer = setTimeout(() => player.removeAttribute("data-glass-scrolling"), 180);
     }
+    const saved = localStorage.getItem(key);
+    let preferred = modes.includes(saved)
+      ? saved
+      : localStorage.getItem("glassify:player-auto-hide") === "true"
+        ? "auto"
+        : "fixed";
+    function syncLibrary() {
+      setMode(shell.hasAttribute("data-library-open") ? "compact" : preferred);
+    }
+    const library = new MutationObserver(syncLibrary);
+    library.observe(shell, { attributeFilter: ["data-library-open"] });
     toggle.addEventListener("click", () => {
-      setMode(nextMode);
-      localStorage.setItem(key, player.dataset.playerMode);
+      preferred = nextMode;
+      setMode(preferred);
+      localStorage.setItem(key, preferred);
     });
     document.addEventListener("visibilitychange", syncScroll);
-    const saved = localStorage.getItem(key);
-    setMode(
-      modes.includes(saved)
-        ? saved
-        : localStorage.getItem("glassify:player-auto-hide") === "true"
-          ? "auto"
-          : "fixed",
-    );
+    syncLibrary();
     player.append(toggle);
     return () => {
+      library.disconnect();
+      stopCaption?.();
       stopPreview?.();
       stopProgress();
       clearTimeout(timer);

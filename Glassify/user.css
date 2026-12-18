@@ -229,7 +229,7 @@ body {
     box-shadow: none !important;
   }
 
-  .Root__globalNav :is(input, .main-globalNav-searchInputText, #search-dropdown),
+  .Root__globalNav :is(input, #search-dropdown),
   .Root__nav-bar :is(input, button, a, p, [data-encore-id="text"], [data-encore-id="listRow"]),
   .Root__main-view [data-encore-id="chip"][aria-checked="false"] > span {
     text-shadow: var(--overlay-shadow);
@@ -270,6 +270,18 @@ body {
     border: 0;
     box-shadow: none;
     pointer-events: auto;
+  }
+
+  @media (min-width: 960px) {
+    .main-actionBar-ActionBarContainer:has([role="grid"] > [role="row"] ~ [role="row"]) {
+      width: min(920px, 100% - 96px);
+
+      [role="grid"] {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 24px;
+      }
+    }
   }
 }
 
@@ -477,17 +489,8 @@ body {
   opacity: 0;
 }
 
-.main-topBar-searchBar:placeholder-shown + .main-globalNav-searchInputTextWrapper {
-  opacity: 0.75;
-  padding-inline: 48px;
-  pointer-events: none;
-
-  .main-globalNav-searchInputText {
-    visibility: visible;
-    font-size: 15px;
-  }
-
-  > span:has(kbd) { display: none; }
+.Root__globalNav .main-globalNav-searchInputTextWrapper {
+  display: none;
 }
 
 .main-globalNav-searchInputContainer {
@@ -846,6 +849,30 @@ body {
     gap: 6px !important;
   }
 
+  > .glass-track-caption {
+    position: absolute;
+    margin: 0 !important;
+    top: calc(100% + var(--player-bottom) / 2 - 2px);
+    left: 50%;
+    transform: translate(-50%, -50%);
+    max-width: min(440px, 80vw);
+    width: max-content;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: #fffffff2;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 18px;
+    text-shadow: 0 1px 3px #000e, 0 2px 8px #0009;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  &:has(.playback-bar:hover) > .glass-track-caption {
+    visibility: hidden;
+  }
+
   /* Keep Spotify's seek target and timing, anchored to the window bottom. */
   .playback-bar {
     top: calc(50% + 14px + var(--player-bottom));
@@ -1130,7 +1157,7 @@ body:has(.over-cinema-scroll) .body-drag-top {
 .Root__top-container > :has(.over-cinema-scroll) > [style*="--header-text-color"] {
   -webkit-app-region: drag;
 
-  :is(a, button, [role="radio"], [role="button"]) {
+  > :has([role="radiogroup"]), :is(a, button, [role="radio"], [role="button"]) {
     -webkit-app-region: no-drag;
   }
 
@@ -1301,30 +1328,6 @@ section[class*="Section"],
 }
 
 
-
-@media (hover: hover) {
-  [data-library-open]:not(:has(.over-cinema-scroll)) .main-nowPlayingBar-nowPlayingBar[data-player-mode="auto"] {
-    /* Leave a hit strip at the window edge, then bridge the gap to the pill. */
-    &::before {
-      content: "";
-      position: absolute;
-      inset: -36px 0 calc(-1 * var(--player-bottom) - 2px);
-      translate: 0 36px;
-      transition: translate 180ms ease-out;
-      z-index: -1;
-      pointer-events: auto;
-    }
-
-    &:not(:hover, :active, :has(:focus-visible)) {
-      translate: 0 calc(100% + var(--player-bottom) + 20px);
-      pointer-events: none;
-    }
-
-    &:not(:hover, :active, :has(:focus-visible))::before {
-      translate: 0;
-    }
-  }
-}
 
 .main-nowPlayingBar-nowPlayingBar button[aria-label="Hide in this playlist"] {
   display: none !important;

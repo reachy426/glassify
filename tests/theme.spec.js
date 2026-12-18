@@ -187,6 +187,95 @@ test("offscreen artwork pauses, then resumes without touching podcast video", as
   await expect(artwork).toHaveJSProperty("paused", false);
 });
 
+test("wide library temporarily compacts the player without blocking clicks below it", async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem("glassify:player-mode", "auto"));
+  await page.locator(bar).evaluate((e) =>
+    e.insertAdjacentHTML(
+      "afterbegin",
+      `
+    <div class="main-nowPlayingBar-left"><a data-testid="context-item-link">Kaiju</a>
+    <span data-testid="now-playing-widget-v2-byline">sakanaction</span></div>`,
+    ),
+  );
+  await start(page);
+  const side = page.locator(".Root__nav-bar");
+  await side.evaluate((el) => (el.style.width = "280px"));
+  const caption = page.locator(".glass-track-caption");
+  await expect(caption).toHaveText("sakanaction - Kaiju");
+  await page.getByTestId("context-item-link").evaluate((e) => (e.textContent = "Music"));
+  await expect(caption).toHaveText("sakanaction - Music");
+  const box = await caption.boundingBox();
+  expect(box.x + box.width / 2).toBeCloseTo(640, 0);
+  expect(
+    await caption.evaluate((e) => {
+      const r = e.getBoundingClientRect();
+      return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === e;
+    }),
+  ).toBe(false);
+  await side.evaluate((el) => (el.style.width = "72px"));
+  await expect(page.locator(bar)).toHaveAttribute("data-player-mode", "auto");
+  await expect(caption).toHaveCount(0);
+});
+
+test("only clicking already selected artwork minimizes cinema", async ({ page }) => {
+  await start(page);
+  await page.locator(".Root__top-container").evaluate((root) => {
+    root.insertAdjacentHTML(
+      "beforeend",
+      `<div><header style="--header-text-color:white">
+      <div role="radiogroup"><button role="radio" value="artwork" aria-checked="false">Cover</button></div>
+      <div><button aria-haspopup="menu">More</button><button>Fullscreen</button><button>Close</button></div>
+      </header><div class="over-cinema-scroll"></div></div>`,
+    );
+    const header = root.querySelector("header");
+    header.querySelector("[role=radio]").onclick = (e) => e.target.setAttribute("aria-checked", "true");
+    header.querySelector(":scope > div:last-child > button:last-child").onclick = () => header.remove();
+  });
+  const cover = page.getByRole("radio");
+  await cover.click();
+  await expect(cover).toHaveAttribute("aria-checked", "true");
+  await cover.click();
+  await expect(cover).toHaveCount(0);
+});
+
+test("late right panel starts at its native maximum and stays resizable", async ({ page }) => {
+  await start(page);
+  await page.locator(".Root__top-container").evaluate((root) => {
+    const side = document.createElement("aside");
+    side.className = "Root__right-sidebar";
+    side.addEventListener("input", (event) => (side.style.width = `${event.target.value}px`));
+    root.append(side);
+  });
+  const side = page.locator(".Root__right-sidebar");
+  await side.evaluate((el) => {
+    el.innerHTML =
+      '<div class="LayoutResizer__inline-start"><input type="range" min="280" max="420" value="300" step="10"></div>';
+  });
+  await expect(side).toHaveCSS("width", "420px");
+  await side.locator("input").press("ArrowLeft");
+  await expect(side).toHaveCSS("width", "410px");
+});
+
+test("search hides hints and wraps suggestions in reading order only on wide windows", async ({ page }) => {
+  await page.locator(".Root__globalNav").evaluate((nav) => {
+    nav.innerHTML = `<input class="main-topBar-searchBar" placeholder="Search">
+      <span class="main-globalNav-searchInputTextWrapper">Search</span>
+      <div id="search-dropdown"><div class="main-actionBar-ActionBarContainer">
+        <ul role="grid"><li role="row">One</li><li role="row">Two</li><li role="row">Three</li></ul>
+      </div></div>`;
+  });
+  await expect(page.locator(".main-globalNav-searchInputTextWrapper")).toBeHidden();
+  for (const width of [959, 960, 1280]) {
+    await page.setViewportSize({ width, height: 720 });
+    const [a, b, c] = await page
+      .getByRole("row")
+      .evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect()));
+    expect(b.y === a.y && b.x > a.x).toBe(width >= 960);
+    expect(c.x).toBe(a.x);
+    expect(c.y).toBeGreaterThan(b.y);
+  }
+});
+
 for (const scheme of ["Glass-dark", "Glass-light"]) {
   test(`${scheme}: search results center on the window and do not cover playback`, async ({ page }) => {
     const colors = readFileSync(join(theme, "color.ini"), "utf8").split(`[${scheme}]`)[1].split("[")[0];

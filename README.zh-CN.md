@@ -9,14 +9,14 @@ Glassify 是一款适用于 Spotify 桌面客户端的 [Spicetify](https://spice
 | 分支 | Spotify 在前台 | 切换到其他应用后 |
 | --- | --- | --- |
 | [blur-all](https://github.com/reachy426/glassify/tree/blur-all) | 顶栏、侧栏和播放栏使用玻璃效果 | 保留玻璃效果，页面不变暗 |
-| [main](https://github.com/reachy426/glassify/tree/main)（默认） | 顶栏、侧栏和播放栏使用玻璃效果 | 关闭玻璃效果，压暗主内容 |
-| [low-cost](https://github.com/reachy426/glassify/tree/low-cost) | 仅播放栏保留玻璃效果。展开资料库时压暗主内容，收起后滚动页面时顶栏内显示渐变 | 关闭玻璃效果，压暗主内容 |
+| [blurred](https://github.com/reachy426/glassify/tree/blurred) | 顶栏、侧栏和播放栏使用玻璃效果 | 关闭玻璃效果，压暗主内容 |
+| [main](https://github.com/reachy426/glassify/tree/main)（默认） | 仅完整播放栏保留玻璃效果。展开资料库时压暗主内容，播放栏自动收缩 | 关闭玻璃效果，压暗主内容 |
 
-**low-cost**：顶栏和侧栏透明，艺人页的背景图可以直接延伸到窗口顶部。
+**main**：顶栏和侧栏透明，艺人页的背景图可以直接延伸到窗口顶部。
 
-![low-cost 分支的 Husbands 艺人页，右侧显示正在播放的 Nameless One，底部保留玻璃播放栏](Screenshots/husbands.png)
+![鱼韵艺人页，右侧显示《怪獣》歌词，底部为完整玻璃播放栏](Screenshots/sakanaction.png)
 
-**main**：顶栏和侧栏共用一层玻璃，滚动时可以透过模糊背景看到封面和页面配色。
+![窗口失焦时的鱼韵艺人页、左侧封面栏与收缩播放控件](Screenshots/sakanaction-compact.png)
 
 ## 使用方式
 
@@ -24,38 +24,42 @@ Glassify 是一款适用于 Spotify 桌面客户端的 [Spicetify](https://spice
 
 - **完全隐藏**：打开歌单、专辑或艺人页时，左栏连同封面图标一起隐藏。点击后退键旁的侧栏按钮即可恢复。
 - **封面栏**：左击后退键旁的侧栏按钮显示悬浮封面，再次左击隐藏。右击同一按钮可直接切换到完整资料库，再次右击隐藏。也可用 Tab 聚焦后按 Shift+Enter 切换完整资料库。按钮图标随栏宽变化。
-- **完整资料库**：在当前页面上方浏览、搜索和筛选收藏，不会挤动下方内容。`low-cost` 在封面栏显示时将主内容压暗 15%，完整展开时压暗 25%，完全隐藏时恢复原亮度。切换到其他应用时压暗 50%。
+- **完整资料库**：在当前页面上方浏览、搜索和筛选收藏，不会挤动下方内容。`main` 在封面栏显示时将主内容压暗 15%，完整展开时压暗 25%，完全隐藏时恢复原亮度。切换到其他应用时压暗 50%。
 
 ### 浮动播放栏
 
-在 `low-cost` 中，点击播放键上方的小圆点即可依次切换三档，主题会记住你的选择。
+在 `main` 中，点击播放键上方的小圆点即可依次切换三档，主题会记住你的选择。
 
 - **固定（实心点）**：完整播放栏常驻。
-- **自动隐藏（空心环）**：滚动或展开资料库时隐藏。将鼠标移到窗口底边，或用 Tab 键移入播放控件即可唤出。
-- **收缩（环中点）**：去掉玻璃背景，只保留悬浮的上一首、播放/暂停和下一首。进度条移到窗口底边，仍可拖动。再次点击圆点回到固定模式。
+- **自动隐藏（空心环）**：滚动时隐藏，停止滚动后重新显示。
+- **收缩（环中点）**：控制键下方悬浮显示「歌手 - 歌名」，文字不挡点击。窗口底边的进度条仍可拖动。
 
-在 `main` 中，点击收藏按钮旁的「自动隐藏播放栏」即可开关自动隐藏。
+展开完整资料库时，播放栏临时收缩。关闭宽栏后恢复上次手动选择的档位。
+
+在大图模式中，点击唱片图标显示封面，再点一次返回浏览界面。右栏默认使用最大宽度，仍可拖动。窗口宽度达到 960px 时，搜索建议以双列显示。
+
+在 `blurred` 中，点击收藏按钮旁的「自动隐藏播放栏」即可开关自动隐藏。
 
 在 `blur-all` 中，展开资料库时播放栏会自动收起。
 
 ### 浏览与播放
 
 - 收起「正在播放」后，右侧只保留一条窄边。点击箭头即可重新展开。
-- 在 `main` 和 `low-cost` 中，Canvas 动态封面滚出可视区域、右栏收起或 Spotify 最小化时，视频会暂停。重新可见且音乐仍在播放时，视频会继续播放。
+- 在 `blurred` 和 `main` 中，Canvas 动态封面滚出可视区域、右栏收起或 Spotify 最小化时，视频会暂停。重新可见且音乐仍在播放时，视频会继续播放。
 - 这两个分支在窗口失焦时保留左栏封面、艺人头像和播放控件，暂时隐藏播放栏里的封面。切回 Spotify 后自动恢复。
-- 在 `low-cost` 中，左栏收窄或隐藏后向下滚动，顶栏内会出现静态渐变，回到页首后消失。打开搜索框时背景会变暗，最近搜索列表会根据记录数量和窗口高度调整。
+- 在 `main` 中，左栏收窄或隐藏后向下滚动，顶栏内会出现静态渐变，回到页首后消失。打开搜索框时背景会变暗，最近搜索列表会根据记录数量和窗口高度调整。
 - 主页筛选按钮独立浮在内容上方。macOS 上的导航按钮与窗口控制按钮对齐。
 
 ## 安装
 
-请使用带有新版资料库的 Spotify 桌面客户端，并按[官方说明](https://spicetify.app/docs/advanced-usage/installation/)配置 Spicetify。`low-cost` 不再支持旧版侧栏及自定义文件夹封面，不会删除已保存的图片。
+请使用带有新版资料库的 Spotify 桌面客户端，并按[官方说明](https://spicetify.app/docs/advanced-usage/installation/)配置 Spicetify。`main` 不再支持旧版侧栏及自定义文件夹封面，不会删除已保存的图片。
 
-以下命令安装 `low-cost`。若要安装其他版本，把 `--branch` 后的分支名换成 `main` 或 `blur-all`。
+以下命令安装 `main`。若要安装其他版本，把 `--branch` 后的分支名换成 `blurred` 或 `blur-all`。
 
 ### macOS 和 Linux
 
 ```bash
-git clone --branch low-cost https://github.com/reachy426/glassify.git
+git clone --branch main https://github.com/reachy426/glassify.git
 cd glassify
 theme_dir="$(dirname "$(spicetify -c)")/Themes"
 mkdir -p "$theme_dir"
@@ -65,7 +69,7 @@ cp -R Glassify "$theme_dir/"
 ### Windows（PowerShell）
 
 ```powershell
-git clone --branch low-cost https://github.com/reachy426/glassify.git
+git clone --branch main https://github.com/reachy426/glassify.git
 Set-Location glassify
 $themeDir = Join-Path (Split-Path (spicetify -c)) "Themes"
 New-Item -ItemType Directory -Force -Path $themeDir | Out-Null
