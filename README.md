@@ -16,6 +16,10 @@ These measurements cover `main` only, not the two glass branches. The full playe
 | Scrolling | 81.1% | 85.0% | 81.4% |
 | RSS (MiB) | 1775–2035 | 1315–1374 | 1282–1379 |
 
+**Compared with stock Spotify (separate run, full player):** `main` used 36.6% CPU during idle playback, 9.6 percentage points above stock (27.0%). While scrolling it used 88.0%, 16.0 points below stock (104.0%). These differences include Spicetify itself.
+
+**Design goal: ultra-fast scrolling.** On this Mac, `main` received 100–103 animation frame callbacks per second versus 107–111 for stock Spotify. These are browser callbacks, not displayed frames. This comparison used two passes for stock and three for the theme, separate from the table above. Each scenario ran for two seconds per pass; CPU values are medians of one-second samples.
+
 **Setup:** Apple M5 Pro, macOS 27.3, Spotify 1.3.14.3042. Home was 1056 × 672 CSS pixels with the cover rail visible, the right panel collapsed and no video playing. Both player modes used the same track at zero volume, 30 recent searches and a scroll of 780 px down and back each second.
 
 **Reading the table:** CPU includes Spotify and its helpers. 100% means one core. Each CPU value is the median of four one-second samples over two passes. RSS is the range of combined resident memory across scenarios and can count shared pages twice. Caches and system load vary between runs.
