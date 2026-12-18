@@ -1,34 +1,19 @@
 :root {
   --corner-radius: 15px;
   --corner-radius-xl: 25px;
-  --bar-cover-art-size: 35px;
-  --scrollbar-vertical-size: 0px;
-  --scrollbar-horizontal-size: 0px;
-  --bar-height: 80px;
   --main-gap: 10px;
-  --spice-card: rgba(255, 255, 255, 0.2);
-  border: 1px solid rgba(255, 255, 255, 0.1) !important;
-  box-shadow:
+  --nav-height: 64px;
+  --nav-clearance: var(--nav-height);
+  --player-bottom: 36px;
+  --player-height: 60px;
+  --player-width: min(calc(100vw - 32px), clamp(860px, 88vw, 1000px));
+  --glass-filter: blur(15px) saturate(1.2);
+  --glass-edge: 1px solid rgba(255, 255, 255, 0.15);
+  --glass-shadow:
     hsl(var(--shadow-color) / 0.35) 0px 2.5px 2.1px -5px,
     rgba(0, 0, 0, 0.3) 0px 8px 16px -8px;
-  backdrop-filter: blur(15px) saturate(0.7);
-
-  --fluid-color: rgba(0, 0, 0, 0.2);
-
-  /*--glass-bg: hsla(0, 0%, 41%, 0);*/
-  --glass-muted-bg: hsla(0, 0%, 0%, 0.046);
-  --glass-hover-bg: hsla(0, 0%, 50%, 0.2);
-  --box-shadow-color:
-    box-shadow rgba(50, 50, 93, 0.15) 0px 13px 27px -5px,
-    rgba(0, 0, 0, 0.3) 0px 8px 16px -8px;
-
-  --glass-alpha: 0.2;
 
   --shadow-color: 286deg 36% 40%;
-  --shadow-elevation-low:
-    0.3px 0.5px 0.4px hsl(var(--shadow-color) / 1),
-    0.4px 0.8px 0.7px -2.5px hsl(var(--shadow-color) / 0.69),
-    1.3px 2.5px 2.1px -5px hsl(var(--shadow-color) / 0.35);
 }
 
 /* Typography ported from the Black OLED theme. */
@@ -165,7 +150,9 @@ html {
 }
 
 /* Resolve shared Han glyphs again at each translation boundary. */
-:where([data-testid="lyrics-container"], [data-testid="lyrics-npv-section"], #lyrics-cinema, [style*="--lyrics-color-background:"][style*="--lyrics-color-active:"]) {
+:where([data-testid="lyrics-container"], [data-testid="lyrics-npv-section"], #lyrics-cinema,
+  [style*="--lyrics-color-background:"][style*="--lyrics-color-active:"],
+  #transcript-panel, video:has(track[kind="subtitles"])) {
   &, & :where([lang]) {
     --blackout-lyric-han: "Black OLED Lyric Han";
     &:lang(ja) { --blackout-lyric-han: "Black OLED Lyric JP"; }
@@ -177,72 +164,22 @@ html {
   }
 }
 
+video::cue {
+  font-family: var(--encore-body-font-stack);
+}
+
 body {
   --glue-font-family: var(--blackout-font);
   --info-font-family: var(--blackout-font);
   font-family: var(--blackout-font);
   letter-spacing: normal;
-  background-color: none !important;
   border-radius: var(--corner-radius-xl) !important;
   text-shadow: 0px 1px 1px rgba(255, 255, 255, 0.4);
   color: var(--spice-text-light) !important;
 }
 
-.znOINyqAy7ivIGbQyrbt {
-  background-color: var(--spice-player) !important;
-  border-radius: var(--corner-radius);
-  backdrop-filter: blur(15px) saturate(1.2);
-  border: 1px solid rgba(255, 255, 255, 0.2) !important;
-  color: var(--spice-text) !important;
-}
-
-.sl_aPp6GDg05ItSfmsS7 {
-  display: none !important;
-  background-color: transparent !important;
-  height: 0 !important;
-}
-
-.AdMqbnDlLVSq2DnuvUmY {
-  background-color: var(--spice-button-text) !important;
-  border-radius: var(--corner-radius);
-  margin-left: 20px;
-}
-
-.e-91000-text .encore-text-body-medium-bold {
-  color: var(--spice-text) !important;
-}
-
-.AdMqbnDlLVSq2DnuvUmY * {
-  background-color: transparent !important;
-  color: var(--spice-text);
-}
-
-.main-view-container__scroll-node .mpdgC9UTkN5_fMm1pFiz {
-  background-color: transparent !important;
-  border-radius: var(--corner-radius);
-  margin-left: 20px;
-}
-
-/* 1) Treat playbar as flex with ordering */
-.main-nowPlayingBar-nowPlayingBar {
-  display: flex !important;
-  align-items: center !important;
-}
-
-/* Album cover smaller */
-.main-nowPlayingBar-coverArt {
-  width: 20px !important;
-  height: 20px !important;
-}
-
-/* Equal horizontal spacing between cover, left icons, center controls, right area */
 .main-nowPlayingBar-nowPlayingBar > * {
   margin: 0 8px !important;
-}
-
-.main-coverSlotCollapsed-container .main-coverSlotCollapsed-navAltContainer {
-  max-width: 20% !important;
-  max-height: 20%;
 }
 
 .global-nav .Root__top-container {
@@ -253,85 +190,25 @@ body {
     "left-sidebar now-playing-bar now-playing-bar" !important;
   grid-template-rows: auto auto 2fr auto;
 }
-.e-91000-icon .e-91000-baseline {
-  fill: var(--spice-sidebar-text) !important;
-}
-
-.main-topBar-container::after {
-  background-color: transparent !important;
-  border-radius: var(--corner-radius) var(--corner-radius) !important;
-  backdrop-filter: blur(15px) saturate(1.2);
-  border: 1px solid rgba(255, 255, 255, 0.1) !important;
-  box-shadow: rgba(25, 25, 25, 0.25);
-}
 
 .main-yourLibraryX-libraryContainer {
   background: transparent !important;
-  backdrop-filter: blur(10px);
-  padding-top: 20px;
+  padding-top: 0;
 }
 
 .main-contextMenu-menuItemButton {
   color: var(--spice-text) !important;
-  background-color: rgba(var(--spice-player), 0.9);
-}
-
-.Root__right-sidebar a,
-.Root__right-sidebar .main-trackInfo-artists a,
-.artist-artistOnTour-timeAndVenue.artist-artistOnTour-condensed,
-.Root__right-sidebar .main-nowPlayingView-creditsSource,
-.Root__right-sidebar .main-nowPlayingView-playNextButton,
-.Root__right-sidebar .main-nowPlayingView-playNext {
-  color: var(--spice-text-light), 1 !important;
+  background-color: transparent;
 }
 
 .Root__top-container {
-  grid-template-areas:
-    "left-sidebar main-view right-sidebar"
-    "left-sidebar now-playing-bar right-sidebar" !important;
   gap: 0;
-  padding-left: 10px !important;
-}
-
-.encore-internal-color-text-subdued .Specificity {
-  color: var(--spice-subtext) !important;
-}
-
-.main-nowPlayingView-section {
-  color: var(--spice-text) !important;
-  background-color: var(--spice-player) !important;
-}
-
-.main-nowPlayingView-section
-  .main-nowPlayingView-credits
-  .Uw4tcZdmh7s4BMdgCCuu {
-  color: var(--spice-main) !important;
-  background-color: var(--spice-main) !important;
-}
-
-.Uw4tcZdmh7s4BMdgCCuu {
-  background-color: var(--spice-player) !important;
+  padding: var(--main-gap);
+  padding-top: var(--main-gap) !important;
 }
 
 .global-nav #Desktop_PanelContainer_Id {
   border-radius: 15px 15px !important;
-}
-
-.iGRaSZDa1r0m21aF6oZq {
-  background-color: var(--spice-player) 0.1 !important;
-  backdrop-filter: blur(15px) saturate(1.2);
-}
-
-.Button-sc-1dqy6lx-0
-  .Button-buttonTertiary-medium-iconOnly-useBrowserDefaultFocusStyle
-  .e-91000-overflow-wrap-anywhere
-  .e-91000-button-tertiary--icon-only
-  .link-subtle
-  .main-globalNav-navLink
-  .main-globalNav-link-icon
-  .custom-navlink {
-  background-color: var(--spice-player) !important;
-  color: var(--spice-rgb-sidebar-text);
 }
 
 .Root__now-playing-bar,
@@ -341,162 +218,120 @@ body {
   box-shadow: none !important;
 }
 
-.Root__globalNav {
-  background: transparent !important;
-  margin: 0;
-  grid-area: top-banner / 1 / global-nav / -1;
-  min-width: 0;
-  position: relative;
-  z-index: 10;
-}
-.link-subtle .main-globalNav-historyButtons {
-  background-color: white !important;
-}
+:root {
+  --overlay-shadow: 0 1px 3px rgb(0 0 0 / 95%), 0 0 1px black;
 
-.Root__globalNav .main-globalNav-historyButtonsContainer,
-.Root__globalNav .main-globalNav-searchSection,
-.Root__globalNav .main-topBar-topbarContentRight {
-  -webkit-transform: scale(0.7);
-  transform: scale(0.7);
-  background-color: transparent !important;
-}
+  .Root__main-view .main-topBar-background,
+  .Root__globalNav :is(button, .main-userWidget-box, .main-topBar-searchBar, .main-globalNav-navLink),
+  .Root__main-view [data-encore-id="chip"][aria-checked="false"] > span {
+    background-color: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+  }
 
-.global-nav .Root__main-view {
-  grid-column: 1 / 3 !important;
-  margin-left: 0;
-  isolation: isolate;
-  border-radius: var(--corner-radius) var(--corner-radius) 0 0 !important;
-}
-
-.Root__main-view {
-  border-radius: var(--corner-radius) var(--corner-radius) 0 0 !important;
-  grid-area: main-view !important;
-  margin-left: 10px;
-  margin-right: 10px;
-}
-.main-topBar-background {
-  border-radius: var(--corner-radius) var(--corner-radius) !important;
-  backdrop-filter: blur(15px) saturate(1.2);
-  margin-left: 20px;
-  margin-right: 20px;
-}
-
-.encore-text-body-small-bold .e-91000-button-primary .e-91000-button {
-  display: none !important;
-  height: 0 !important;
-  width: 0 !important;
-}
-
-.legacy .Root__top-container:not(:has(> .Root__right-sidebar)) {
-  padding-right: var(--main-gap);
-}
-
-.ylx .Root__top-container:not(:has(> .Root__right-sidebar > aside)) {
-  padding-right: var(--main-gap);
-}
-
-.Root__right-sidebar:not(:has(> aside)) {
-  padding-left: 20px;
-}
-
-.Root__nav-bar {
-  grid-area: left-sidebar !important;
-  grid-row: 1 / -1 !important;
-  margin-block: calc(var(--nav-clearance) - var(--main-gap)) 0 !important;
-  z-index: 4;
-  position: relative;
-  isolation: isolate;
-  background: transparent !important;
-  border-radius: 0 !important;
-}
-
-.spotify__os--is-macos:not(.fullscreen) .Root__top-container {
-  --nav-clearance: clamp(60px, 70px * 100 / var(--zoom-level, 100), 68px);
-}
-
-.ylx .Root__top-container:has(.Root__right-sidebar-expanded) {
-  padding-right: 0;
-}
-
-.spotify__os--is-macos:not(.fullscreen) .Root__globalNav {
-  padding-left: calc(96px * 100 / var(--zoom-level, 100));
-  --titlebar-offset: calc(35px * 100 / var(--zoom-level, 100) - 42px);
-  top: var(--titlebar-offset);
-}
-
-.Root__nav-bar[hidden] {
-  display: none !important;
-}
-
-.Root__globalNav .glass-library-toggle {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  padding: 0;
-  border-radius: 50%;
-  border: 1px solid rgba(var(--spice-rgb-text), 0.14);
-  background: rgba(var(--spice-rgb-text), 0.08);
-  color: var(--spice-sidebar-text);
-  cursor: pointer;
-  -webkit-app-region: no-drag;
-}
-
-.Root__globalNav .glass-library-toggle:hover {
-  background: rgba(var(--spice-rgb-text), 0.16);
-}
-
-.glass-library-toggle[aria-expanded="true"] rect {
-  fill: currentColor;
-  fill-opacity: 0.15;
-}
-
-/* One backdrop sample across the title bar and both rails. */
-.global-nav .Root__top-container:not(:has(.over-cinema-scroll))::before {
-  --left-edge: calc(var(--library-width, 0px) + var(--main-gap));
-  --right-edge: calc(100% - var(--peek-width, 0px));
-  --bar-edge: var(--nav-clearance);
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  pointer-events: none;
-  background: rgba(var(--spice-rgb-player), 0.4);
-  backdrop-filter: blur(15px) saturate(1.2);
-  --left-radius: min(var(--corner-radius), var(--left-edge));
-  --right-radius: min(var(--corner-radius), var(--peek-width, 0px));
-  clip-path: shape(from 0 0, hline to 100%, vline to 100%, hline to var(--right-edge),
-    vline to calc(var(--bar-edge) + var(--right-radius)),
-    arc to calc(var(--right-edge) - var(--right-radius)) var(--bar-edge) of var(--right-radius) ccw,
-    hline to calc(var(--left-edge) + var(--left-radius)),
-    arc to var(--left-edge) calc(var(--bar-edge) + var(--left-radius)) of var(--left-radius) ccw,
-    vline to 100%, hline to 0, close);
-
-  @supports not (clip-path: shape(from 0 0, hline to 100%, vline to 100%, close)) {
-    clip-path: polygon(0 0, 100% 0, 100% 100%, var(--right-edge) 100%,
-      var(--right-edge) var(--bar-edge), var(--left-edge) var(--bar-edge),
-      var(--left-edge) 100%, 0 100%);
+  .Root__globalNav :is(input, #search-dropdown),
+  .Root__nav-bar :is(input, button, a, p, [data-encore-id="text"], [data-encore-id="listRow"]),
+  .Root__main-view [data-encore-id="chip"][aria-checked="false"] > span {
+    text-shadow: var(--overlay-shadow);
   }
 }
 
-.Root__top-container:has(> .Root__nav-bar[hidden])::before {
-  --left-edge: 0px !important;
+/* Center Spotify's native listbox without blocking outside clicks. */
+#search-dropdown {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  height: auto;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  place-items: center;
+  pointer-events: none;
+  zoom: calc(1 / 0.85);
+
+  .main-actionBar-ActionBarContainer {
+    width: min(520px, 100% - 48px);
+    max-height: min(557px, 100% - 2 * (var(--player-bottom) + var(--player-height) + 12px));
+    margin: 0;
+    background: transparent !important;
+    border: 0;
+    box-shadow: none;
+    pointer-events: auto;
+  }
+
+  @media (min-width: 960px) {
+    .main-actionBar-ActionBarContainer:has([role="grid"] > [role="row"] ~ [role="row"]) {
+      width: min(920px, 100% - 96px);
+
+      [role="grid"] {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 24px;
+      }
+    }
+  }
 }
 
-.global-nav .Root__main-view {
-  grid-row: 1 / -1 !important;
-  margin: -10px 0 -10px -10px;
+.Root__top-container:has(.main-topBar-searchBar[aria-expanded="true"])
+  :is(.Root__main-view, .Root__right-sidebar, .Root__nav-bar)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 9999;
+  background: rgb(0 0 0 / 80%);
+  pointer-events: none;
 }
 
-.global-nav .main-view-container__scroll-node-child {
-  padding-top: var(--nav-clearance);
+.Root__right-sidebar > .LayoutResizer__inline-start {
+  inset-inline-start: 0 !important;
+  z-index: 3;
 }
 
-.Root__right-sidebar:has(.Root__right-sidebar-expanded) {
-  z-index: 2;
+/* A single clipped backdrop keeps the title bar and both rails seamless. */
+:root {
+  .global-nav .Root__top-container:not(:has(.over-cinema-scroll))::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    background: rgba(var(--spice-rgb-player), 0.4);
+    backdrop-filter: var(--glass-filter);
+    --left: calc(var(--library-width, 0px) + var(--main-gap));
+    --right: calc(100% - var(--peek-width, 0px));
+    --bar: var(--nav-clearance);
+    --lr: min(var(--corner-radius), var(--left));
+    --rr: min(var(--corner-radius), var(--peek-width, 0px));
+    clip-path: polygon(0 0, 100% 0, 100% 100%, var(--right) 100%,
+      var(--right) var(--bar), var(--left) var(--bar), var(--left) 100%, 0 100%);
+    clip-path: shape(from 0 0, hline to 100%, vline to 100%, hline to var(--right),
+      vline to calc(var(--bar) + var(--rr)),
+      arc to calc(var(--right) - var(--rr)) var(--bar) of var(--rr) ccw,
+      hline to calc(var(--left) + var(--lr)),
+      arc to var(--left) calc(var(--bar) + var(--lr)) of var(--lr) ccw,
+      vline to 100%, hline to 0, close);
+  }
+
+  .global-nav .Root__top-container:not(:has(> .Root__nav-bar:not([hidden])))::before {
+    --left: 0px;
+  }
+
+  .Root__globalNav :is(.main-globalNav-historyButtons button, .main-globalNav-navLink,
+    .main-topBar-topbarContentRight button, .main-userWidget-box, .main-topBar-searchBar),
+  .Root__main-view [data-encore-id="chip"][aria-checked="false"] > span {
+    background-color: rgba(var(--spice-rgb-text), 0.08) !important;
+    box-shadow: inset 0 0 0 1px rgba(var(--spice-rgb-text), 0.14) !important;
+    backdrop-filter: var(--glass-filter);
+  }
+
+  .main-trackList-trackListHeader,
+  .main-topBar-background,
+  .main-contextMenu-menu {
+    background-color: rgba(var(--spice-rgb-player), 0.46) !important;
+    backdrop-filter: blur(18px);
+  }
 }
 
-.Root__top-container:has(.Root__right-sidebar-peek:not(.Root__right-sidebar-expanded)) {
+.Root__top-container:has(> .Root__right-sidebar > .Root__right-sidebar-peek:not(.Root__right-sidebar-expanded)) {
   --peek-width: 26px;
 
   .Root__main-view {
@@ -509,7 +344,6 @@ body {
     width: var(--peek-width) !important;
     margin-right: calc(-1 * var(--main-gap));
     background: transparent !important;
-    padding: 0;
   }
 
   .Root__right-sidebar-peek,
@@ -532,120 +366,578 @@ body {
   }
 }
 
+.Root__globalNav {
+  background: transparent !important;
+  margin: 0 0 var(--main-gap);
+  grid-area: top-banner / 1 / global-nav / -1;
+  padding-inline: 14px;
+  gap: 12px;
+  min-width: 0;
+  z-index: 10;
+}
+
+/* The native window controls don't scale with Spotify's page zoom. */
+.spotify__os--is-macos:not(.fullscreen) .Root__top-container {
+  --nav-clearance: clamp(60px, 70px * 100 / var(--zoom-level, 100), 68px);
+}
+
+.Root__top-container:has(> .Root__right-sidebar > .Root__right-sidebar-expanded) {
+  padding-right: 0;
+}
+
+.spotify__os--is-macos:not(.fullscreen) .Root__globalNav {
+  padding-left: calc(96px * 100 / var(--zoom-level, 100));
+  --titlebar-offset: calc(38px * 100 / var(--zoom-level, 100) - 42px);
+  top: var(--titlebar-offset);
+}
+
+.Root__nav-bar[hidden] {
+  display: none !important;
+}
+
+.Root__globalNav .glass-library-toggle {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+}
+
+.Root__globalNav .main-globalNav-browseButtonWrapper {
+  border-inline-start: none !important;
+}
+
+.spotify__os--is-macos .main-globalNav-historyButtonsWrapper {
+  margin-inline-start: 0;
+  padding-inline-start: 0;
+}
+
+.spotify__os--is-macos .main-globalNav-historyButtonsWrapper > div:first-child:empty {
+  display: none;
+}
+
+.Root__globalNav .main-globalNav-historyButtonsContainer,
+.Root__globalNav .main-globalNav-contentRight {
+  flex: 0 1 152px;
+  zoom: 0.85;
+}
+
+.Root__globalNav .main-globalNav-contentRight {
+  justify-content: flex-end;
+}
+
+.Root__globalNav .main-globalNav-searchSection {
+  position: static;
+  min-width: 0;
+  zoom: 0.85;
+}
+
+.Root__globalNav .main-globalNav-searchContainer {
+  position: fixed;
+  inset-inline: 0;
+  margin-inline: auto;
+  width: clamp(136px, 100% - 660px, 304px);
+  align-items: center;
+
+  > .main-globalNav-navLink {
+    position: absolute;
+    inset-inline-end: calc(100% + 8px);
+    width: 40px;
+    height: 40px;
+    padding: 0;
+
+    path {
+      d: path("M3 10 12 3 21 10V21H15V14H9V21H3Z");
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linejoin: round;
+    }
+  }
+}
+
+.Root__globalNav .main-globalNav-searchContainer > .main-globalNav-navLink svg,
+.Root__globalNav .main-globalNav-searchInputContainer > div > button svg,
+.Root__globalNav .main-globalNav-browseButtonWrapper svg {
+  width: 20px;
+  height: 20px;
+}
+
+.main-globalNav-browseButtonWrapper {
+  display: flex;
+  align-items: center;
+}
+
+.Root__globalNav .main-topBar-searchBar::placeholder {
+  opacity: 0;
+}
+
+.Root__globalNav .main-globalNav-searchInputTextWrapper {
+  display: none;
+}
+
+.main-globalNav-searchInputContainer {
+  width: 100% !important;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: auto 12px 0;
+    height: 1px;
+    background: currentColor;
+    opacity: 0.65;
+    pointer-events: none;
+  }
+
+  &:focus-within::after { opacity: 1; }
+
+  &:has(input:placeholder-shown:not(:focus)) > div:first-child {
+    &, button { width: 100%; }
+    button {
+      justify-content: flex-start;
+      padding-inline-start: 14px;
+    }
+  }
+}
+
+.Root__right-sidebar .main-nowPlayingView-headerContainer:has([data-encore-id="tabs"]) {
+  margin-top: var(--nav-clearance);
+}
+
+.Root__globalNav .main-globalNav-searchInputSection {
+  width: 100%;
+  min-width: 0;
+  padding-inline: 0;
+}
+
+.Root__globalNav :is(.main-globalNav-historyButtons, .main-actionButtons, .main-topBar-topbarContentRight) {
+  background: transparent !important;
+  gap: 10px !important;
+  padding-inline: 0 !important;
+}
+
+.Root__globalNav :is(.main-globalNav-historyButtons, .main-actionButtons) button {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+}
+
+.Root__globalNav :is(.main-globalNav-historyButtons button, .main-globalNav-navLink,
+  .main-topBar-topbarContentRight button, .main-topBar-searchBar) {
+  color: var(--spice-sidebar-text) !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+
+  &:hover:not(:disabled, .main-topBar-searchBar) {
+    background: rgba(var(--spice-rgb-text), 0.16) !important;
+  }
+}
+
+.Root__globalNav .main-globalNav-searchInputContainer .main-topBar-searchBar {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.main-globalNav-searchInputSection form button {
+  background: transparent !important;
+  box-shadow: none;
+}
+
+/* Keep content in place when the library opens over it. */
+.global-nav .Root__main-view {
+  grid-area: 1 / 1 / -1 / 3 !important;
+  width: auto;
+  margin: calc(-1 * var(--main-gap));
+  margin-right: 0;
+  border-radius: 0 !important;
+  isolation: isolate;
+}
+
+.global-nav .main-view-container__scroll-node-child {
+  padding-top: var(--nav-clearance);
+}
+
+/* Anchor Spotify's absolute color layers to the inset content width. */
+.global-nav .main-view-container__scroll-node-child > main {
+  position: relative;
+  isolation: isolate;
+}
+
+.global-nav .main-view-container:has(.before-scroll-node [data-testid="background-image"])
+  .main-view-container__scroll-node-child {
+  padding-top: 0;
+}
+
+.global-nav .Root__main-view .main-topBar-container,
+.global-nav main > div > div:has(> .contentSpacing > .search-searchCategory-contentArea) {
+  top: var(--nav-clearance) !important;
+}
+
+.global-nav main > div > div:has(> .contentSpacing > .search-searchCategory-contentArea) {
+  background: transparent !important;
+  box-shadow: none;
+  border: none;
+  margin-inline: var(--main-gap);
+  /* Keep filters reachable above the feed without moving the feed itself. */
+  padding-inline-start: var(--library-width, 0px);
+  padding-block: 0;
+  min-height: var(--nav-height);
+  display: flex;
+  align-items: center;
+
+  /* Spotify fades this layer and its dark pseudo-element in on scroll. */
+  > div:empty {
+    display: none;
+  }
+
+  > .contentSpacing {
+    width: 100%;
+    min-width: 0;
+    padding-inline: calc(var(--content-spacing) - var(--main-gap)) !important;
+  }
+}
+
+.global-nav .Root__main-view .main-trackList-trackListHeader,
+.global-nav [data-testid="episode"] div:has(> div > [role="tablist"]) {
+  top: calc(var(--nav-clearance) + var(--nav-height)) !important;
+}
+
+.global-nav .Root__main-view:has([data-testid="episode"]) .main-topBar-background,
+.global-nav [data-testid="episode"] div:has(> div > [role="tablist"]) {
+  background: var(--spice-main) !important;
+}
+
+.global-nav .Root__main-view .main-trackList-trackListHeader,
+.global-nav .Root__main-view .main-trackList-trackListHeaderRow {
+  border-bottom: 0;
+}
+
+.global-nav .Root__main-view [data-overlayscrollbars-viewport] {
+  scroll-padding-top: var(--nav-clearance);
+}
+
+.global-nav .Root__right-sidebar:has(.main-nowPlayingView-container) {
+  &:has(.Root__right-sidebar-expanded) {
+    z-index: 2;
+  }
+  grid-row: 1 / -1;
+  margin-block: calc(-1 * var(--main-gap));
+}
+
+.Root__right-sidebar [data-npv-root] > div:first-child:has(.main-trackInfo-overlay) {
+  top: var(--nav-clearance);
+  animation: none;
+  background: transparent;
+  box-shadow: none;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 65%);
+}
+
+.Root__main-view :is(.main-topBar-container, .main-trackList-trackListHeader) {
+  background: transparent;
+  box-shadow: none;
+  text-shadow: var(--overlay-shadow);
+}
+
+.Root__nav-bar {
+  grid-area: left-sidebar !important;
+  z-index: 4;
+  grid-row: 1 / -1 !important;
+  margin-block: calc(var(--nav-clearance) - var(--main-gap)) 0 !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+}
+
 .encore-internal-color-text-subdued {
   color: var(--spice-subtext) !important;
 }
-/* move the progress bar to the top */
-.playback-bar {
+
+/* Narrow the paint, not the drag target. */
+.os-scrollbar-vertical:not(:hover, :active) .os-scrollbar-handle {
+  mask: linear-gradient(black, black) center / 2px 100% no-repeat;
+}
+
+.os-scrollbar-horizontal:not(:hover, :active) .os-scrollbar-handle {
+  mask: linear-gradient(black, black) center / 100% 2px no-repeat;
+}
+
+.playback-progressbar:not(:hover, :active, :focus-within) .progress-bar {
+  --progress-bar-height: 1px;
+}
+
+/* Anchor seeking to the playback controls as the title grows. */
+:where(.main-nowPlayingBar-nowPlayingBar) .playback-bar {
   --progress-bar-height: 5px;
   --progress-bar-radius: 999px;
   --fg-color: var(--spice-accent);
   --bg-color: var(--spice-accent_inactive);
-  position: fixed;
+  position: absolute;
   justify-content: center;
   align-items: center;
-  bottom: 0px;
-  max-width: 40%;
-  left: 38%;
+  top: calc(50% + 22px);
+  left: 0;
+  width: 100%;
 }
 
-.main-topBar-searchBar {
-  background-color: white 1 !important;
-  border-radius: var(--corner-radius);
-  backdrop-filter: blur(15px) saturate(1.2);
+.main-nowPlayingBar-nowPlayingBar:not([data-player-mode="compact"]) .playback-bar {
+  width: min(32vw, 340px);
+  left: 50%;
+  transform: translateX(-50%);
+
+  &::after {
+    content: "";
+    position: absolute;
+    right: -2px;
+    top: calc(50% - 2px);
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #fffc;
+    box-shadow: 0 1px 2px #0008;
+    pointer-events: none;
+  }
 }
 
 .main-nowPlayingBar-nowPlayingBar {
+  display: flex !important;
   position: fixed !important;
   left: 50%;
   bottom: var(--player-bottom);
   transform: translateX(-50%);
-  width: min(78vw, 880px) !important;
-  max-height: 60px;
-  background-color: var(--spice-player) 0.1 !important;
+  width: var(--player-width);
+  max-height: var(--player-height);
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.15) !important;
-  box-shadow:
-    hsl(var(--shadow-color) / 0.35) 0px 2.5px 2.1px -5px,
-    rgba(0, 0, 0, 0.3) 0px 8px 16px -8px;
-  backdrop-filter: blur(15px) saturate(1.2);
+  border: var(--glass-edge) !important;
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: var(--glass-filter);
   padding-inline: 10px !important;
-  align-items: center;
+  align-items: center !important;
   justify-content: space-between;
+  transition: translate 180ms ease-out;
 }
 
-.tahoe-playbar-button:active {
-  background: rgba(var(--spice-rgb-text), 0.16) !important;
-  transform: scale(0.98) !important;
+.main-nowPlayingBar-nowPlayingBar[data-glass-scrolling]:not(:hover, :active, :has(:focus-visible)) {
+  translate: 0 calc(100% + var(--player-bottom) + 24px);
+  pointer-events: none;
+  transition-duration: 120ms;
 }
 
-.progress-bar {
+@media (prefers-reduced-motion: reduce) {
+  .main-nowPlayingBar-nowPlayingBar {
+    transition: none;
+  }
+}
+
+:where(.main-nowPlayingBar-nowPlayingBar) .progress-bar {
   --progress-bar-height: 2px;
   --progress-bar-radius: 25px;
   --fg-color: var(--spice-accent);
-  --bg-color: var(--spice-accent_inactive) 0.15;
+  --bg-color: transparent;
   position: absolute;
   justify-content: center;
   align-items: center;
   bottom: 30px;
   max-width: 100%;
-  right: 5%;
-  top: 5%;
+  right: 0;
+  top: 0;
 }
 
 .main-nowPlayingBar-container {
-  background-color: transparent !important;
-  /* From https://css.glass */
-  border-radius: 0px;
-  border: none !important;
-  border-top: none !important;
+  border-radius: 0;
   padding: 8px;
 }
 
-/* rearrange player bar */
+/* Give the title the remaining space without stretching the controls. */
 .main-nowPlayingBar-left {
-  order: 1;
+  padding-inline: 0;
+  display: flex;
+  align-items: center;
+  flex: 1 1 0;
+  min-width: 0 !important;
+}
+
+.main-nowPlayingBar-left > div {
   flex: 1;
-  width: auto;
-  min-width: unset !important;
+  min-width: 0;
+  padding-inline-start: 6px;
+}
+
+.main-nowPlayingBar-nowPlayingBar > .glass-player-mode {
+  position: absolute;
+  left: 50%;
+  top: -32px;
+  transform: translateX(-50%);
+  margin: 0 !important;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: white;
+  cursor: pointer;
+  z-index: 1;
+}
+
+.glass-player-mode::before {
+  content: "";
+  grid-area: 1 / 1;
+  width: 10px;
+  height: 10px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  background: currentColor;
+  box-shadow: 0 0 0 1px #0005, 0 1px 4px #0008;
+}
+
+.glass-player-mode:is(:hover, :focus-visible)::before {
+  box-shadow: 0 0 0 4px #8886, 0 1px 5px #0009;
+}
+
+[data-player-mode]:not([data-player-mode="fixed"]) > .glass-player-mode::before {
+  background: #151515a6;
+}
+
+.main-nowPlayingBar-nowPlayingBar[data-player-mode="compact"] {
+  width: 128px !important;
+  height: 44px !important;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+  border: none !important;
+
+  padding: 0 !important;
+  justify-content: center !important;
+
+  /* The mode dot sits on the outer fade, 40px from Play. */
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -28px 0;
+    z-index: -1;
+    pointer-events: none;
+    --shade: var(--preview-color, #333);
+    background: radial-gradient(circle closest-side,
+      color-mix(in srgb, var(--shade) 78%, transparent),
+      color-mix(in srgb, var(--shade) 60%, transparent) 60%,
+      color-mix(in srgb, var(--shade) 30%, transparent) 80%, transparent);
+  }
+
+  .player-controls__buttons button {
+    filter: drop-shadow(0 0 1px #0009) drop-shadow(0 2px 3px #0006);
+  }
+
+  .player-controls__buttons {
+    gap: 6px !important;
+  }
+
+  > .glass-track-caption {
+    position: absolute;
+    margin: 0 !important;
+    top: calc(100% + var(--player-bottom) / 2 - 2px);
+    left: 50%;
+    transform: translate(-50%, -50%);
+    max-width: calc(100vw - 64px);
+    width: max-content;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: #fffffff2;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 18px;
+    text-shadow: 0 1px 3px #000e, 0 2px 8px #0009;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  &:has(.playback-bar:hover) > .glass-track-caption {
+    visibility: hidden;
+  }
+
+  /* Keep Spotify's seek target and timing, anchored to the window bottom. */
+  .playback-bar {
+    top: calc(50% + 14px + var(--player-bottom));
+    left: calc(50% - 50vw);
+    width: 100vw;
+    max-width: none;
+  }
+
+  .prog-tooltip {
+    top: auto;
+    bottom: 100%;
+  }
+
+  > .glass-player-mode::after {
+    content: "";
+    grid-area: 1 / 1;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  > :is(.main-nowPlayingBar-left, .main-nowPlayingBar-right),
+  :is(.player-controls__left, .player-controls__right) > :not([data-testid^="control-button-skip-"]) {
+    display: none !important;
+  }
+
+  > .main-nowPlayingBar-center {
+    flex: 0 0 108px !important;
+    margin: 0 !important;
+  }
+}
+
+.main-nowPlayingBar-left .main-nowPlayingWidget-coverArtContainer + div {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
 }
 
 .main-nowPlayingBar-center {
-  order: 0;
-  flex: 1;
-  width: auto;
-  min-width: unset !important;
+  position: relative;
+  flex: 0 0 230px;
+  min-width: 0 !important;
 }
 
 .main-nowPlayingBar-right {
-  order: 2;
-  flex: 1;
-  width: auto;
-  min-width: unset !important;
+  flex: 1 1 0;
+  min-width: 0 !important;
+  justify-content: flex-end;
+}
+
+@media (max-width: 880px) {
+  .main-nowPlayingBar-nowPlayingBar > * {
+    margin-inline: 0 !important;
+  }
+
+  .main-nowPlayingBar-center {
+    flex-basis: 208px;
+  }
 }
 
 /* hide time elapsed */
-.main-playbackBarRemainingTime-container,
-.playback-bar__progress-time-elapsed {
+.main-nowPlayingBar-nowPlayingBar :is(.main-playbackBarRemainingTime-container, .playback-bar__progress-time-elapsed) {
   display: none;
 }
 
 /* custom dynamic prog tooltip */
 .playback-bar .prog-tooltip {
   position: absolute;
-  width: 60%;
+  width: 132px;
   height: 25px;
-  top: 35px;
-  padding: 10px 10px;
+  top: calc(100% + 2px);
+  left: clamp(8px, var(--progress, 0%) - 66px, 100% - 140px);
+  line-height: 23px;
+  pointer-events: none;
   border-radius: 25px;
   border: 1px solid rgba(255, 255, 255, 0.1) !important;
   text-align: center;
   color: var(--spice-text);
   background-color: var(--spice-player);
   opacity: 0;
-  transition:
-    opacity 0.2s linear,
-    left 0.2s linear;
+  transition: opacity 0.2s linear;
 }
 
 .playback-bar:hover .prog-tooltip {
@@ -657,136 +949,43 @@ body {
   gap: 0 !important;
 }
 
-.main-navBar-mainNav > div {
-  background-color: var(--spice-player) 0.2 !important;
-  border-radius: 25px;
-  box-shadow: 0 18px 15px rgba(0, 0, 0, 0.12);
-  backdrop-filter: blur(24px) saturate(1.4);
-}
-
-.main-yourLibraryX-navLink {
-  height: 48px;
-  background-color: transparent !important;
-}
-
-/* change tab colours */
-.main-navBar-mainNav .link-subtle,
-.main-navBar-mainNav .link-subtle svg {
-  color: var(--spice-sidebar-text) !important;
-}
-
-/* give active nav tab a background */
-.main-navBar-mainNav li:has(> .active) {
-  background-color: var(--spice-tab-active);
-  border-radius: 4px;
-}
-
-/* align library button with other nav items */
-.main-yourLibraryX-header {
-  padding-top: 4px !important;
-}
-
-.main-yourLibraryX-navItems {
-  padding-bottom: 0 !important;
-  padding: 0px;
-}
-
-.main-yourLibraryX-navItems li {
-  padding-left: 0px;
-}
-
-/* remove built in scrolllist shadow */
-.main-yourLibraryX-isScrolled {
-  box-shadow: none !important;
-}
-
-/* round playlist images */
-.x-entityImage-imageContainer {
-  border-radius: 10px !important;
-  background-color: transparent;
-  width: 45px !important;
-  height: 45px !important;
-  align-self: center;
-  box-shadow: none !important;
-}
-
-li div:has(> .x-entityImage-imageContainer),
-li div:has(> .main-yourLibraryX-rowCover) {
-  justify-content: center;
-  width: 48px;
-}
-
-/* folder items */
-.x-entityImage-imagePlaceholder {
-  background-color: var(--spice-main);
-  color: var(--spice-sidebar-text);
-}
-
-/* local files item */
-.main-yourLibraryX-rowCover {
-  width: 40px;
-  height: 40px;
-}
-
-.fRZRXRIV2YBCFLYgwDAr {
-  border-radius: 50% !important;
-}
-
-.fRZRXRIV2YBCFLYgwDAr > svg {
-  width: 15px;
-  height: 15px;
-}
-
-/* remove hover effect */
-li > div > div::after {
-  background-color: var(--spice-main) !important;
-}
-
-li > div::after {
-  background-color: var(--spice-selected-row) !important;
-}
-
-/* give background to active playlist */
-.BoxComponent-group-tinted-listRow-isInteractive-hasLeadingOrMedia-paddingBlockStart_8px-paddingBlockEnd_8px-minBlockSize_56px-padding_8px,
-.BoxComponent-group-tinted-listRow-isInteractive-hasFocus-hasLeadingOrMedia-paddingBlockStart_8px-paddingBlockEnd_8px-minBlockSize_56px-padding_8px {
-  background-color: var(--spice-tab-active);
-}
-
-/* fix scrolllist item colours */
-.main-navBar-mainNav li p {
-  color: var(--spice-sidebar-text) !important;
-}
-
-.main-navBar-mainNav li p svg {
-  fill: var(--spice-sidebar-text) !important;
-}
-
-.main-yourLibraryX-listRowIconWrapper {
-  fill: var(--spice-sidebar-text) !important;
-}
-
-/* reduce spacing between playlist name and subtitle */
-.main-yourLibraryX-listRowSubtitle {
-  margin-top: -8px;
-}
-
-.main-yourLibraryX-collapseButton button,
-.main-yourLibraryX-collapseButton button > span:has(svg) {
-  transform: none !important;
-  opacity: 1 !important;
-}
-
-.main-yourLibraryX-headerIsCollapsed .main-yourLibraryX-collapseButton button > span:first-child {
-  opacity: 0 !important;
-}
-
-.main-yourLibraryX-collapseButton button svg {
-  width: 24px !important;
-  height: 24px !important;
-}
-
-.main-yourLibraryX-collapseButton button > span:has(svg) {
+.Root__nav-bar :is(.main-navBar-mainNav, .main-navBar-mainNav > div,
+  .main-yourLibraryX-libraryRootlist, .os-viewport, .os-padding) {
   background: transparent !important;
+}
+
+.main-yourLibraryX-headerIsCollapsed .main-yourLibraryX-collapseButton,
+.main-yourLibraryX-collapseButton button > span:has(svg) {
+  display: none !important;
+}
+
+.main-yourLibraryX-collapseButton button {
+  padding-inline: 0 !important;
+  gap: 0 !important;
+  transform: none !important;
+}
+
+.Root__nav-bar:has(.main-yourLibraryX-headerIsCollapsed) {
+  .main-yourLibraryX-header {
+    padding-block: 1px 0 !important;
+  }
+
+  .main-yourLibraryX-libraryRootlist {
+    margin-top: -4px;
+  }
+
+  :is(.main-yourLibraryX-header, .main-yourLibraryX-libraryRootlist, .main-rootlist-wrapper, [data-encore-id="listRow"]) {
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .main-yourLibraryX-listItem div:has(> img) {
+    box-shadow: 0 2px 5px #0006, 0 0 0 1px #ffffff26;
+  }
+
+  :is(.main-yourLibraryX-header, .main-yourLibraryX-listItem, [data-encore-id="listRow"], button) svg:not(svg svg) {
+    filter: drop-shadow(0 1px 2px #000a);
+  }
 }
 
 .Root__nav-bar [data-encore-id="listRow"] {
@@ -808,65 +1007,18 @@ li > div::after {
   font-weight: 650;
 }
 
-/* expanded sidebar buttons */
-.search-searchCategory-carouselButton {
-  background-color: transparent;
-}
-
-.search-searchCategory-carouselButton:hover {
-  background-color: transparent !important;
-}
-
-.search-searchCategory-carouselButton svg {
-  fill: transparent !important;
-}
-
-.main-yourLibraryX-iconOnly {
-  color: var(--spice-text) !important;
-}
-
-.main-yourLibraryX-iconOnly:hover {
-  background-color: transparent;
-}
-
-.main-yourLibraryX-filterArea > div > div:first-child button {
-  background-color: transparent !important;
-}
-
-.main-yourLibraryX-filterArea > div > div:first-child button > span {
-  background-color: transparent !important;
-  color: var(--spice-text) !important;
-}
-
-.main-yourLibraryX-libraryFilter .x-sortBox-sortDropdown,
-.main-yourLibraryX-libraryFilter .x-filterBox-expandButton,
-.main-yourLibraryX-libraryFilter .x-filterBox-searchIconContainer,
-.main-yourLibraryX-libraryFilter .x-filterBox-filterInput,
-.main-yourLibraryX-libraryFilter .x-filterBox-clearButton {
-  color: var(--spice-sidebar-text);
-}
-
-/* Main window background very close to Apple Music */
-.Root__main-view,
-.Root__top-container,
-.global-nav .Root__main-view {
-  background-color: var(--spice-main) !important;
-  background-image: none !important;
-}
-
-/* Remove playlist body gradient, keep flat light background */
-.main-entityHeader-withBackgroundImage
-  + .main-view-container__scroll-node-child,
 .main-entityHeader-background.main-entityHeader-overlay::after {
   background: transparent !important;
 }
-.main-topBar-background {
-  border-radius: var(--corner-radius);
+/* Spotify adds a visibility class to the title after the hero scrolls away. */
+.main-topBar-container:has([class="main-topBar-topbarContent main-entityHeader-topbarContent"])
+  .main-topBar-background {
+  opacity: 0 !important;
 }
 
 .main-topBar-overlay,
-.main-trackList-trackListHeader {
-  background-color: transparent !important;
+.main-topBar-background::after {
+  background: transparent !important;
 }
 
 /* fix playlist action bar buttons colour */
@@ -882,61 +1034,43 @@ li > div::after {
   color: var(--spice-text);
 }
 
-/* change playing icon from gif to svg */
-.main-trackList-playingIcon {
-  mask-image: url("data:image/svg+xml,%3Csvg id='playing-icon' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 24'%3E%3Cdefs%3E%3Cstyle%3E %23playing-icon %7B fill: %2320BC54; %7D @keyframes play %7B 0%25 %7Btransform: scaleY(1);%7D 3.3%25 %7Btransform: scaleY(0.9583);%7D 6.6%25 %7Btransform: scaleY(0.9166);%7D 9.9%25 %7Btransform: scaleY(0.8333);%7D 13.3%25 %7Btransform: scaleY(0.7083);%7D 16.6%25 %7Btransform: scaleY(0.5416);%7D 19.9%25 %7Btransform: scaleY(0.4166);%7D 23.3%25 %7Btransform: scaleY(0.25);%7D 26.6%25 %7Btransform: scaleY(0.1666);%7D 29.9%25 %7Btransform: scaleY(0.125);%7D 33.3%25 %7Btransform: scaleY(0.125);%7D 36.6%25 %7Btransform: scaleY(0.1666);%7D 39.9%25 %7Btransform: scaleY(0.1666);%7D 43.3%25 %7Btransform: scaleY(0.2083);%7D 46.6%25 %7Btransform: scaleY(0.2916);%7D 49.9%25 %7Btransform: scaleY(0.375);%7D 53.3%25 %7Btransform: scaleY(0.5);%7D 56.6%25 %7Btransform: scaleY(0.5833);%7D 59.9%25 %7Btransform: scaleY(0.625);%7D 63.3%25 %7Btransform: scaleY(0.6666);%7D 66.6%25 %7Btransform: scaleY(0.6666);%7D 69.9%25 %7Btransform: scaleY(0.6666);%7D 73.3%25 %7Btransform: scaleY(0.6666);%7D 76.6%25 %7Btransform: scaleY(0.7083);%7D 79.9%25 %7Btransform: scaleY(0.75);%7D 83.3%25 %7Btransform: scaleY(0.8333);%7D 86.6%25 %7Btransform: scaleY(0.875);%7D 89.9%25 %7Btransform: scaleY(0.9166);%7D 93.3%25 %7Btransform: scaleY(0.9583);%7D 96.6%25 %7Btransform: scaleY(1);%7D %7D %23bar1 %7B transform-origin: bottom; animation: play 0.9s -0.51s infinite; %7D %23bar2 %7B transform-origin: bottom; animation: play 0.9s infinite; %7D %23bar3 %7B transform-origin: bottom; animation: play 0.9s -0.15s infinite; %7D %23bar4 %7B transform-origin: bottom; animation: play 0.9s -0.75s infinite; %7D %3C/style%3E%3C/defs%3E%3Ctitle%3Eplaying-icon%3C/title%3E%3Crect id='bar1' class='cls-1' width='4' height='24'/%3E%3Crect id='bar2' class='cls-1' x='6' width='4' height='24'/%3E%3Crect id='bar3' class='cls-1' x='12' width='4' height='24'/%3E%3Crect id='bar4' class='cls-1' x='18' width='4' height='24'/%3E%3C/svg%3E");
-  background: transparent;
-  content-visibility: hidden;
-  mask-repeat: no-repeat;
-}
-
 /* full screen artists background */
-.main-entityHeader-container.main-entityHeader-withBackgroundImage,
 .main-entityHeader-background,
 .main-entityHeader-background.main-entityHeader-overlay:after {
   height: 50vh;
 }
 
-/* Sticky playlist header background (light glass) */
-.main-entityHeader-background,
-.main-topBar-background,
-.main-topBar-overlay {
-  background-color: var(--spice-player), 0.3 !important;
+.Root__main-view .contentSpacing {
+  padding-inline: var(--content-spacing, 24px);
 }
 
-.artist-artistOverview-overview .main-entityHeader-withBackgroundImage h1 {
-  font-size: 120px !important;
-  line-height: 120px !important;
+/* Match the carousel's negative margins to the page gutter instead of 40px. */
+.main-home-content [data-shelf="carousel"] .search-searchCategory-contentArea {
+  --margin: calc(var(--content-spacing) + var(--encore-cards-margin) + var(--carousel-extra-inline-margin, 0px));
 }
 
-.contentSpacing {
-  padding-left: 64px;
-  padding-right: 64px;
+.main-nowPlayingBar-nowPlayingBar .playback-bar:not([data-glass-jump], :active) {
+  .x-progressBar-fillColor {
+    transition: transform 1s linear;
+  }
+
+  &:not(:hover, :focus-within) .x-progressBar-fillColor {
+    transition-timing-function: var(--progress-timing, linear);
+  }
+
+  .progress-bar__slider {
+    transition: left 1s linear;
+  }
 }
 
-.contentSpacing,
-.artist-artistDiscography-headerContainer {
-  padding-left: 64px;
-  padding-right: 64px;
-}
-
-.artist-artistOverview-overview .main-entityHeader-headerText {
-  justify-content: center;
-}
-
-/* progress bar moves smoothly */
-.x-progressBar-fillColor {
-  transition: transform 1s linear;
-}
-
-.progress-bar__slider {
-  transition: left 1s linear;
-}
-
-/* progress bar moves instant if clicked */
-*:has(.x-progressBar-fillColor, .progress-bar__slider):active
+.main-nowPlayingBar-nowPlayingBar :is([data-glass-jump], .playback-progressbar:active)
   :is(.x-progressBar-fillColor, .progress-bar__slider) {
-  transition-duration: 0.002s;
+  transition: none;
+}
+
+.main-nowPlayingBar-nowPlayingBar[data-glass-hidden],
+.main-nowPlayingBar-nowPlayingBar[data-glass-hidden] :is(.x-progressBar-fillColor, .progress-bar__slider, .prog-tooltip) {
+  transition: none !important;
 }
 
 /* right sidebar text */
@@ -945,30 +1079,9 @@ li > div::after {
   --background-tinted-base: var(--spice-tab-active);
 }
 
-.Root__right-sidebar a,
-.Root__right-sidebar .main-trackInfo-artists a,
-.artist-artistOnTour-timeAndVenue.artist-artistOnTour-condensed,
-.Root__right-sidebar .main-nowPlayingView-creditsSource,
-.Root__right-sidebar .main-nowPlayingView-playNextButton,
-.Root__right-sidebar .main-nowPlayingView-playNext {
-  color: var(--spicemain);
-}
-
-.main-nowPlayingView-content {
-  --text-subdued: var(--spice-sidebar-text);
-}
-
-/* add main backshadow */
-#dribbblish-back-shadow {
-  z-index: 5;
-  grid-area: main-view / main-view / now-playing-bar / main-view;
-  border-radius: var(--corner-radius);
-  pointer-events: none;
-}
-
 /* style input els */
 input {
-  background-color: var(--spice-player), 0.5 !important;
+  background-color: transparent !important;
   border-bottom: solid 1px rgba(255, 255, 255, 0.1) !important;
   border-radius: 25px !important;
   padding: 6px 10px 6px 48px;
@@ -980,34 +1093,8 @@ input {
   border: solid 0px var(--spice-sidebar-text) !important;
   color: var(--spice-sidebar-text) !important;
 }
-.main-home-filterChipsSection,
-.Root__main-view main > div > div:has(> .contentSpacing > .search-searchCategory-contentArea) {
-  padding-inline-start: var(--library-width, 0px);
-  background: transparent !important;
-  border: none;
-  box-shadow: none;
-
-  > div:empty {
-    display: none;
-  }
-
-  [data-encore-id="chip"] > span {
-    backdrop-filter: blur(15px) saturate(1.2);
-    box-shadow: inset 0 0 0 1px rgba(var(--spice-rgb-text), 0.14);
-  }
-
-  [data-encore-id="chip"][aria-checked="false"] > span {
-    background: rgba(var(--spice-rgb-player), 0.46);
-  }
-}
 .Root__nav-bar input::placeholder {
   color: rgba(var(--spice-rgb-sidebar-text), 0.5) !important;
-}
-
-/* fix connect bar styles */
-.main-connectBar-connectBar {
-  color: transparent !important;
-  border-radius: 0 0 var(--corner-radius) var(--corner-radius);
 }
 
 /* topbar play button */
@@ -1022,8 +1109,7 @@ input {
   width: 18px;
   height: 18px;
   background-color: transparent !important;
-  color: var(--spice-button_active);
-  backdrop-filter: blur(10px);
+  color: var(--spice-header-play);
 }
 
 .main-topBar-topbarContent .main-playButton-PlayButton > button > span > span {
@@ -1031,383 +1117,118 @@ input {
   height: 18px;
   background-color: transparent !important;
   color: transparent;
-  backdrop-filter: blur(10px);
 }
 
-/* disable dynamic lyrics background */
-.lyrics-lyrics-container {
-  --lyrics-color-inactive: rgba(var(--spice-rgb-text), 0.3) !important;
+/* Cinema fills the window independently of the normal shell's grid gaps. */
+.Root__top-container > :has(.over-cinema-scroll) {
+  position: fixed !important;
+  inset: 0 !important;
+  margin: 0 !important;
+  grid-area: auto !important;
+  border-radius: 0 !important;
 }
 
-.lyrics-lyrics-background {
-  background-color: var(--spice-main);
-}
-
-/* v1.2.14 */
-.main-yourLibraryX-libraryContainer.main-yourLibraryX-libraryIsExpanded.main-yourLibraryX-libraryIsCollapsed,
-.main-yourLibraryX-libraryRootlist.main-yourLibraryX-libraryIsExpanded:not(
-    .main-yourLibraryX-libraryIsCollapsed
-  ) {
-  padding-bottom: 0;
-}
-
-[dir="ltr"] .main-nowPlayingWidget-coverExpanded {
-  transform: none;
-}
-
-.ylx .main-coverSlotExpanded-container {
-  bottom: calc(var(--main-gap) + 70px + 10px);
-  left: calc(var(--nav-bar-width) + 10px);
-  background-color: transparent !important;
-}
-
-.ylx.connected .main-coverSlotExpanded-container {
-  bottom: calc(var(--main-gap) + 70px + 24px + 10px);
-  background-color: transparent !important;
-}
-
-/* v1.2.12 -> 1.2.13 */
-.main-buddyFeed-container {
-  background-color: transparent !important;
-  box-shadow: none;
-  overflow: initial;
-}
-
-.legacy-gridChange .main-coverSlotExpanded-container {
-  left: calc(var(--nav-bar-width) + 10px);
-}
-
-/* v1.2.0 --> 1.2.11 */
-.legacy .Root__top-container {
-  grid-template-areas:
-    "left-sidebar top-bar right-sidebar"
-    "left-sidebar main-view right-sidebar"
-    "left-sidebar now-playing-bar right-sidebar" !important;
-}
-
-.Root__top-container {
-  padding: 10px 0;
-  background-color: transparent !important;
-}
-
-.Root__right-sidebar {
-  background-color: transparent !important;
-}
-
-.Root__main-view {
-  background-color: transparent !important;
-  border-radius: var(--corner-radius) var(--corner-radius) 0 0 !important;
-  border: 0px solid #ffffff10;
-}
-
-.main-rootlist-rootlistDivider {
-  background-color: transparent !important;
-}
-
-.main-buddyFeed-activityMetadata .main-buddyFeed-username a,
-.main-buddyFeed-activityMetadata .main-buddyFeed-artistAndTrackName a,
-.main-buddyFeed-activityMetadata .main-buddyFeed-usernameAndTimestamp,
-.main-buddyFeed-activityMetadata .main-buddyFeed-playbackContextLink {
-  color: var(--spice-sidebar-text) !important;
-}
-
-.main-buddyFeed-activityMetadata .main-buddyFeed-artistAndTrackName {
-  color: var(--spice-sidebar-text);
-}
-
-.collection-icon,
-.premiumSpotifyIcon,
-.search-icon {
-  color: var(--spice-sidebar-text) !important;
-}
-
-.main-confirmDialog-container {
-  background-color: transparent;
-}
-
-.main-confirmDialog-container .TypeElement-canon-textBase {
-  color: var(--spice-text);
-}
-
-.main-confirmDialog-buttonContainer button span {
-  color: var(--spice-card);
-}
-
-.main-coverSlotExpanded-container {
-  position: fixed;
-  z-index: 2;
-  width: 250px;
-  height: 250px;
-  bottom: calc(var(--main-gap) + var(--bar-height) + 10px);
-  left: calc(var(--nav-bar-width) + 20px);
-}
-
-.connected .main-coverSlotExpanded-container {
-  bottom: calc(var(--main-gap) + var(--bar-height) + 24px + 10px);
-}
-
-.left-sidebar-collapsed .main-coverSlotExpanded-container {
-  left: 82px;
-}
-
-.main-coverSlotExpanded-container img {
-  border-radius: 25px;
-}
-
-.cover-art {
-  border-radius: 25px;
-}
-
-.left-sidebar-collapsed .Root__nav-bar {
-  width: 72px;
-}
-
-.left-sidebar-collapsed .main-rootlist-statusIcons {
-  display: none;
-}
-
-.main-navBar-navBarLinkActive {
-  background-color: var(--spice-tab-active);
-}
-
-.Root__nav-bar .main-rootlist-rootlist .os-scrollbar-handle {
-  display: none;
-}
-
-.Root__top-container:has(> .Root__top-container--right-sidebar-hidden) {
-  padding-right: 10px;
-}
-
-/* buddy feed w/ hidden text*/
-.buddyFeed-hide-text
-  .Root__top-container:not(:has(> .Root__top-container--right-sidebar-hidden))
-  .Root__right-sidebar {
-  width: 72px !important;
-}
-
-.buddyFeed-hide-text .NdQkQZhcYIEcJnRdAYcQ,
-.buddyFeed-hide-text .main-buddyFeed-header {
-  display: none;
-}
-
-.buddyFeed-hide-text .main-buddyFeed-friendActivity {
-  padding: 0 0 0 4px;
-}
-
-.buddyFeed-hide-text .main-buddyFeed-activityMetadata {
+.Root__top-container:has(.over-cinema-scroll) > :is(.Root__globalNav, .Root__nav-bar) {
   visibility: hidden;
 }
 
-.buddyFeed-hide-text .main-avatar-avatar > div > div > div {
-  display: flex;
-  justify-content: center;
-  padding-top: 7px;
+/* Replace the full-width window drag strip with the cinema header's empty space. */
+body:has(.over-cinema-scroll) .body-drag-top {
+  display: none !important;
 }
 
-.buddyFeed-hide-text .main-avatar-avatar,
-.buddyFeed-hide-text .main-avatar-avatar div,
-.buddyFeed-hide-text .main-buddyFeed-overlay {
-  width: 32px !important;
-  height: 32px !important;
+/* Center the cinema title without moving the media controls. */
+.Root__top-container > :has(.over-cinema-scroll) > [style*="--header-text-color"] {
+  -webkit-app-region: drag;
+
+  > :has([role="radiogroup"]), :is(a, button, [role="radio"], [role="button"]) {
+    -webkit-app-region: no-drag;
+  }
+
+  display: grid;
+  grid-template-columns: 1fr minmax(0, max-content) 1fr;
+  padding-inline: 16px;
+  column-gap: 16px;
+
+  > :first-child {
+    grid-column: 2;
+    min-width: 0;
+    max-width: max(100px, 100vw - 660px);
+    text-align: center;
+  }
+
+  > :first-child :is(a, span) {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  > :has([role="radiogroup"]) {
+    justify-self: end;
+    min-width: max-content;
+  }
 }
 
-.main-rootlist-rootlistDividerGradient {
-  background: transparent !important  ;
+/* Keep the lyrics header legible without a hard edge over the moving text. */
+.Root__top-container > :has(.over-cinema-scroll) > .main-actionBar-ActionBarContainer {
+  mask-image: linear-gradient(transparent, black 96px);
 }
 
-.main-collectionLinkButton-collectionLinkButton .main-collectionLinkButton-icon,
-.main-collectionLinkButton-collectionLinkButton
-  .main-collectionLinkButton-collectionLinkText {
-  opacity: 1;
+.over-cinema-scroll > div:has(> button) {
+  bottom: calc(var(--player-bottom) + var(--player-height) + 38px) !important;
 }
 
-.main-collectionLinkButton-collectionLinkButton,
-.main-createPlaylistButton-button {
-  color: var(--spice-sidebar-text);
-  opacity: 1;
+html, body, #main, .Root, .Root__top-container, .Root__main-view,
+.Root__right-sidebar, .main-nowPlayingView-container aside {
+  background: var(--spice-main) !important;
 }
 
-.main-likedSongsButton-likedSongsIcon {
-  background: transparent;
+.encore-dark-theme,
+.encore-dark-theme .encore-base-set {
+  --background-base: var(--spice-main);
 }
 
-.main-likedSongsButton-likedSongsIcon > svg {
-  height: 20px !important;
-  width: 20px !important;
+/* Remove sampled color washes, not the artist artwork. */
+[data-testid="overscroll-background"],
+.main-view-container:has(.before-scroll-node [data-testid="background-image"])
+  :is(.main-view-container__scroll-node, .main-view-container__scroll-node-child,
+      [data-overlayscrollbars-viewport], [data-testid="entity-header"]),
+[data-testid="home-page"] div[style*="--background-base:"]:empty,
+main > div:has(> [data-testid="home-page"]) > div[style*="background-color:"]:empty,
+.main-view-container div:empty:has(+ :is(.main-actionBar-ActionBarContainer, [data-testid="action-bar"])) {
+  background: transparent !important;
 }
 
-/* style added sidebar images */
-.main-rootlist-rootlistItem a {
-  align-items: center;
-  border-radius: 4px;
-  display: flex;
-  height: 56px;
-  gap: 12px;
+/* Move the fade with the content, not the fixed artwork behind the library. */
+.global-nav .main-view-container:has(.before-scroll-node [data-testid="background-image"])
+  [data-testid="entity-header"] {
+  z-index: 1;
+}
+.global-nav .main-view-container:has(.before-scroll-node [data-testid="background-image"])
+  [data-testid="entity-header"] + div {
+  position: relative;
+  background: var(--spice-main) !important;
 }
 
-img.playlist-picture {
-  width: 24px;
-  height: 24px;
-  flex: 0 0 24px;
-  background-size: cover;
-  background-position: center;
-  border-radius: 25%;
-}
-
-img.playlist-picture[src$=".svg"] {
-  width: 24px;
-  height: 24px;
-  border-radius: 25px;
-}
-
-.legacy .Root__nav-bar .main-rootlist-wrapper,
-.legacy-gridChange .Root__nav-bar .main-rootlist-wrapper {
-  height: fit-content !important;
-  contain: none !important;
-}
-
-.main-navBar-mainNav li:has(> div > .active) {
-  background-color: var(--spice-tab-active);
-}
-
-.main-collectionLinkButton-selected.active {
-  background-color: transparent !important;
-}
-
-.legacy .main-navBar-mainNav li,
-.legacy-gridChange .main-navBar-mainNav li {
-  background-color: tr !important;
-}
-
-/* a.active {
-    background-color: var(--spice-tab-active) !important;
-} */
-.main-rootlist-rootlistItem:has(> .main-rootlist-rootlistItemLinkActive) {
-  background-color: var(--spice-tab-active) !important;
-}
-
-.main-rootlist-rootlistItemLink {
-  padding-left: 12px;
-}
-
-.main-rootlist-rootlistItem {
-  margin-left: 8px;
-  margin-right: 8px;
-  padding-left: 0 !important;
-  padding-right: 8px !important;
-  border-radius: 25px;
-}
-
-.dribs-playlist-list {
-  overflow: hidden;
-}
-
-.left-sidebar-collapsed .main-rootlist-expandArrow {
-  display: none;
-}
-
-.main-navBar-navBarLink,
-.main-collectionLinkButton-collectionLinkButton,
-.main-createPlaylistButton-button {
-  height: 56px !important;
-}
-
-.Button-md-buttonSecondary-useBrowserDefaultFocusStyle {
-  border: 0px solid var(--spice-text);
-}
-
-.Button-md-buttonPrimary-useBrowserDefaultFocusStyle .ButtonInner-md {
-  color: var(--spice-text);
-}
-
-/* sidebar speaker icon */
-.CCeu9OfWSwIAJqA49n84 {
-  color: var(--spice-sidebar-text);
-}
-
-.legacy .Root__right-sidebar .os-content {
-  overflow-x: hidden;
+.global-nav .main-view-container:has(.before-scroll-node [data-testid="background-image"])
+  [data-testid="entity-header"] + div::before {
+  content: "";
+  position: absolute;
+  --fade-height: clamp(80px, 14vh, 160px);
+  inset: calc(-1 * var(--fade-height)) 0 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(transparent, var(--spice-main) var(--fade-height));
 }
 
 .Root__right-sidebar .os-scrollbar-horizontal {
   display: none;
 }
 
-.UyzJidwrGk3awngSGIwv,
-.poz9gZKE7xqFwgk231J4,
-.xWm_uA0Co4SXVxaO7wlB {
-  color: var(--spice-text);
-}
-
-.main-navBar-navBarLink {
-  color: var(--spice-sidebar-text);
-}
-
-.main-navBar-navBarLink:focus,
-.main-navBar-navBarLink:hover {
-  color: var(--spice-sidebar-text);
-}
-
-.main-createPlaylistButton-createPlaylistIcon {
-  background-color: transparent;
-}
-
-.main-rootlist-rootlistItemLink:link,
-.main-rootlist-rootlistItemLink:visited {
-  color: var(--spice-sidebar-text) !important;
-}
-
-.main-rootlist-expandArrow {
-  color: var(--spice-sidebar-text);
-}
-
-.main-buddyFeed-actions button,
-.main-buddyFeed-titleContainer {
-  color: var(--spice-sidebar-text) !important;
-}
-
-.main-tag-container {
-  background-color: var(--spice-main);
-}
-
-.main-buddyFeed-content {
-  height: 100%;
-}
-
-/* bottom scroll-bar popup fix */
-.Root__main-view-overlay {
-  width: 100%;
-}
-
-/* Playlist header strip: remove dark gradient */
-.main-entityHeader-background,
-.main-topBar-background,
-.main-topBar-overlay {
-  background-color: var(--spice-main) 0.35 !important;
-  background-image: none !important;
-}
-
-.Root__main-view,
-.Root__top-container,
-.global-nav .Root__main-view {
+li > div > div:where(:not([data-npv-root] [data-encore-id="listRow"]))::after,
+li > div:where(:not([data-npv-root] [data-encore-id="listRow"]))::after {
   background-color: var(--spice-main) !important;
-  background-image: none !important;
-}
-
-li > div > div::after,
-li > div::after {
-  background-color: var(--spice-main) !important;
-}
-
-/* Light circular header buttons (back/forward, notifications, etc.) */
-.main-topBar-topbarContentRight button,
-.main-userWidget-box,
-.main-topBar-UpgradeButton,
-.main-topBar-historyButtons button {
-  background-color: var(--spice-main) !important;
-  color: var(--spice-sidebar-text) !important;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
-  backdrop-filter: blur(18px);
 }
 
 /* Icons inside those buttons */
@@ -1417,22 +1238,15 @@ li > div::after {
   color: var(--spice-sidebar-text) !important;
 }
 
-/* Add playlist button in sidebar */
-.main-createPlaylistButton-button,
-.main-createPlaylistButton-createPlaylistIcon {
-  background-color: var(--spice-main) !important;
-  color: var(--spice-sidebar-text) !important;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+.main-yourLibraryX-header {
+  padding-top: 4px !important;
 }
 
-/* Left section info (profile/avatar area) */
 .main-yourLibraryX-header,
-.main-yourLibraryX-header button,
-.main-yourLibraryX-header .main-yourLibraryX-avatar {
+.main-yourLibraryX-header button {
   background-color: transparent !important;
   color: var(--spice-sidebar-text) !important;
 }
-
 
 .main-nowPlayingBar-center .player-controls__buttons {
   margin-bottom: 0;
@@ -1443,89 +1257,21 @@ li > div::after {
 .player-controls__right {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px !important;
   flex: 0;
-}
-
-/* Play button dominant, others subtle */
-.main-playPauseButton-button {
-  background-color: var(--spice-accent);
-  border-radius: 999px;
-  padding: 6px;
-}
-
-.main-playPauseButton-button svg {
-  width: 22px !important;
-  height: 22px !important;
-  color: var(--spice-player_bg, #000000);
-}
-
-.main-skipForwardButton-button svg,
-.main-skipBackButton-button svg,
-.main-repeatButton-button svg,
-.main-shuffleButton-button svg {
-  width: 16px !important;
-  height: 16px !important;
-  color: var(--spice-subtext);
-}
-
-.main-skipForwardButton-button:hover svg,
-.main-skipBackButton-button:hover svg,
-.main-repeatButton-button:hover svg,
-.main-shuffleButton-button:hover svg {
-  color: var(--spice-text);
-}
-
-.player-controls__left,
-.player-controls__right {
-  gap: 0px;
-}
-
-.Q8TIE2Y2AX304EkuFSZh {
-  margin-left: 8px;
-  background-color: transparent !important;
-  color: rgba(var(--spice-text), 0.16);
-}
-
-/* Slightly shrink secondary icons so play stands out */
-.main-skipForwardButton-button svg,
-.main-skipBackButton-button svg,
-.main-repeatButton-button svg,
-.main-shuffleButton-button svg {
-  width: 18px !important;
-  height: 18px !important;
-}
-
-/* Lighten top Shop/Home icons (global nav actions) */
-.main-globalNav-searchSection button,
-.main-globalNav-searchSection .main-topBar-UpgradeButton,
-.main-globalNav-searchSection .main-buttons-button {
-  background-color: var(--spice-main) !important;
-  color: var(--spice-sidebar-text) !important;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
-  backdrop-filter: blur(18px);
 }
 
 .main-globalNav-searchSection button svg {
   color: var(--spice-sidebar-text) !important;
 }
 
-/* Sticky playlist header background */
-.main-trackList-trackListHeader,
-.main-topBar-background.main-topBar-backgroundWithFade::after {
-  background-color: var(--spice-main) !important;
-  backdrop-filter: blur(18px);
-}
 .main-contextMenu-menu {
   background-color: var(--spice-main) !important;
   border-radius: 12px !important;
   border: 1px solid rgba(255, 255, 255, 0.1) !important;
   overflow: visible !important;
-  backdrop-filter: blur(18px);
 }
 
-/* Force all core surfaces to light Tahoe greys */
-.main-rootlist-rootlist,
 .main-yourLibraryX-libraryRootlist,
 .main-trackList-trackList,
 .main-actionBarBackground-background .main-entityHeader-backgroundColor,
@@ -1533,18 +1279,7 @@ li > div::after {
 .main-entityHeader-container,
 .main-card-card,
 .main-topBar-background .main-cardImage-imageWrapper,
-.main-heroCard-card,
-.main-home-homeHeader,
-.main-home-filterChipsSection,
-.main-popupModal-modal,
-.main-buddyFeed-buddyFeedRoot,
 .main-nowPlayingBar-right,
-.main-queue-queuePage,
-.main-queue-overlay,
-.main-collection-collectionEntityGrid,
-.main-collectionCollectionGrid-collectionGrid,
-.main-collectionAlbum-container,
-.main-collectionTracks-trackList,
 .Root__right-sidebar,
 .Root__right-sidebar > aside {
   background-image: none !important;
@@ -1565,32 +1300,8 @@ section[class*="Section"],
   background-color: var(--spice-main) !important;
 }
 
-.sb59T76Xcd92L_RhBcdz {
-  width: 35px;
-  height: 35px;
-  border-radius: 15%;
-}
-
-[Theme="Glass"],
-[Theme="Glass-light"] {
-  /* Ensure context menus/submenus render above glass layers */
-  div[class*="contextMenu"],
-  div[class*="ContextMenu"],
-  .tippy-box {
-    z-index: 9999 !important;
-    overflow: visible !important;
-    transform: none !important;
-  }
-}
-
 .encore-internal-color-text-base {
   color: var(--spice-text);
-}
-
-.Button-buttonSecondary-small-useBrowserDefaultFocusStyle {
-  background-color: var(--spice-button), 0.5 !important;
-  color: var(--spice-text) !important;
-  border: 1px solid rgba(255, 255, 255, 0.1) !important;
 }
 
 /* --- Fixes: fullscreen lyrics header, volume slider, titlebar inset --- */
@@ -1600,93 +1311,57 @@ section[class*="Section"],
   display: none !important;
 }
 
-/* Move the top nav row up into the traffic-light strip */
-.Root__top-container {
-  padding-top: 10px !important;
-  --nav-clearance: 64px;
-  --player-bottom: 36px;
-}
 
-.Root__nav-bar .main-yourLibraryX-libraryContainer {
-  padding-top: 0;
-  backdrop-filter: none;
-}
 
-.Root__nav-bar :is(.main-yourLibraryX-libraryRootlist, .os-viewport, .os-padding) {
-  background: transparent !important;
-}
-
-@media (hover: hover) {
-  [data-library-open]:not(:has(.over-cinema-scroll)) .main-nowPlayingBar-nowPlayingBar {
-    /* Leave a hit strip at the window edge, then bridge the gap to the pill. */
-    &::before {
-      content: "";
-      position: absolute;
-      inset: -36px 0 calc(-1 * var(--player-bottom) - 2px);
-      translate: 0 36px;
-      transition: translate 180ms ease-out;
-      z-index: -1;
-      pointer-events: auto;
-    }
-
-    &:not(:hover, :active, :has(:focus-visible)) {
-      translate: 0 calc(100% + var(--player-bottom) + 20px);
-      pointer-events: none;
-    }
-
-    &:not(:hover, :active, :has(:focus-visible))::before {
-      translate: 0;
-    }
-
-    @media (prefers-reduced-motion: no-preference) {
-      transition: translate 180ms ease-out;
-    }
-  }
-}
-
-/* Hide the bottom-bar "Hide in this playlist" X button */
-.main-nowPlayingWidget-actionButtonWrapper,
 .main-nowPlayingBar-nowPlayingBar button[aria-label="Hide in this playlist"] {
   display: none !important;
-}
-
-/* Bottom bar: more room for track title and balanced sections */
-
-.main-nowPlayingBar-left {
-  order: 0 !important;
-  flex: 1 1 0 !important;
-  min-width: 0 !important;
-}
-
-.main-nowPlayingBar-center {
-  order: 1 !important;
-  flex: 0 0 230px !important;
-  min-width: 230px !important;
-  width: 230px !important;
-}
-
-.main-nowPlayingBar-right {
-  order: 2 !important;
-  flex: 0 0 316px !important;
-  min-width: 316px !important;
-  width: 316px !important;
-  justify-content: flex-end;
-}
-
-.main-nowPlayingBar-left .Lbox8s5ddUwuftPuCGyx {
-  flex: 1 1 auto !important;
-  min-width: 0 !important;
-}
-
-/* Even spacing inside playback controls */
-.player-controls__left,
-.player-controls__right {
-  gap: 8px !important;
 }
 
 .player-controls__buttons {
   gap: 12px !important;
   justify-content: center;
+}
+
+/* Podcasts have three controls on each side, including a wider sleep timer. */
+.main-nowPlayingBar-nowPlayingBar:not([data-player-mode="compact"])
+  .main-nowPlayingBar-center:has([data-testid="control-button-seek-back-15"]) {
+  flex-basis: 312px !important;
+
+  .player-controls__buttons {
+    display: grid;
+    grid-template-columns: 1fr 32px 1fr;
+    gap: 8px !important;
+  }
+
+  .player-controls__left {
+    justify-content: end;
+  }
+
+  .player-controls__right {
+    justify-content: start;
+  }
+
+  @media (max-width: 880px) {
+    flex-basis: 288px !important;
+
+    .player-controls__buttons,
+    .player-controls__left,
+    .player-controls__right {
+      gap: 4px !important;
+    }
+  }
+}
+
+@media (max-width: 800px) {
+  .main-nowPlayingBar-nowPlayingBar:has([data-testid="control-button-seek-back-15"]) {
+    .volume-bar.main-nowPlayingBar-volumeBar {
+      min-width: 48px !important;
+    }
+
+    .main-nowPlayingBar-extraControls {
+      gap: 2px !important;
+    }
+  }
 }
 
 /* Balanced spacing for right-side icons and volume */
@@ -1695,7 +1370,7 @@ section[class*="Section"],
   min-width: 0 !important;
   align-items: center;
   justify-content: flex-end;
-  gap: 6px !important;
+  gap: 4px !important;
 }
 
 .main-nowPlayingBar-extraControls > * {
@@ -1703,9 +1378,8 @@ section[class*="Section"],
 }
 
 .volume-bar.main-nowPlayingBar-volumeBar {
-  flex: 0 0 125px !important;
-  width: 125px !important;
-  min-width: 125px !important;
+  flex: 1 1 125px !important;
+  min-width: 72px !important;
   max-width: 125px !important;
   margin-right: 0 !important;
 }
@@ -1713,7 +1387,7 @@ section[class*="Section"],
 .volume-bar__slider-container {
   flex: 1 1 auto !important;
   width: auto !important;
-  min-width: 80px !important;
+  min-width: 0 !important;
   padding: 0 6px !important;
   box-sizing: border-box !important;
 }
