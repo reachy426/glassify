@@ -29,7 +29,7 @@ These measurements cover `main` only, not the two glass branches. The full playe
 | Branch | Spotify focused | Spotify unfocused |
 | --- | --- | --- |
 | [blur-all](https://github.com/reachy426/glassify/tree/blur-all) | Glass navigation, sidebars and player | Glass stays on; no dimming |
-| [blurred](https://github.com/reachy426/glassify/tree/blurred) | Glass navigation, sidebars and player | Glass turns off and the main content dims |
+| [blurred](https://github.com/reachy426/glassify/tree/blurred) | Glass navigation, sidebars and player | Glass turns off; only dark palettes dim |
 | [main](https://github.com/reachy426/glassify/tree/main) (default) | Only the full player uses glass. Expanding Your Library dims the page and switches to compact controls | Glass turns off and the main content dims |
 
 On **main**, the page dims by 15% with the cover rail, 25% with the full library and 50% when you switch apps. Hiding the library restores full brightness. Opening search darkens the background further. With the rail visible or the library hidden, scrolling reveals a gradient inside the top bar.
@@ -61,7 +61,7 @@ Click the dot above Play to cycle through three modes. Opening the full library 
 
 - Collapse **Now Playing** to a slim strip over the right edge of the page. Click the arrow to reopen it.
 - Canvas loops pause when you scroll them out of view, collapse **Now Playing** or minimize Spotify. They resume when visible again if the music is still playing.
-- On `main` and `blurred`, switching apps dims the page and hides the player’s glass and artwork. Library covers, artist photos and controls stay visible. `blur-all` keeps the glass and brightness unchanged.
+- On `main` and `blurred`, switching apps dims dark palettes and hides the player’s glass and artwork. Library covers, artist photos and controls stay visible. `blur-all` keeps the glass and brightness unchanged.
 - On Home, the filter buttons float individually over the artwork instead of sitting on a full-width panel.
 - On macOS, the navigation buttons line up with the window controls.
 
