@@ -4,9 +4,11 @@
 
 Glassify 是一款适用于 Spotify 桌面客户端的 [Spicetify](https://spicetify.app/) 主题。你可以展开资料库、折叠为封面栏，或让它完全隐藏。浮动播放栏始终居中，不会随侧栏宽度改变。
 
+本分支引入 **Solarized Dark** 配色。布局和交互与 `main` 相同，但主背景、全屏歌词、遮罩、玻璃描边和强调色均改为 Solarized 色板。
+
 ## main 分支性能实测
 
-以下数据仅来自 `main`，不代表两个玻璃分支。前台静止播放时，完整播放栏的 CPU 占用为 **25.5%**；连续滚动时，收缩播放栏的占用略低。
+以下数据采集自 `main`，不代表两个玻璃分支；`solarized` 分支只修改颜色，布局和脚本与 `main` 相同。前台静止播放时，完整播放栏的 CPU 占用为 **25.5%**；连续滚动时，收缩播放栏的占用略低。
 
 | 场景 | 上次测试（完整播放栏） | 完整播放栏 | 收缩播放栏 |
 | --- | ---: | ---: | ---: |
@@ -31,8 +33,18 @@ Glassify 是一款适用于 Spotify 桌面客户端的 [Spicetify](https://spice
 | [blur-all](https://github.com/reachy426/glassify/tree/blur-all) | 顶栏、侧栏和播放栏使用玻璃效果 | 保留玻璃效果，页面不变暗 |
 | [blurred](https://github.com/reachy426/glassify/tree/blurred) | 顶栏、侧栏和播放栏使用玻璃效果 | 关闭玻璃效果，压暗主内容 |
 | [main](https://github.com/reachy426/glassify/tree/main)（默认） | 仅完整播放栏保留玻璃效果。展开资料库时压暗主内容，播放栏自动收缩 | 关闭玻璃效果，压暗主内容 |
+| [solarized](https://github.com/reachy426/glassify/tree/solarized) | 与 `main` 相同，使用 Solarized Dark 配色 | 与 `main` 相同，压暗颜色改为 Solarized 深青 |
 
 **main**：顶栏和侧栏透明，艺人页的背景图可以直接延伸到窗口顶部。
+
+### `solarized` 的 Solarized 配色
+
+- 主背景：**base03** `#002b36`；浮层、卡片和播放栏：**base02** `#073642`。
+- 主文字：**base1** `#93a1a1`；次要文字：**base0** `#839496`；描边和禁用控件：**base01** `#586e75`。
+- 全屏歌词与影院模式底色使用 base03，当前歌词使用 **base2** `#eee8d5`，其余歌词使用 base01。
+- 遮罩、渐变、玻璃描边、播放栏阴影和提示框改用 Solarized 色调，不再使用纯黑或纯白。
+- 进度条与焦点强调色使用 Solarized 蓝 `#268bd2`，顶栏播放键使用青色 `#2aa198`，激活与正向状态使用绿色 `#859900`，错误提示使用红色 `#dc322f`。
+- 专辑封面、歌单封面和收缩播放栏的专辑取色微光保持动态。
 
 ![鱼韵艺人页，右侧显示《怪獣》歌词，底部为完整玻璃播放栏](Screenshots/sakanaction.png)
 
@@ -70,12 +82,12 @@ Glassify 是一款适用于 Spotify 桌面客户端的 [Spicetify](https://spice
 
 ### 手动安装
 
-1. 安装 Spotify 桌面版和 [Spicetify](https://spicetify.app/docs/advanced-usage/installation/)，然后[下载 main 分支 ZIP](https://github.com/reachy426/glassify/archive/refs/heads/main.zip) 并解压。
+1. 安装 Spotify 桌面版和 [Spicetify](https://spicetify.app/docs/advanced-usage/installation/)，然后[下载 solarized 分支 ZIP](https://github.com/reachy426/glassify/archive/refs/heads/solarized.zip) 并解压。
 2. 在终端或 PowerShell 运行 `spicetify path userdata`，打开输出的目录。把解压后的 `Glassify` 文件夹复制到其中的 `Themes` 下，确认路径为 `Themes/Glassify/user.css`。
 3. 运行以下两条命令启用主题：
 
 ```sh
-spicetify config current_theme Glassify color_scheme Glass-dark inject_css 1 replace_colors 1 inject_theme_js 1
+spicetify config current_theme Glassify color_scheme Solarized-dark inject_css 1 replace_colors 1 inject_theme_js 1
 spicetify apply
 ```
 
@@ -85,7 +97,7 @@ spicetify apply
 
 把这段话发给能操作你电脑的 AI 助手：
 
-> 请用 Spicetify 帮我安装并启用 Spotify 桌面主题 Glassify (https://github.com/reachy426/glassify/tree/main/Glassify)。只复制该目录下的三个文件到 Spicetify 的 Themes/Glassify，选用 Glass-dark，启用主题 CSS、JS 和配色替换，应用后确认生效。保留其他自定义设置。
+> 请用 Spicetify 帮我安装并启用 Spotify 桌面主题 Glassify (https://github.com/reachy426/glassify/tree/solarized/Glassify)。只复制该目录下的三个文件到 Spicetify 的 Themes/Glassify，选用 Solarized-dark，启用主题 CSS、JS 和配色替换，应用后确认生效。保留其他自定义设置。
 
 ## 致谢
 

@@ -8,12 +8,14 @@
   --player-height: 60px;
   --player-width: min(calc(100vw - 32px), clamp(860px, 88vw, 1000px));
   --glass-filter: blur(15px) saturate(1.2);
-  --glass-edge: 1px solid rgba(255, 255, 255, 0.15);
+  --glass-edge: 1px solid rgba(var(--spice-rgb-text), 0.16);
   --glass-shadow:
     hsl(var(--shadow-color) / 0.35) 0px 2.5px 2.1px -5px,
-    rgba(0, 0, 0, 0.3) 0px 8px 16px -8px;
+    rgba(var(--spice-rgb-shadow), 0.35) 0px 8px 16px -8px;
 
-  --shadow-color: 286deg 36% 40%;
+  --shadow-color: 192deg 100% 8%;
+  --lyrics-active: #eee8d5;
+  --lyrics-inactive: #586e75;
 }
 
 /* Typography ported from the Black OLED theme. */
@@ -174,7 +176,7 @@ body {
   font-family: var(--blackout-font);
   letter-spacing: normal;
   border-radius: var(--corner-radius-xl) !important;
-  text-shadow: 0px 1px 1px rgba(255, 255, 255, 0.4);
+  text-shadow: 0px 1px 1px rgba(var(--spice-rgb-shadow), 0.5);
   color: var(--spice-text-light) !important;
 }
 
@@ -219,7 +221,7 @@ body {
 }
 
 :root {
-  --overlay-shadow: 0 1px 3px rgb(0 0 0 / 95%), 0 0 1px black;
+  --overlay-shadow: 0 1px 3px rgba(var(--spice-rgb-shadow), 0.95), 0 0 1px var(--spice-shadow);
 
   .Root__main-view .main-topBar-background,
   .Root__globalNav :is(button, .main-userWidget-box, .main-topBar-searchBar, .main-globalNav-navLink),
@@ -299,7 +301,7 @@ body {
   inset: 0 0 0 calc(-1 * var(--main-gap));
   z-index: -1;
   pointer-events: none;
-  background: linear-gradient(to right, rgb(0 0 0 / 32%), rgb(0 0 0 / 22%) 55%, transparent);
+  background: linear-gradient(to right, rgba(var(--spice-rgb-shadow), 0.4), rgba(var(--spice-rgb-shadow), 0.28) 55%, transparent);
 }
 
 :root[data-glass-inactive] .Root__top-container {
@@ -318,7 +320,8 @@ body {
   position: absolute;
   inset: 0;
   z-index: 9999;
-  background: rgb(0 0 0 / var(--content-dim));
+  background: var(--spice-shadow);
+  opacity: var(--content-dim);
   pointer-events: none;
 }
 
@@ -343,7 +346,7 @@ body {
     z-index: 9999;
     height: var(--nav-clearance);
     margin-bottom: calc(-1 * var(--nav-clearance));
-    background: linear-gradient(black, rgb(0 0 0 / 75%) 55%, transparent);
+    background: linear-gradient(var(--spice-shadow), rgba(var(--spice-rgb-shadow), 0.75) 55%, transparent);
     pointer-events: none;
   }
 }
@@ -646,7 +649,7 @@ body {
   animation: none;
   background: transparent;
   box-shadow: none;
-  text-shadow: 0 1px 3px rgb(0 0 0 / 65%);
+  text-shadow: 0 1px 3px rgba(var(--spice-rgb-shadow), 0.65);
 }
 
 .Root__main-view :is(.main-topBar-container, .main-trackList-trackListHeader) {
@@ -707,8 +710,8 @@ body {
     width: 4px;
     height: 4px;
     border-radius: 50%;
-    background: #fffc;
-    box-shadow: 0 1px 2px #0008;
+    background: rgba(var(--spice-rgb-text-light), 0.85);
+    box-shadow: 0 1px 2px rgba(var(--spice-rgb-shadow), 0.53);
     pointer-events: none;
   }
 }
@@ -791,7 +794,7 @@ body {
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: white;
+  color: var(--spice-text-light);
   cursor: pointer;
   z-index: 1;
 }
@@ -805,15 +808,15 @@ body {
   border-radius: 50%;
   border: 1.5px solid currentColor;
   background: currentColor;
-  box-shadow: 0 0 0 1px #0005, 0 1px 4px #0008;
+  box-shadow: 0 0 0 1px rgba(var(--spice-rgb-shadow), 0.33), 0 1px 4px rgba(var(--spice-rgb-shadow), 0.53);
 }
 
 .glass-player-mode:is(:hover, :focus-visible)::before {
-  box-shadow: 0 0 0 4px #8886, 0 1px 5px #0009;
+  box-shadow: 0 0 0 4px rgba(var(--spice-rgb-text), 0.4), 0 1px 5px rgba(var(--spice-rgb-shadow), 0.6);
 }
 
 [data-player-mode]:not([data-player-mode="fixed"]) > .glass-player-mode::before {
-  background: #151515a6;
+  background: rgba(var(--spice-rgb-main), 0.65);
 }
 
 .main-nowPlayingBar-nowPlayingBar[data-player-mode="compact"] {
@@ -834,7 +837,7 @@ body {
     inset: -28px 0;
     z-index: -1;
     pointer-events: none;
-    --shade: var(--preview-color, #333);
+    --shade: var(--preview-color, var(--spice-card));
     background: radial-gradient(circle closest-side,
       color-mix(in srgb, var(--shade) 78%, transparent),
       color-mix(in srgb, var(--shade) 60%, transparent) 60%,
@@ -843,7 +846,7 @@ body {
 
   .player-controls__buttons {
     gap: 6px !important;
-    filter: drop-shadow(0 0 1px #0009) drop-shadow(0 2px 3px #0006);
+    filter: drop-shadow(0 0 1px rgba(var(--spice-rgb-shadow), 0.6)) drop-shadow(0 2px 3px rgba(var(--spice-rgb-shadow), 0.4));
   }
 
   > .glass-track-caption {
@@ -857,11 +860,11 @@ body {
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-    color: #fffffff2;
+    color: rgba(var(--spice-rgb-text-light), 0.95);
     font-size: 13px;
     font-weight: 500;
     line-height: 18px;
-    text-shadow: 0 1px 3px #000e, 0 2px 8px #0009;
+    text-shadow: 0 1px 3px rgba(var(--spice-rgb-shadow), 0.9), 0 2px 8px rgba(var(--spice-rgb-shadow), 0.6);
     pointer-events: none;
     user-select: none;
   }
@@ -945,7 +948,7 @@ body {
   line-height: 23px;
   pointer-events: none;
   border-radius: 25px;
-  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border: 1px solid rgba(var(--spice-rgb-text), 0.18) !important;
   text-align: center;
   color: var(--spice-text);
   background-color: var(--spice-player);
@@ -993,11 +996,11 @@ body {
   }
 
   .main-yourLibraryX-listItem div:has(> img) {
-    box-shadow: 0 2px 5px #0006, 0 0 0 1px #ffffff26;
+    box-shadow: 0 2px 5px rgba(var(--spice-rgb-shadow), 0.4), 0 0 0 1px rgba(var(--spice-rgb-text), 0.15);
   }
 
   :is(.main-yourLibraryX-header, .main-yourLibraryX-listItem, [data-encore-id="listRow"], button) svg:not(svg svg) {
-    filter: drop-shadow(0 1px 2px #000a);
+    filter: drop-shadow(0 1px 2px rgba(var(--spice-rgb-shadow), 0.65));
   }
 }
 
@@ -1095,11 +1098,11 @@ body {
 /* style input els */
 input {
   background-color: transparent !important;
-  border-bottom: solid 1px rgba(255, 255, 255, 0.1) !important;
+  border-bottom: solid 1px rgba(var(--spice-rgb-text), 0.18) !important;
   border-radius: 25px !important;
   padding: 6px 10px 6px 48px;
   color: var(--spice-text) !important;
-  box-shadow: 0 0 10px 5px #00000025;
+  box-shadow: 0 0 10px 5px rgba(var(--spice-rgb-shadow), 0.15);
 }
 
 .Root__nav-bar input {
@@ -1130,6 +1133,30 @@ input {
   height: 18px;
   background-color: transparent !important;
   color: transparent;
+}
+
+/* Solarized surfaces for fullscreen lyrics and cinema backdrops. */
+#lyrics-cinema {
+  background-color: var(--spice-main);
+}
+
+:is(#lyrics-cinema, .Root__lyrics-cinema, .over-cinema-scroll) :where([style*="--lyrics-color-background"]) {
+  --lyrics-color-background: var(--spice-main) !important;
+  --lyrics-color-active: var(--lyrics-active) !important;
+  --lyrics-color-inactive: var(--lyrics-inactive) !important;
+  --lyrics-color-passed: var(--spice-header-play) !important;
+  --lyrics-color-messaging: var(--spice-subtext) !important;
+}
+
+/* Keep sampled cinema/canvas colors inside the Solarized palette. */
+:where([style*="--cinema-mode-bg-color-from"]) {
+  --cinema-mode-bg-color-from: var(--spice-main) !important;
+  --cinema-mode-bg-color-to: var(--spice-main-elevated) !important;
+}
+
+::selection {
+  background: rgba(var(--spice-rgb-accent), 0.35);
+  color: var(--spice-text-light);
 }
 
 /* Cinema fills the window independently of the normal shell's grid gaps. */
@@ -1279,9 +1306,9 @@ li > div:where(:not([data-npv-root] [data-encore-id="listRow"]))::after {
 }
 
 .main-contextMenu-menu {
-  background-color: var(--spice-main) !important;
+  background-color: var(--spice-main-elevated) !important;
   border-radius: 12px !important;
-  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border: 1px solid rgba(var(--spice-rgb-text), 0.18) !important;
   overflow: visible !important;
 }
 

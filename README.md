@@ -4,9 +4,11 @@ English · [简体中文](README.zh-CN.md)
 
 Glassify is a [Spicetify](https://spicetify.app/) theme for Spotify desktop. On the **main** branch, only the floating player uses glass while Spotify is focused. The top bar, sidebars and pinned headers stay transparent without blurring the page.
 
+This branch introduces the **Solarized Dark** palette. It keeps the same layout and behavior as `main`, but changes the main background, fullscreen lyrics, overlays, glass borders and accents to Solarized colors.
+
 ## Playback performance on `main`
 
-These measurements cover `main` only, not the two glass branches. The full player used **25.5% CPU** during idle playback. The compact player used slightly less CPU while scrolling.
+These measurements were recorded on `main`, not on the two glass branches. The `solarized` branch uses the same layout and JavaScript and changes only colors. On `main`, the full player used **25.5% CPU** during idle playback. The compact player used slightly less CPU while scrolling.
 
 | Scenario | Previous run (full) | Full player | Compact player |
 | --- | ---: | ---: | ---: |
@@ -31,8 +33,18 @@ These measurements cover `main` only, not the two glass branches. The full playe
 | [blur-all](https://github.com/reachy426/glassify/tree/blur-all) | Glass navigation, sidebars and player | Glass stays on; no dimming |
 | [blurred](https://github.com/reachy426/glassify/tree/blurred) | Glass navigation, sidebars and player | Glass turns off and the main content dims |
 | [main](https://github.com/reachy426/glassify/tree/main) (default) | Only the full player uses glass. Expanding Your Library dims the page and switches to compact controls | Glass turns off and the main content dims |
+| [solarized](https://github.com/reachy426/glassify/tree/solarized) | Same behavior as `main`, with the Solarized Dark palette | Same as `main`, with Solarized-tinted dimming |
 
 On **main**, the page dims by 15% with the cover rail, 25% with the full library and 50% when you switch apps. Hiding the library restores full brightness. Opening search darkens the background further. With the rail visible or the library hidden, scrolling reveals a gradient inside the top bar.
+
+### Solarized colors on `solarized`
+
+- Main background: **base03** `#002b36`; elevated surfaces, cards and the player: **base02** `#073642`.
+- Primary text: **base1** `#93a1a1`; secondary text: **base0** `#839496`; borders and inactive controls: **base01** `#586e75`.
+- Fullscreen lyrics and cinema backdrops use base03, active lyrics use **base2** `#eee8d5`, and inactive lyrics use base01.
+- Dimming overlays, gradients, glass borders, player shadows and tooltips use Solarized tints instead of pure black and white.
+- Progress and focus accents use Solarized blue `#268bd2`, the top-bar play button uses cyan `#2aa198`, active/positive states use green `#859900` and errors use red `#dc322f`.
+- Album artwork, covers and the compact player’s artwork-derived preview accent stay dynamic.
 
 ![Sakanaction with transparent navigation, lyrics and the full player](Screenshots/sakanaction.png)
 
@@ -69,12 +81,12 @@ Click the dot above Play to cycle through three modes. Opening the full library 
 
 ### Manual installation
 
-1. Install Spotify desktop and [Spicetify](https://spicetify.app/docs/advanced-usage/installation/), then [download the main ZIP](https://github.com/reachy426/glassify/archive/refs/heads/main.zip) and unzip it.
+1. Install Spotify desktop and [Spicetify](https://spicetify.app/docs/advanced-usage/installation/), then [download the solarized ZIP](https://github.com/reachy426/glassify/archive/refs/heads/solarized.zip) and unzip it.
 2. Run `spicetify path userdata` in Terminal or PowerShell. Open the printed directory and copy the extracted `Glassify` folder into `Themes`. Check that `Themes/Glassify/user.css` exists.
 3. Run these two commands to enable the theme:
 
 ```sh
-spicetify config current_theme Glassify color_scheme Glass-dark inject_css 1 replace_colors 1 inject_theme_js 1
+spicetify config current_theme Glassify color_scheme Solarized-dark inject_css 1 replace_colors 1 inject_theme_js 1
 spicetify apply
 ```
 
@@ -84,7 +96,7 @@ If Spicetify asks for a first backup, replace the second command with `spicetify
 
 Paste this into an AI assistant with access to your computer:
 
-> Use Spicetify to install and enable Glassify (https://github.com/reachy426/glassify/tree/main/Glassify). Copy only the three files in that folder to Spicetify’s Themes/Glassify. Select Glass-dark, enable theme CSS, JavaScript and color replacement, then apply and verify. Keep my other customizations.
+> Use Spicetify to install and enable Glassify (https://github.com/reachy426/glassify/tree/solarized/Glassify). Copy only the three files in that folder to Spicetify’s Themes/Glassify. Select Solarized-dark, enable theme CSS, JavaScript and color replacement, then apply and verify. Keep my other customizations.
 
 ## Credits
 

@@ -308,11 +308,56 @@ test("search results center on the window and do not cover playback", async ({ p
     expect(box.y + box.height).toBeLessThan((await page.locator(bar).boundingBox()).y);
   }
   await page.locator(".main-topBar-searchBar").evaluate((e) => e.setAttribute("aria-expanded", "false"));
-  const dim = await page
-    .locator(".Root__main-view")
-    .evaluate((e) => getComputedStyle(e, "::after").backgroundColor);
-  expect(dim).toBe("rgba(0, 0, 0, 0.15)");
-  await expect(page.locator(".main-topBar-searchBar")).toHaveCSS("color", "rgb(240, 240, 240)");
+  const [dim, dimOpacity] = await page.locator(".Root__main-view").evaluate((e) => {
+    const style = getComputedStyle(e, "::after");
+    return [style.backgroundColor, style.opacity];
+  });
+  expect(dim).toBe("rgb(0, 31, 40)");
+  expect(dimOpacity).toBe("0.15");
+  await expect(page.locator(".main-topBar-searchBar")).toHaveCSS("color", "rgb(147, 161, 161)");
+});
+
+test("fullscreen lyrics and cinema use the Solarized palette", async ({ page }) => {
+  const colors = readFileSync(join(theme, "color.ini"), "utf8");
+  const vars = Array.from(
+    colors.matchAll(/^([\w-]+)\s*=\s*([a-f\d]{6})/gim),
+    (m) => `--spice-${m[1]}:#${m[2]};`,
+  ).join("");
+  await page.addStyleTag({ content: `:root{${vars}}` });
+  await page.evaluate(() => {
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      `<div id="lyrics-cinema">
+        <section id="cinema" style="--lyrics-color-background:black;--lyrics-color-active:white;--lyrics-color-inactive:gray;--lyrics-color-passed:black">
+          <p>Solarized</p>
+        </section>
+      </div>
+      <section id="preview" data-testid="lyrics-npv-section" style="--lyrics-color-background:black"></section>
+      <div id="cinema-art" style="--cinema-mode-bg-color-from:black;--cinema-mode-bg-color-to:black"></div>`,
+    );
+  });
+  const lyricVars = await page.locator("#cinema").evaluate((e) => {
+    const style = getComputedStyle(e);
+    return [
+      style.getPropertyValue("--lyrics-color-background").trim(),
+      style.getPropertyValue("--lyrics-color-active").trim(),
+      style.getPropertyValue("--lyrics-color-inactive").trim(),
+      style.getPropertyValue("--lyrics-color-passed").trim(),
+    ];
+  });
+  expect(lyricVars).toEqual(["#002b36", "#eee8d5", "#586e75", "#2aa198"]);
+  await expect(page.locator("#lyrics-cinema")).toHaveCSS("background-color", "rgb(0, 43, 54)");
+  expect(
+    await page.locator("#preview").evaluate((e) => e.style.getPropertyValue("--lyrics-color-background")),
+  ).toBe("black");
+  const cinemaArt = await page.locator("#cinema-art").evaluate((e) => {
+    const style = getComputedStyle(e);
+    return [
+      style.getPropertyValue("--cinema-mode-bg-color-from").trim(),
+      style.getPropertyValue("--cinema-mode-bg-color-to").trim(),
+    ];
+  });
+  expect(cinemaArt).toEqual(["#002b36", "#073642"]);
 });
 
 test("kana selects Japanese Han per lyric block, including reused lines and translations", async ({ page }) => {
