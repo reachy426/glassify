@@ -317,6 +317,15 @@ for (const scheme of ["Glass-dark", "Glass-light"]) {
           '<div class="main-globalNav-searchSection"><input class="main-topBar-searchBar" aria-expanded="true"><div id="search-dropdown"><div class="main-actionBar-ActionBarContainer" style="height:700px"></div></div></div>',
         ),
       );
+    const search = page.locator(".main-topBar-searchBar");
+    await search.focus();
+    await expect(search).toHaveCSS("box-shadow", "none");
+    await expect(search).toHaveCSS("backdrop-filter", "none");
+    const backdrop = () => page.locator(".Root__top-container").evaluate((el) => {
+      const style = getComputedStyle(el, "::after");
+      return [style.position, style.inset, style.pointerEvents, style.backdropFilter];
+    });
+    expect(await backdrop()).toEqual(["fixed", "0px", "none", expect.stringContaining("blur(")]);
     for (const width of [790, 1280]) {
       await page.setViewportSize({ width, height: 620 });
       const box = await page.locator("#search-dropdown > div").boundingBox();
@@ -324,7 +333,8 @@ for (const scheme of ["Glass-dark", "Glass-light"]) {
       expect(Math.abs(box.y + box.height / 2 - 310)).toBeLessThan(1);
       expect(box.y + box.height).toBeLessThan((await page.locator(bar).boundingBox()).y);
     }
-    await page.locator(".main-topBar-searchBar").evaluate((e) => e.setAttribute("aria-expanded", "false"));
+    await search.evaluate((e) => e.setAttribute("aria-expanded", "false"));
+    expect((await backdrop())[3]).toBe("none");
     const dim = await page
       .locator(".Root__main-view")
       .evaluate((e) => getComputedStyle(e, "::after").backgroundColor);
