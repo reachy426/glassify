@@ -374,6 +374,11 @@
         },
         true,
       );
+      const stopArtwork = watchSlot(
+        shell,
+        '.main-view-container [data-testid="entity-header"]',
+        watchArtwork,
+      );
       const stopRight = watchSlot(
         shell,
         ".Root__right-sidebar",
@@ -394,8 +399,60 @@
       );
       return () => {
         stopLibrary();
+        stopArtwork();
         stopRight();
         stopPlayer();
+      };
+    });
+  }
+
+  function watchCover(header, view) {
+    if (!header.closest('[data-testid="album-page"], [data-testid="playlist-page"]')) return;
+    return watchSlot(header, ".main-entityHeader-imageContainer img", (image) => {
+      function clear() {
+        view.removeAttribute("data-glass-cover");
+        header.style.removeProperty("--glass-cover");
+      }
+      function update() {
+        header.style.setProperty("--glass-cover", `url(${JSON.stringify(image.currentSrc)})`);
+        view.setAttribute("data-glass-cover", "");
+      }
+      image.addEventListener("load", update);
+      image.addEventListener("error", clear);
+      if (image.complete && image.naturalWidth) update();
+      return () => {
+        image.removeEventListener("load", update);
+        image.removeEventListener("error", clear);
+        clear();
+      };
+    });
+  }
+
+  function watchArtwork(header) {
+    const view = header.closest(".main-view-container");
+    // Albums render the bar beside the header; playlists wrap it with the track list.
+    const bars = '[data-testid="entity-header"] ~ .main-actionBar-ActionBarContainer, ' +
+      '[data-testid="entity-header"] + div > .main-actionBar-ActionBarContainer';
+    return watchSlot(header.parentElement, bars, (actions) => {
+      const stopCover = watchCover(header, view);
+      // The action row can wrap or change height when the sidebars resize.
+      let headerHeight = 0, actionHeight = 0;
+      const size = new ResizeObserver((entries) => {
+        for (const entry of entries) {
+          const height = entry.borderBoxSize[0].blockSize;
+          if (entry.target === header) headerHeight = height;
+          else actionHeight = height;
+        }
+        view.style.setProperty("--artwork-actions", actionHeight + "px");
+        view.style.setProperty("--artwork-height", headerHeight + actionHeight + "px");
+      });
+      size.observe(header, { box: "border-box" });
+      size.observe(actions, { box: "border-box" });
+      return () => {
+        size.disconnect();
+        stopCover?.();
+        view.style.removeProperty("--artwork-actions");
+        view.style.removeProperty("--artwork-height");
       };
     });
   }

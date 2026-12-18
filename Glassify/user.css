@@ -263,7 +263,7 @@ body {
   padding-top: var(--main-gap) !important;
 }
 
-.global-nav #Desktop_PanelContainer_Id {
+.global-nav #Desktop_PanelContainer_Id:not(:has([data-canvas-surface])) {
   border-radius: 15px 15px !important;
 }
 
@@ -700,9 +700,11 @@ body {
   margin-block: calc(-1 * var(--main-gap));
 }
 
-/* Square the Canvas and Spotify's corner mask, keeping both clipping boundaries. */
-.Root__right-sidebar [data-npv-root]:has([data-canvas-surface]) {
-  &::after,
+/* Ancestor clips and the panel mask can round an otherwise square Canvas. */
+.Root__right-sidebar:has([data-canvas-surface]) {
+  &,
+  :has([data-canvas-surface]),
+  [data-npv-root]::after,
   [data-canvas-surface],
   [data-canvas-surface] video {
     border-radius: 0 !important;
@@ -1345,26 +1347,95 @@ main > div:has(> [data-testid="home-page"]) > div[style*="background-color:"]:em
   background: transparent !important;
 }
 
-/* Move the fade with the content, not the fixed artwork behind the library. */
+/* Keep text over artwork independent of the page palette. */
+.global-nav .main-view-container:is([data-glass-cover], :has(.before-scroll-node [data-testid="background-image"]))
+  [data-testid="entity-header"] .main-entityHeader-headerText,
+.Root__right-sidebar [data-npv-root]:has([data-canvas-surface]) :is(.main-trackInfo-overlay, .encore-over-media-set),
+:is(.Root__main-view, .Root__right-sidebar) .encore-over-media-set [data-encore-id="text"],
+[data-testid="artist-page"] button[style*="background-image"] [data-encore-id="text"] {
+  color: white !important;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 75%);
+
+  :is(h1, span, a, button, .main-entityHeader-headerText div, .main-entityHeader-headerText p) {
+    color: inherit !important;
+  }
+}
+
 .global-nav .main-view-container:has(.before-scroll-node [data-testid="background-image"])
   [data-testid="entity-header"] {
   z-index: 1;
 }
-.global-nav .main-view-container:has(.before-scroll-node [data-testid="background-image"])
-  [data-testid="entity-header"] + div {
-  position: relative;
-  background: var(--spice-main) !important;
+/* The artwork is fixed behind the scrolling header and its action row. */
+.global-nav .main-view-container:has(.before-scroll-node [data-testid="background-image"]) {
+  .before-scroll-node :has(> [data-testid="background-image"]) {
+    height: var(--artwork-height, var(--optimized-entity-header-height, 40vh));
+  }
+
+  .before-scroll-node [data-testid="background-image"] {
+    background-size: cover !important;
+    background-position: center !important;
+    background-repeat: no-repeat !important;
+    object-fit: cover;
+    object-position: center;
+  }
+
+  [data-testid="entity-header"] + div:has(> .main-actionBar-ActionBarContainer) {
+    position: relative;
+    background: linear-gradient(transparent var(--artwork-actions, 0px), var(--spice-main) 0) !important;
+  }
 }
 
-.global-nav .main-view-container:has(.before-scroll-node [data-testid="background-image"])
-  [data-testid="entity-header"] + div::before {
-  content: "";
-  position: absolute;
-  --fade-height: clamp(80px, 14vh, 160px);
-  inset: calc(-1 * var(--fade-height)) 0 0;
-  z-index: -1;
-  pointer-events: none;
-  background: linear-gradient(transparent, var(--spice-main) var(--fade-height));
+/* Keep the clickable square cover and fill the space behind it when there is no banner. */
+.global-nav .main-view-container[data-glass-cover]:not(:has(.before-scroll-node [data-testid="background-image"])) {
+  [data-testid="entity-header"] {
+    position: relative;
+    isolation: isolate;
+    background: transparent !important;
+
+    > div:empty {
+      display: none;
+    }
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: calc(-1 * var(--nav-clearance)) 0 calc(-1 * var(--artwork-actions));
+      z-index: -1;
+      pointer-events: none;
+      background: linear-gradient(rgb(0 0 0 / 20%), rgb(0 0 0 / 55%)), var(--glass-cover) center / cover no-repeat;
+    }
+  }
+
+  [data-testid="entity-header"] + div:has(> .main-actionBar-ActionBarContainer) {
+    background: transparent !important;
+  }
+}
+
+.global-nav .main-view-container:is([data-glass-cover], :has(.before-scroll-node [data-testid="background-image"])) {
+  [data-testid="entity-header"] ~ .main-actionBar-ActionBarContainer,
+  [data-testid="entity-header"] + div > .main-actionBar-ActionBarContainer {
+    position: relative;
+    background: linear-gradient(transparent, rgb(0 0 0 / 25%));
+
+    [data-overlayscrollbars-viewport] {
+      background: transparent !important;
+    }
+
+    .main-actionBar-ActionBarRow button:not(.main-playButton-PlayButton button) {
+      color: white !important;
+      text-shadow: 0 1px 3px rgb(0 0 0 / 75%);
+      --text-base: white;
+      --text-subdued: white;
+
+      :is(svg, span) {
+        color: inherit !important;
+      }
+
+      &[aria-checked="true"], &[aria-pressed="true"] {
+        color: var(--spice-button-active) !important;
+      }
+    }
+  }
 }
 
 .Root__right-sidebar .os-scrollbar-horizontal {

@@ -199,6 +199,113 @@ test("missing APIs stop retrying after 30 seconds", async ({ page }) => {
   await expect(page.locator(mode)).toHaveCount(0);
 });
 
+test("artist bios and media captions have contrast only on artwork", async ({ page }) => {
+  await page.evaluate(() => {
+    document.querySelector(".Root__main-view").innerHTML = `
+      <section data-testid="artist-page">
+        <button style="background-image: url('/artist.jpg')"><div data-encore-id="text">Bio</div></button>
+        <button><div data-encore-id="text">Plain bio</div></button>
+        <div class="encore-over-media-set"><h2 data-encore-id="text">Caption</h2></div>
+      </section>`;
+  });
+  for (const label of ["Bio", "Caption"]) {
+    const text = page.getByText(label, { exact: true });
+    await expect(text).toHaveCSS("color", "rgb(255, 255, 255)");
+    await expect(text).not.toHaveCSS("text-shadow", "none");
+  }
+  await expect(page.getByText("Plain bio")).toHaveCSS("text-shadow", "none");
+});
+
+for (const type of ["album", "playlist"]) {
+  test(type + " cover fills the header through the action row without a banner", async ({ page }) => {
+    await start(page);
+    await page.evaluate((type) => {
+      document.body.classList.add("global-nav");
+      const actions = '<div class="main-actionBar-ActionBarContainer" style="height:86px"><div class="main-actionBar-ActionBarRow"><button>Shuffle</button></div></div>';
+      const header = '<div data-testid="entity-header" style="height:212px"><div class="main-entityHeader-backgroundColor"></div><button class="main-entityHeader-imageContainer"><img width="120" height="120"></button><div class="main-entityHeader-headerText"><h1>Title</h1></div></div>';
+      const contents = type === "album" ? '<div></div>' + actions : '<div style="background:white"><div></div>' + actions + '</div>';
+      document.querySelector(".Root__main-view").innerHTML = '<div class="main-view-container"><div class="main-view-container__scroll-node-child"><section data-testid="' + type + '-page">' + header + contents + '<section>Tracks</section></section></div></div>';
+    }, type);
+    const header = page.getByTestId("entity-header");
+    const cover = header.locator("img");
+    const art = () => header.evaluate((el) => {
+      const bg = getComputedStyle(el, "::before");
+      return [bg.backgroundImage, bg.backgroundSize, bg.backgroundPosition, bg.backgroundRepeat].join(" ");
+    });
+    for (const color of ["red", "blue"]) {
+      await cover.evaluate((img, fill) => {
+        img.src = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="' + fill + '"/></svg>');
+      }, color);
+      await expect.poll(art).toContain(color);
+    }
+    expect(await art()).toMatch(/cover.*50% 50%.*no-repeat/);
+    await expect(header.locator("h1")).toHaveCSS("color", "rgb(255, 255, 255)");
+    await expect(page.getByText("Shuffle")).toHaveCSS("color", "rgb(255, 255, 255)");
+    await cover.click({ trial: true });
+    await expect.poll(() => header.evaluate((el) => {
+      const bg = getComputedStyle(el, "::before");
+      return el.getBoundingClientRect().top + parseFloat(bg.top) + parseFloat(bg.height);
+    })).toBeCloseTo((await page.getByText("Tracks").boundingBox()).y);
+    await cover.evaluate((img) => img.remove());
+    await expect.poll(art).not.toContain("blue");
+    await expect(header.locator("h1")).toHaveCSS("text-shadow", "none");
+  });
+}
+
+test("full-bleed art follows a resized action row without moving the list", async ({ page }) => {
+  await page.evaluate(() => {
+    document.body.classList.add("global-nav");
+    document.documentElement.style.setProperty("--spice-main", "#f5f5f5");
+    document.querySelector(".Root__main-view").innerHTML = `
+      <div class="main-view-container" style="position:relative">
+        <div class="before-scroll-node"><div style="position:absolute;width:100%">
+          <div data-testid="background-image" style="height:100%"></div>
+        </div></div>
+        <div data-testid="entity-header" style="height:200px"></div>
+        <div><div class="main-actionBar-ActionBarContainer" style="height:80px">
+          <div class="main-actionBar-ActionBarRow"><button>Follow</button></div>
+        </div><section>Popular</section></div>
+      </div>`;
+  });
+  await start(page);
+  const art = page.getByTestId("background-image");
+  await expect(art).toHaveCSS("background-size", "cover");
+  await expect(art).toHaveCSS("background-position", "50% 50%");
+  await expect(art).toHaveCSS("background-repeat", "no-repeat");
+  await expect(page.getByText("Follow", { exact: true })).toHaveCSS("color", "rgb(255, 255, 255)");
+  const row = page.locator(".main-actionBar-ActionBarContainer");
+  for (const height of [80, 116]) {
+    await row.evaluate((el, h) => el.style.height = h + "px", height);
+    await expect(art).toHaveCSS("height", 200 + height + "px");
+    const box = await art.boundingBox();
+    expect(box.y + box.height).toBeCloseTo((await page.getByText("Popular").boundingBox()).y);
+  }
+  await art.evaluate((el) => el.remove());
+  await expect(page.getByText("Follow", { exact: true })).not.toHaveCSS("color", "rgb(255, 255, 255)");
+});
+
+test("Canvas reaches the sidebar corners without rounding or spilling over", async ({ page }) => {
+  await page.setContent(`<div class="global-nav"><aside class="Root__right-sidebar" style="width:200px; overflow:hidden">
+    <aside id="Desktop_PanelContainer_Id" style="overflow:hidden"><div class="Root__right-sidebar-peek" style="border-radius:8px; overflow:hidden">
+      <div data-npv-root><div data-canvas-surface style="border-radius:8px; overflow:hidden">
+        <video loop playsinline style="display:block; width:200px; height:200px; transform:scale(1.1)"></video>
+      </div><section style="border-radius:12px">Lyrics</section></div>
+    </div></aside>
+  </aside></div>`);
+  await page.addStyleTag({ path: join(theme, "user.css") });
+  const surface = page.locator("[data-canvas-surface]");
+  const hits = await surface.evaluate((el) => {
+    const { left, right, top } = el.getBoundingClientRect();
+    return [left - 1, left + 1, right - 1, right + 1].map((x) =>
+      document.elementFromPoint(x, top + 1)?.matches("video"),
+    );
+  });
+  expect(hits).toEqual([false, true, true, false]);
+  await expect(page.locator("section")).toHaveCSS("border-radius", "12px");
+  await surface.evaluate((el) => el.remove());
+  await expect(page.locator(".Root__right-sidebar")).toHaveCSS("border-radius", "15px");
+});
+
 test("offscreen artwork pauses, then resumes without touching podcast video", async ({ page }) => {
   await start(page);
   await page.evaluate(async () => {
