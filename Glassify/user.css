@@ -367,7 +367,8 @@ body {
     z-index: 9999;
     height: var(--nav-clearance);
     margin-bottom: calc(-1 * var(--nav-clearance));
-    background: linear-gradient(var(--spice-main), color-mix(in srgb, var(--spice-main) 75%, transparent) 55%, transparent);
+    --fade-color: var(--panel-surface, var(--spice-main));
+    background: linear-gradient(var(--fade-color), color-mix(in srgb, var(--fade-color) 75%, transparent) 55%, transparent);
     pointer-events: none;
   }
 }
@@ -1107,6 +1108,16 @@ body {
 .main-nowPlayingBar-nowPlayingBar[data-glass-hidden],
 .main-nowPlayingBar-nowPlayingBar[data-glass-hidden] :is(.x-progressBar-fillColor, .progress-bar__slider, .prog-tooltip) {
   transition: none !important;
+}
+
+/* Tint only the panel backing, never its artwork, cards or text. */
+.Root__top-container .Root__right-sidebar {
+  --panel-surface: color-mix(in srgb, var(--spice-main), var(--spice-shadow) var(--content-dim, 0%));
+  background-color: var(--panel-surface) !important;
+
+  :is(.main-nowPlayingView-container, .main-nowPlayingView-container aside, [data-npv-root], .os-viewport, .os-padding, [data-overlayscrollbars-viewport]) {
+    background-color: var(--panel-surface) !important;
+  }
 }
 
 /* right sidebar text */
