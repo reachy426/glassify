@@ -20,13 +20,20 @@
 /* Typography ported from the Black OLED theme. */
 @font-face {
   font-family: "Black OLED Lyrics";
-  src: local("ACaslonPro-Italic");
-  font-weight: 100 900;
+  src: local("NeueMontreal-Regular");
+  font-weight: 400;
   unicode-range: U+0020-007E, U+00A0-024F, U+0300-036F, U+1E00-1EFF, U+2010-2027;
 }
 
 @font-face {
   font-family: "Black OLED Lyrics";
+  src: local("NeueMontreal-Bold");
+  font-weight: 700;
+  unicode-range: U+0020-007E, U+00A0-024F, U+0300-036F, U+1E00-1EFF, U+2010-2027;
+}
+
+@font-face {
+  font-family: "Black OLED Lyric Kana";
   src: local("GenRyuMin2JP-R");
   font-weight: 100 900;
   unicode-range: U+3040-30FF, U+31F0-31FF, U+FF65-FF9F, U+1B000-1B16F;
@@ -45,20 +52,6 @@
   font-weight: 100 900;
   size-adjust: 91%;
   unicode-range: U+0E00-0E7F;
-}
-
-@font-face {
-  font-family: "Black OLED Lyric Han";
-  src: local("FZLTKSK--GBK1-0");
-  font-weight: 100 900;
-  unicode-range: U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF01-FF60, U+20000-323AF;
-}
-
-@font-face {
-  font-family: "Black OLED Lyric JP";
-  src: local("GenRyuMin2JP-R");
-  font-weight: 100 900;
-  unicode-range: U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF01-FF60, U+20000-323AF;
 }
 
 @font-face {
@@ -119,10 +112,10 @@
   --blackout-ja: "Hiragino Sans";
   --blackout-ko: "Apple SD Gothic Neo";
   --blackout-th: "Sukhumvit Set";
-  --blackout-hans: "PingFang SC";
-  --blackout-hant: "PingFang TC";
-  --blackout-hk: "PingFang HK", var(--blackout-hant);
-  --blackout-mo: "PingFang MO", var(--blackout-hant);
+  --blackout-hans: "FZLanTingHeiS-EL-GB";
+  --blackout-hant: "GenRyuMin2 TC";
+  --blackout-hk: "GenRyuMin2 TC";
+  --blackout-mo: "GenRyuMin2 TC";
 }
 
 /* Capture Spotify's own stacks before the interface overrides on body. */
@@ -145,23 +138,31 @@ html {
   &:lang(ja) { --blackout-language-font: var(--blackout-ja),; }
   &:lang(ko) { --blackout-language-font: var(--blackout-ko),; }
   &:lang(th) { --blackout-language-font: var(--blackout-th),; }
-  &:lang(zh-Hant, zh-TW) { --blackout-chinese-font: var(--blackout-hant), var(--blackout-hans); }
-  &:lang(zh-HK, zh-Hant-HK) { --blackout-chinese-font: var(--blackout-hk), var(--blackout-hans); }
-  &:lang(zh-MO, zh-Hant-MO) { --blackout-chinese-font: var(--blackout-mo), var(--blackout-hans); }
+  &:is(:lang(zh-Hant), :lang(zh-TW)) { --blackout-chinese-font: var(--blackout-hant), var(--blackout-hans); }
+  &:is(:lang(zh-HK), :lang(zh-Hant-HK)) { --blackout-chinese-font: var(--blackout-hk), var(--blackout-hans); }
+  &:is(:lang(zh-MO), :lang(zh-Hant-MO)) { --blackout-chinese-font: var(--blackout-mo), var(--blackout-hans); }
 }
 
 /* Resolve shared Han glyphs again at each translation boundary. */
 :where([data-testid="lyrics-container"], [data-testid="lyrics-npv-section"], #lyrics-cinema,
   [style*="--lyrics-color-background:"][style*="--lyrics-color-active:"],
   #transcript-panel, video:has(track[kind="subtitles"])) {
-  &, & :where([lang]) {
-    --blackout-lyric-han: "Black OLED Lyric Han";
-    &:lang(ja) { --blackout-lyric-han: "Black OLED Lyric JP"; }
-    --blackout-lyrics: "Black OLED Lyrics", var(--blackout-lyric-han);
+  &, & :where([lang], [data-glass-lyric-ja], [data-glass-lyric-hant], [data-glass-lyric-hans]) {
+    --blackout-lyrics: "Black OLED Lyrics", var(--blackout-latin-font), "Black OLED Lyric Kana", var(--blackout-chinese-font);
+    &:is(:lang(ja), [data-glass-lyric-ja]) {
+      /* Match the whole line at one weight, not separate Han and kana faces. */
+      --blackout-lyrics: "GenRyuMin2 JP", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP";
+      font-family: var(--encore-body-font-stack);
+    }
+    &:is([data-glass-lyric-hant]) { --blackout-chinese-font: var(--blackout-hant), var(--blackout-hans); }
+    &:is([data-glass-lyric-hans]) { --blackout-chinese-font: var(--blackout-hans), var(--blackout-hant); }
     --encore-body-font-stack: var(--blackout-lyrics), var(--blackout-stock-body);
     --encore-title-font-stack: var(--blackout-lyrics), var(--blackout-stock-title);
     --encore-variable-font-stack: var(--blackout-lyrics), var(--blackout-stock-variable);
     font-family: var(--encore-text-font-family, var(--encore-body-font-stack));
+  }
+  & .MFEBmMwUCW5Qmg8VwGim.xp5WpqjB3u9hFHWKn2aE {
+    font-weight: 700;
   }
 }
 
