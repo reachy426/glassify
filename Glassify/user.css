@@ -16,16 +16,99 @@
   --shadow-color: 286deg 36% 40%;
 }
 
+:root { color-scheme: dark; }
+
+/* Nord Light overrides the installed Glass-dark palette, including translucent surfaces. */
+:root[data-glass-light] {
+  color-scheme: light;
+  --overlay-shadow: none;
+  --glass-edge: 1px solid rgba(var(--spice-rgb-text), 0.16);
+  --spice-main: #e5e9f0;
+  --spice-sidebar: #e5e9f0;
+  --spice-player: #eceff4;
+  --spice-card: #eceff4;
+  --spice-shadow: #3b4252;
+  --spice-main-elevated: #eceff4;
+  --spice-highlight: #d8dee9;
+  --spice-highlight-elevated: #cdd5e2;
+  --spice-notification: #eceff4;
+  --spice-notification-error: #bf616a;
+  --spice-text: #414858;
+  --spice-subtext: #4c566a;
+  --spice-text-light: #414858;
+  --spice-sidebar-text: #414858;
+  --spice-accent: #4c566a;
+  --spice-accent_inactive: #a5abb6;
+  --spice-button: #4c566a;
+  --spice-button-text: #e5e9f0;
+  --spice-button-active: #3b4252;
+  --spice-button-disabled: #a5abb6;
+  --spice-header-play: #416c80;
+  --spice-selected-row: #d8dee9;
+  --spice-tab-active: #d8dee9;
+  --spice-misc: #4c566a;
+  --spice-border: #a5abb6;
+  --spice-subdued: #58657a;
+  --spice-rgb-main: 229, 233, 240;
+  --spice-rgb-sidebar: 229, 233, 240;
+  --spice-rgb-player: 236, 239, 244;
+  --spice-rgb-card: 236, 239, 244;
+  --spice-rgb-shadow: 59, 66, 82;
+  --spice-rgb-main-elevated: 236, 239, 244;
+  --spice-rgb-highlight: 216, 222, 233;
+  --spice-rgb-highlight-elevated: 205, 213, 226;
+  --spice-rgb-notification: 236, 239, 244;
+  --spice-rgb-notification-error: 191, 97, 106;
+  --spice-rgb-text: 65, 72, 88;
+  --spice-rgb-subtext: 76, 86, 106;
+  --spice-rgb-text-light: 65, 72, 88;
+  --spice-rgb-sidebar-text: 65, 72, 88;
+  --spice-rgb-accent: 76, 86, 106;
+  --spice-rgb-accent_inactive: 165, 171, 182;
+  --spice-rgb-button: 76, 86, 106;
+  --spice-rgb-button-text: 229, 233, 240;
+  --spice-rgb-button-active: 59, 66, 82;
+  --spice-rgb-button-disabled: 165, 171, 182;
+  --spice-rgb-header-play: 65, 108, 128;
+  --spice-rgb-selected-row: 216, 222, 233;
+  --spice-rgb-tab-active: 216, 222, 233;
+  --spice-rgb-misc: 76, 86, 106;
+  --spice-rgb-border: 165, 171, 182;
+  --spice-rgb-subdued: 88, 101, 122;
+}
+
+/* Spotify reserves 320px for updates even when there are none. */
+#context-menu * {
+  --account-switcher-tray-width: 220px !important;
+}
+
+.pfeZF9_5Z6Mm4RD5a7c7 {
+  width: 220px !important;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+
+  &:has(.LSzRS_yHeayWzjnw37T5) {
+    display: none;
+  }
+}
+
 /* Typography ported from the Black OLED theme. */
 @font-face {
   font-family: "Black OLED Lyrics";
-  src: local("ACaslonPro-Italic");
-  font-weight: 100 900;
+  src: local("NeueMontreal-Regular");
+  font-weight: 400;
   unicode-range: U+0020-007E, U+00A0-024F, U+0300-036F, U+1E00-1EFF, U+2010-2027;
 }
 
 @font-face {
   font-family: "Black OLED Lyrics";
+  src: local("NeueMontreal-Bold");
+  font-weight: 700;
+  unicode-range: U+0020-007E, U+00A0-024F, U+0300-036F, U+1E00-1EFF, U+2010-2027;
+}
+
+@font-face {
+  font-family: "Black OLED Lyric Kana";
   src: local("GenRyuMin2JP-R");
   font-weight: 100 900;
   unicode-range: U+3040-30FF, U+31F0-31FF, U+FF65-FF9F, U+1B000-1B16F;
@@ -44,20 +127,6 @@
   font-weight: 100 900;
   size-adjust: 91%;
   unicode-range: U+0E00-0E7F;
-}
-
-@font-face {
-  font-family: "Black OLED Lyric Han";
-  src: local("FZLTKSK--GBK1-0");
-  font-weight: 100 900;
-  unicode-range: U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF01-FF60, U+20000-323AF;
-}
-
-@font-face {
-  font-family: "Black OLED Lyric JP";
-  src: local("GenRyuMin2JP-R");
-  font-weight: 100 900;
-  unicode-range: U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF01-FF60, U+20000-323AF;
 }
 
 @font-face {
@@ -118,10 +187,10 @@
   --blackout-ja: "Hiragino Sans";
   --blackout-ko: "Apple SD Gothic Neo";
   --blackout-th: "Sukhumvit Set";
-  --blackout-hans: "PingFang SC";
-  --blackout-hant: "PingFang TC";
-  --blackout-hk: "PingFang HK", var(--blackout-hant);
-  --blackout-mo: "PingFang MO", var(--blackout-hant);
+  --blackout-hans: "FZLanTingHeiS-EL-GB";
+  --blackout-hant: "GenRyuMin2 TC";
+  --blackout-hk: "GenRyuMin2 TC";
+  --blackout-mo: "GenRyuMin2 TC";
 }
 
 /* Capture Spotify's own stacks before the interface overrides on body. */
@@ -144,23 +213,31 @@ html {
   &:lang(ja) { --blackout-language-font: var(--blackout-ja),; }
   &:lang(ko) { --blackout-language-font: var(--blackout-ko),; }
   &:lang(th) { --blackout-language-font: var(--blackout-th),; }
-  &:lang(zh-Hant, zh-TW) { --blackout-chinese-font: var(--blackout-hant), var(--blackout-hans); }
-  &:lang(zh-HK, zh-Hant-HK) { --blackout-chinese-font: var(--blackout-hk), var(--blackout-hans); }
-  &:lang(zh-MO, zh-Hant-MO) { --blackout-chinese-font: var(--blackout-mo), var(--blackout-hans); }
+  &:is(:lang(zh-Hant), :lang(zh-TW)) { --blackout-chinese-font: var(--blackout-hant), var(--blackout-hans); }
+  &:is(:lang(zh-HK), :lang(zh-Hant-HK)) { --blackout-chinese-font: var(--blackout-hk), var(--blackout-hans); }
+  &:is(:lang(zh-MO), :lang(zh-Hant-MO)) { --blackout-chinese-font: var(--blackout-mo), var(--blackout-hans); }
 }
 
 /* Resolve shared Han glyphs again at each translation boundary. */
 :where([data-testid="lyrics-container"], [data-testid="lyrics-npv-section"], #lyrics-cinema,
   [style*="--lyrics-color-background:"][style*="--lyrics-color-active:"],
   #transcript-panel, video:has(track[kind="subtitles"])) {
-  &, & :where([lang], [data-glass-lyric-ja]) {
-    --blackout-lyric-han: "Black OLED Lyric Han";
-    &:is(:lang(ja), [data-glass-lyric-ja]) { --blackout-lyric-han: "Black OLED Lyric JP"; }
-    --blackout-lyrics: "Black OLED Lyrics", var(--blackout-lyric-han);
+  &, & :where([lang], [data-glass-lyric-ja], [data-glass-lyric-hant], [data-glass-lyric-hans]) {
+    --blackout-lyrics: "Black OLED Lyrics", var(--blackout-latin-font), "Black OLED Lyric Kana", var(--blackout-chinese-font);
+    &:is(:lang(ja), [data-glass-lyric-ja]) {
+      /* Match the whole line at one weight, not separate Han and kana faces. */
+      --blackout-lyrics: "GenRyuMin2 JP", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP";
+      font-family: var(--encore-body-font-stack);
+    }
+    &:is([data-glass-lyric-hant]) { --blackout-chinese-font: var(--blackout-hant), var(--blackout-hans); }
+    &:is([data-glass-lyric-hans]) { --blackout-chinese-font: var(--blackout-hans), var(--blackout-hant); }
     --encore-body-font-stack: var(--blackout-lyrics), var(--blackout-stock-body);
     --encore-title-font-stack: var(--blackout-lyrics), var(--blackout-stock-title);
     --encore-variable-font-stack: var(--blackout-lyrics), var(--blackout-stock-variable);
     font-family: var(--encore-text-font-family, var(--encore-body-font-stack));
+  }
+  & .MFEBmMwUCW5Qmg8VwGim.xp5WpqjB3u9hFHWKn2aE {
+    font-weight: 700;
   }
 }
 
@@ -328,6 +405,14 @@ body {
 
 :root[data-glass-inactive] .Root__top-container {
   --content-dim: 50%;
+}
+
+:root[data-glass-light] .Root__top-container {
+  --content-dim: 0%;
+}
+
+:root[data-glass-light] .Root__top-container[data-library-open] > .Root__nav-bar::before {
+  background: linear-gradient(to right, var(--spice-main), color-mix(in srgb, var(--spice-main) 95%, transparent) 75%, color-mix(in srgb, var(--spice-main) 85%, transparent));
 }
 
 :root:not([data-glass-inactive]) .Root__top-container:has(.main-topBar-searchBar[aria-expanded="true"]) {
@@ -874,6 +959,10 @@ body {
       color-mix(in srgb, var(--shade) 30%, transparent) 80%, transparent);
   }
 
+  :root[data-glass-light] &::before {
+    --shade: color-mix(in oklab, var(--spice-card) 70%, var(--preview-color, var(--spice-card)));
+  }
+
   .player-controls__buttons {
     gap: 6px !important;
     filter: drop-shadow(0 0 1px #0009) drop-shadow(0 2px 3px #0006);
@@ -890,7 +979,7 @@ body {
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-    color: #fffffff2;
+    color: var(--spice-text, #fffffff2);
     font-size: 13px;
     font-weight: 500;
     line-height: 18px;

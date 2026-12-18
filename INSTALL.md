@@ -5,7 +5,7 @@ Choose **one** ZIP. For selectable palettes, choose **blurred** or **blur-all** 
 
 | Download · 下载 | Appearance · 效果 | Default · 默认配色 |
 | --- | --- | --- |
-| [main ZIP](https://github.com/reachy426/glassify/archive/refs/heads/main.zip) | Glass player only · 仅播放栏使用玻璃效果 | `Glass-dark` |
+| [main ZIP](https://github.com/reachy426/glassify/archive/refs/heads/main.zip) | Glass player only · 仅播放栏使用玻璃效果 | Follow System · 跟随系统 |
 | [blurred ZIP](https://github.com/reachy426/glassify/archive/refs/heads/blurred.zip) | Glass navigation, sidebars and player while focused · 失焦时关闭玻璃，仅深色配色压暗页面 | `Glass-dark` |
 | [blur-all ZIP](https://github.com/reachy426/glassify/archive/refs/heads/blur-all.zip) | Always-on glass · 顶栏、侧栏和播放栏始终保留玻璃效果 | `Glass-dark` |
 | [solarized ZIP](https://github.com/reachy426/glassify/archive/refs/heads/solarized.zip) | Solarized Dark and Ghostty palettes · 浅色配色不压暗页面 | `Solarized-dark` |
@@ -44,6 +44,19 @@ If prompted for an initial backup, run `spicetify backup apply` instead of `spic
 
 ## 3. Switch palettes · 切换配色
 
+**main**: Keep `Glass-dark` in Spicetify. Open your avatar → **Appearance** → **Follow System** (default), **Nord Light** or **Glass Dark**. Changes are immediate and remembered on this device.  
+**main**：Spicetify 保留 `Glass-dark`。点击头像 → **Appearance**，选择跟随系统（默认）、Nord Light 或 Glass Dark。选择立即生效并保存在本机。
+
+For commands, run `spicetify enable-devtools` in Terminal, then open **Spotify → DevTools → Console** (macOS: `Cmd+Option+I`; Windows/Linux: `Ctrl+Shift+I`). Run one line below to save the preference and reload Spotify. No `spicetify apply` needed.
+
+也可在终端执行 `spicetify enable-devtools`，然后在 **Spotify 客户端** 按上述快捷键打开 **Console**。以下命令选一条运行，保存偏好并重新加载，不要粘贴到终端。多版本并存与配置排查见 [README](README.md#switch-branches-and-colors) · [中文说明](README.zh-CN.md#切换分支与配色)。
+
+| 外观 | Spotify 控制台命令（只运行一行） |
+| --- | --- |
+| Glass Dark（深色） | `localStorage.setItem("glassify:appearance", "dark"); location.reload();` |
+| Nord Light（浅色） | `localStorage.setItem("glassify:appearance", "light"); location.reload();` |
+| Follow System（跟随系统） | `localStorage.setItem("glassify:appearance", "system"); location.reload();` |
+
 On **blurred**, **blur-all** or **solarized**, run one command below, then `spicetify apply`. No need to download again.  
 已安装 **blurred**、**blur-all** 或 **solarized** 时，从下表选一条命令运行，再执行 `spicetify apply`，无需重新下载。
 
@@ -62,8 +75,8 @@ On **blurred**, **blur-all** or **solarized**, run one command below, then `spic
 | C64 | `spicetify config color_scheme C64` |
 | Django | `spicetify config color_scheme Django` |
 
-To restore the default on **blurred** or **blur-all**, run `spicetify config color_scheme Glass-dark` followed by `spicetify apply`. **main** supports only `Glass-dark`.  
-两个玻璃版本可用上述两条命令恢复经典黑。**main** 仅支持 `Glass-dark`。
+To restore the default on **blurred** or **blur-all**, run `spicetify config color_scheme Glass-dark` followed by `spicetify apply`.  
+两个玻璃版本可用上述两条命令恢复经典黑。
 
 **Switching branches?** Back up any customizations, replace all three files with those from the new ZIP, then repeat step 2. Changing `color_scheme` alone does not switch branches.  
 **切换分支时**，先备份自定义修改，再用新版本的三个文件替换旧文件，重新执行第 2 步。只改 `color_scheme` 不会切换分支。
