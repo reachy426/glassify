@@ -213,6 +213,19 @@ body {
   padding-top: 0;
 }
 
+/* Spotify mounts playlist confirmations in a light Encore surface. */
+.notistack-SnackbarContainer {
+  bottom: calc(var(--player-bottom) + var(--player-height) + 12px) !important;
+}
+
+.notistack-Snackbar [role="alert"] > .encore-light-theme {
+  --background-elevated-base: var(--spice-main);
+  --text-base: var(--spice-text);
+  --text-bright-accent: var(--spice-accent);
+  background: var(--spice-main) !important;
+  color: var(--spice-text);
+  box-shadow: 0 0 0 1px rgba(var(--spice-rgb-text), 0.15), 0 4px 16px rgba(var(--spice-rgb-shadow), 0.2);
+}
 .main-contextMenu-menuItemButton {
   color: var(--spice-text) !important;
   background-color: transparent;
