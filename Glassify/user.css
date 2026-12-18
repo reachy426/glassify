@@ -14,8 +14,6 @@
     rgba(var(--spice-rgb-shadow), 0.35) 0px 8px 16px -8px;
 
   --shadow-color: 192deg 100% 8%;
-  --lyrics-active: #eee8d5;
-  --lyrics-inactive: #586e75;
 }
 
 /* Typography ported from the Black OLED theme. */
@@ -1140,12 +1138,21 @@ input {
   background-color: var(--spice-main);
 }
 
+:is(#lyrics-cinema, .Root__lyrics-cinema, .over-cinema-scroll)[style*="--lyrics-color-background"],
 :is(#lyrics-cinema, .Root__lyrics-cinema, .over-cinema-scroll) :where([style*="--lyrics-color-background"]) {
   --lyrics-color-background: var(--spice-main) !important;
-  --lyrics-color-active: var(--lyrics-active) !important;
-  --lyrics-color-inactive: var(--lyrics-inactive) !important;
-  --lyrics-color-passed: var(--spice-header-play) !important;
-  --lyrics-color-messaging: var(--spice-subtext) !important;
+}
+
+/* The right sidebar lyrics card sits one Solarized elevation above the page. */
+[data-testid="lyrics-npv-section"] {
+  --lyrics-color-background: var(--spice-main-elevated) !important;
+}
+
+/* Album-derived lyric colors fall back to white when they cannot contrast. */
+[data-glass-lyric-white] {
+  --lyrics-color-active: #ffffff !important;
+  --lyrics-color-inactive: #ffffff !important;
+  --lyrics-color-passed: #ffffff !important;
 }
 
 /* Keep sampled cinema/canvas colors inside the Solarized palette. */

@@ -79,6 +79,84 @@
     };
   }
 
+  // Spotify's lyric colors come from the album. Keep them over Solarized
+  // backgrounds unless they are too hard to read (WCAG large-text 3:1).
+  let colorProbe;
+  function parseColor(value) {
+    if (!value) return null;
+    if (!colorProbe) {
+      colorProbe = document.createElement("span");
+      colorProbe.hidden = true;
+      document.documentElement.append(colorProbe);
+    }
+    colorProbe.style.color = "";
+    colorProbe.style.color = value;
+    if (!colorProbe.style.color) return null;
+    const match = getComputedStyle(colorProbe).color.match(
+      /^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.]+%?))?\s*\)$/,
+    );
+    if (!match) return null;
+    const alpha =
+      match[4] === undefined ? 1 : match[4].endsWith("%") ? parseFloat(match[4]) / 100 : Number(match[4]);
+    return [Number(match[1]), Number(match[2]), Number(match[3]), alpha];
+  }
+
+  function luminance([red, green, blue]) {
+    const [r, g, b] = [red, green, blue].map((value) => {
+      const channel = value / 255;
+      return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+
+  function contrastRatio(foreground, background) {
+    const alpha = foreground[3] ?? 1;
+    const mixed = [0, 1, 2].map((i) => foreground[i] * alpha + background[i] * (1 - alpha));
+    const a = luminance(mixed);
+    const b = luminance(background);
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  }
+
+  function lyricBackground(element, scope) {
+    const style = getComputedStyle(element);
+    const names = scope === "cinema" ? ["--spice-main"] : ["--spice-main-elevated", "--spice-main"];
+    for (const name of names) {
+      const color = parseColor(style.getPropertyValue(name).trim());
+      if (color) return color;
+    }
+    return parseColor(scope === "cinema" ? "#002b36" : "#073642");
+  }
+
+  function watchLyricContrast(root, scope) {
+    const selector = '[style*="--lyrics-color-background"], [style*="--lyrics-color-active"]';
+    let marked = new Set();
+    function refresh() {
+      const targets = new Set();
+      if (root.matches(selector)) targets.add(root);
+      for (const element of root.querySelectorAll(selector)) targets.add(element);
+      for (const element of targets) {
+        const background = lyricBackground(element, scope);
+        const colors = ["--lyrics-color-active", "--lyrics-color-inactive", "--lyrics-color-passed"]
+          .map((name) => parseColor(element.style.getPropertyValue(name)))
+          .filter(Boolean);
+        const conflict = Boolean(background) && colors.some((color) => contrastRatio(color, background) < 3);
+        element.toggleAttribute("data-glass-lyric-white", conflict);
+      }
+      for (const element of marked) {
+        if (!targets.has(element)) element.removeAttribute("data-glass-lyric-white");
+      }
+      marked = targets;
+    }
+
+    const observer = new MutationObserver(refresh);
+    observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["style"] });
+    refresh();
+    return () => {
+      observer.disconnect();
+      for (const element of marked) element.removeAttribute("data-glass-lyric-white");
+    };
+  }
+
   function start(attempt = 0) {
     const api = globalThis.Spicetify;
     const routes = api?.Platform?.History;
@@ -104,6 +182,12 @@
       '[style*="--lyrics-color-background:"][style*="--lyrics-color-active:"]',
     ]) {
       watchSlot(document.body, selector, watchLyricLanguage);
+    }
+    for (const [selector, scope] of [
+      ["#lyrics-cinema", "cinema"],
+      ['[data-testid="lyrics-npv-section"]', "sidebar"],
+    ]) {
+      watchSlot(document.body, selector, (root) => watchLyricContrast(root, scope));
     }
     document.addEventListener(
       "click",
