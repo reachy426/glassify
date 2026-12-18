@@ -339,3 +339,24 @@ test("kana selects Japanese Han per lyric block, including reused lines and tran
   await page.locator("#original").evaluate((line) => line.firstChild.data = "序章の序章");
   await expect(page.locator("#original")).toHaveCSS("font-family", jp);
 });
+
+test("fullscreen lyrics detect kana while regular lyrics remain mounted", async ({ page }) => {
+  await page.evaluate(() => {
+    document.body.insertAdjacentHTML("beforeend", `
+      <section id="regular" style="--lyrics-color-background:black;--lyrics-color-active:white">
+        <p>ついに時は来た</p>
+      </section>
+      <div id="lyrics-cinema"></div>`);
+  });
+  await start(page);
+  const jp = /Black OLED Lyric JP/;
+  await expect(page.locator("#regular p")).toHaveCSS("font-family", jp);
+
+  await page.locator("#lyrics-cinema").evaluate((root) => {
+    root.innerHTML = `<section style="--lyrics-color-background:black;--lyrics-color-active:white">
+      <p>この世界の教科書</p>
+    </section>`;
+  });
+  await expect(page.locator("#lyrics-cinema p")).toHaveCSS("font-family", jp);
+  await expect(page.locator("#regular p")).toHaveCSS("font-family", jp);
+});

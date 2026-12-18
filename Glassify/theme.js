@@ -100,7 +100,8 @@
     for (const selector of [
       '[data-testid="lyrics-container"]',
       '[data-testid="lyrics-npv-section"]',
-      '#lyrics-cinema, [style*="--lyrics-color-background:"][style*="--lyrics-color-active:"]',
+      '#lyrics-cinema',
+      '[style*="--lyrics-color-background:"][style*="--lyrics-color-active:"]',
     ]) {
       watchSlot(document.body, selector, watchLyricLanguage);
     }
