@@ -174,8 +174,24 @@ body {
   font-family: var(--blackout-font);
   letter-spacing: normal;
   border-radius: var(--corner-radius-xl) !important;
-  text-shadow: 0px 1px 1px rgba(255, 255, 255, 0.4);
   color: var(--spice-text-light) !important;
+}
+
+/* Keep Connect's live device button in place without painting the whole row. */
+.main-nowPlayingBar-container > .encore-bright-accent-set:has(> button > [aria-live="polite"]) {
+  background: transparent !important;
+  color: var(--background-base);
+  pointer-events: none;
+
+  > svg,
+  > button,
+  > button > [aria-live="polite"] {
+    color: inherit !important;
+  }
+
+  > button {
+    pointer-events: auto;
+  }
 }
 
 .main-nowPlayingBar-nowPlayingBar > * {
@@ -219,7 +235,7 @@ body {
 }
 
 :root {
-  --overlay-shadow: 0 1px 3px rgb(0 0 0 / 95%), 0 0 1px black;
+  --overlay-shadow: 0 1px 2px rgb(0 0 0 / 45%);
 
   .Root__main-view .main-topBar-background,
   .Root__globalNav :is(button, .main-userWidget-box, .main-topBar-searchBar, .main-globalNav-navLink),
@@ -227,12 +243,6 @@ body {
     background-color: transparent !important;
     border-color: transparent !important;
     box-shadow: none !important;
-  }
-
-  .Root__globalNav :is(input, #search-dropdown),
-  .Root__nav-bar :is(input, button, a, p, [data-encore-id="text"], [data-encore-id="listRow"]),
-  .Root__main-view [data-encore-id="chip"][aria-checked="false"] > span {
-    text-shadow: var(--overlay-shadow);
   }
 }
 
@@ -300,7 +310,7 @@ body {
   position: fixed;
   inset: 0;
   z-index: 9;
-  background: rgb(0 0 0 / 55%);
+  background: color-mix(in srgb, var(--spice-main) 90%, transparent);
   backdrop-filter: var(--glass-filter);
   pointer-events: none;
 }
@@ -653,13 +663,12 @@ body {
   animation: none;
   background: transparent;
   box-shadow: none;
-  text-shadow: 0 1px 3px rgb(0 0 0 / 65%);
+  text-shadow: var(--overlay-shadow);
 }
 
 .Root__main-view :is(.main-topBar-container, .main-trackList-trackListHeader) {
   background: transparent;
   box-shadow: none;
-  text-shadow: var(--overlay-shadow);
 }
 
 .Root__nav-bar {
@@ -872,7 +881,7 @@ body {
     font-size: 13px;
     font-weight: 500;
     line-height: 18px;
-    text-shadow: 0 1px 3px #000e, 0 2px 8px #0009;
+    text-shadow: var(--overlay-shadow);
     pointer-events: none;
     user-select: none;
   }
