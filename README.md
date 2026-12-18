@@ -50,7 +50,7 @@ The branch ships four schemes in `color.ini`. Switch schemes with `spicetify con
 
 - Each scheme sets its own main background, elevated surfaces, cards, player, text, borders and accents; the CSS follows those variables.
 - Fullscreen lyrics and cinema backdrops use the scheme background; the right-sidebar lyrics card uses its elevated surface. Lyric text keeps Spotify's album-derived colors and falls back to white on dark schemes (or the scheme's primary text color on light schemes like Grok Day) when contrast is below 3:1.
-- Dimming overlays, gradients, glass borders, player shadows and tooltips use the scheme's shadow and text colors. Page dimming is 10 percentage points stronger than `main`: 25% with the cover rail, 35% with the full library, 60% when unfocused and 90% with search open.
+- The cover rail dims the page by 25%, the full library by 35% (50% on light schemes), and an unfocused window by 60%. Search uses the scheme background at 90% opacity. The main view and right sidebar fade into that same color as you scroll.
 - On Solarized Dark, accents use base colors: blue `#268bd2`, cyan `#2aa198`, green `#859900` and red `#dc322f`.
 - Album artwork, covers and the compact player’s artwork-derived preview accent stay dynamic.
 

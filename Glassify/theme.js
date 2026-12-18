@@ -181,6 +181,9 @@
       return;
     }
 
+    const main = parseColor(getComputedStyle(document.documentElement).getPropertyValue("--spice-main").trim());
+    document.documentElement.toggleAttribute("data-glass-light", main && luminance(main) > 0.5);
+
     watchCanvas();
     for (const selector of [
       '[data-testid="lyrics-container"]',
