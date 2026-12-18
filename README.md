@@ -4,20 +4,21 @@ English · [简体中文](README.zh-CN.md)
 
 Glassify is a [Spicetify](https://spicetify.app/) theme for Spotify desktop. On the **main** branch, only the floating player uses glass while Spotify is focused. The top bar, sidebars and pinned headers stay transparent without blurring the page. Dark and light schemes are included.
 
-## Performance during playback
+## Playback performance on `main`
 
-On this Mac, `main` used **25.5% CPU** during idle playback with the full player. Compact controls used slightly less CPU while scrolling, but not while idle. Only `main` was retested; the glass branches are shown for historical context.
+These measurements cover `main` only, not the two glass branches. The full player used **25.5% CPU** during idle playback. The compact player used slightly less CPU while scrolling.
 
-| Branch | Idle playback | Unfocused | Recent searches | Scrolling | RSS range (MiB) |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| `main` · full | 25.5% | 12.8% | 27.5% | 85.0% | 1315–1374 |
-| `main` · compact | 27.9% | 15.1% | 28.0% | 81.4% | 1282–1379 |
-| `blurred` · previous run, full | 40.8% | 15.0% | 45.3% | 108.1% | 1690–1918 |
-| `blur-all` · previous run, full | 43.7% | 20.3% | 44.7% | 107.3% | 1780–1997 |
+| Scenario | Previous run (full) | Full player | Compact player |
+| --- | ---: | ---: | ---: |
+| Idle playback | 32.6% | 25.5% | 27.9% |
+| Unfocused | 14.1% | 12.8% | 15.1% |
+| Recent searches | 32.4% | 27.5% | 28.0% |
+| Scrolling | 81.1% | 85.0% | 81.4% |
+| RSS (MiB) | 1775–2035 | 1315–1374 | 1282–1379 |
 
-**Setup:** Apple M5 Pro, macOS 27.3, Spotify 1.3.14.3042. Music played on Home in a 1056 × 672 CSS pixel window with the cover rail visible and the right panel collapsed. No video was playing. Search showed 30 entries. Scrolling moved 780 px down and back each second. Both `main` modes used the same track at zero volume.
+**Setup:** Apple M5 Pro, macOS 27.3, Spotify 1.3.14.3042. Home was 1056 × 672 CSS pixels with the cover rail visible, the right panel collapsed and no video playing. Both player modes used the same track at zero volume, 30 recent searches and a scroll of 780 px down and back each second.
 
-**How to read the numbers:** CPU is the median of four one-second samples per cell, collected in two passes in reverse order. It includes Spotify and its helpers, not just the theme. 100% means one CPU core. The RSS range shows the lowest and highest combined resident memory readings across scenarios; caches vary and shared pages can be counted twice. These short samples do not measure GPU use or battery life.
+**Reading the table:** CPU includes Spotify and its helpers. 100% means one core. Each CPU value is the median of four one-second samples over two passes. RSS is the range of combined resident memory across scenarios and can count shared pages twice. Caches and system load vary between runs.
 
 ## Choose a branch
 
@@ -62,42 +63,18 @@ Click the dot above Play to cycle through three modes. Opening the full library 
 
 ## Install
 
-You’ll need the current Spotify desktop app with Your Library and a working [Spicetify installation](https://spicetify.app/docs/advanced-usage/installation/). The `main` branch no longer supports the legacy sidebar or custom folder images. Previously saved images are not deleted.
+Start with Spotify desktop and [Spicetify](https://spicetify.app/docs/advanced-usage/installation/).
 
-### macOS and Linux
+1. [Download the main ZIP](https://github.com/reachy426/glassify/archive/refs/heads/main.zip) and unzip it.
+2. Run `spicetify path userdata`. Open the printed folder and copy **Glassify** from the archive into its `Themes` folder.
+3. Run in Terminal or PowerShell:
 
-```bash
-git clone --branch main https://github.com/reachy426/glassify.git
-cd glassify
-theme_dir="$(dirname "$(spicetify -c)")/Themes"
-mkdir -p "$theme_dir"
-cp -R Glassify "$theme_dir/"
-```
-
-### Windows (PowerShell)
-
-```powershell
-git clone --branch main https://github.com/reachy426/glassify.git
-Set-Location glassify
-$themeDir = Join-Path (Split-Path (spicetify -c)) "Themes"
-New-Item -ItemType Directory -Force -Path $themeDir | Out-Null
-Copy-Item -Recurse -Force .\Glassify $themeDir
-```
-
-### Enable the theme
-
-```text
+```sh
 spicetify config current_theme Glassify color_scheme Glass-dark inject_css 1 replace_colors 1 inject_theme_js 1
 spicetify apply
 ```
 
-Keep `inject_theme_js` enabled for the sidebar button and automatic hiding when you open a playlist, album or artist.
-
-If Spicetify asks for a Spotify backup on first use, run `spicetify backup apply` instead. Restart Spotify if the theme doesn’t appear immediately.
-
-To switch to light mode, run `spicetify config color_scheme Glass-light` followed by `spicetify apply`. Use `Glass-dark` to switch back.
-
-To restore the unmodified Spotify client, run `spicetify restore`. This also removes other Spicetify customizations from the client.
+For light mode, replace `Glass-dark` with `Glass-light`. If prompted for a first backup, use `spicetify backup apply` as the second command.
 
 ## Browser checks
 
