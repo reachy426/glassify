@@ -153,9 +153,9 @@ html {
 :where([data-testid="lyrics-container"], [data-testid="lyrics-npv-section"], #lyrics-cinema,
   [style*="--lyrics-color-background:"][style*="--lyrics-color-active:"],
   #transcript-panel, video:has(track[kind="subtitles"])) {
-  &, & :where([lang]) {
+  &, & :where([lang], [data-glass-lyric-ja]) {
     --blackout-lyric-han: "Black OLED Lyric Han";
-    &:lang(ja) { --blackout-lyric-han: "Black OLED Lyric JP"; }
+    &:is(:lang(ja), [data-glass-lyric-ja]) { --blackout-lyric-han: "Black OLED Lyric JP"; }
     --blackout-lyrics: "Black OLED Lyrics", var(--blackout-lyric-han);
     --encore-body-font-stack: var(--blackout-lyrics), var(--blackout-stock-body);
     --encore-title-font-stack: var(--blackout-lyrics), var(--blackout-stock-title);

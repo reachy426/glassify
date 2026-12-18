@@ -46,6 +46,39 @@
     };
   }
 
+  // Spotify can omit lang and split one lyric across several inline words.
+  // Keep the original and translation in separate blocks, even in the same row.
+  function watchLyricLanguage(root) {
+    const kana = /[\p{Script=Hiragana}\p{Script=Katakana}]/u;
+    const marker = "data-glass-lyric-ja";
+    function refresh() {
+      const japanese = new Set();
+      const text = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      while (text.nextNode()) {
+        if (!kana.test(text.currentNode.data)) continue;
+        let line = text.currentNode.parentElement;
+        while (line !== root && line.parentElement !== root && line.matches("span:not([lang]):not([dir])")) {
+          line = line.parentElement;
+        }
+        japanese.add(line);
+      }
+      for (const line of marked) {
+        if (!japanese.has(line)) line.removeAttribute(marker);
+      }
+      for (const line of japanese) line.toggleAttribute(marker, true);
+      marked = japanese;
+    }
+
+    let marked = new Set();
+    const observer = new MutationObserver(refresh);
+    observer.observe(root, { childList: true, characterData: true, subtree: true });
+    refresh();
+    return () => {
+      observer.disconnect();
+      for (const line of marked) line.removeAttribute(marker);
+    };
+  }
+
   function start(attempt = 0) {
     const api = globalThis.Spicetify;
     const routes = api?.Platform?.History;
@@ -64,6 +97,13 @@
     }
 
     watchCanvas();
+    for (const selector of [
+      '[data-testid="lyrics-container"]',
+      '[data-testid="lyrics-npv-section"]',
+      '#lyrics-cinema, [style*="--lyrics-color-background:"][style*="--lyrics-color-active:"]',
+    ]) {
+      watchSlot(document.body, selector, watchLyricLanguage);
+    }
     document.addEventListener(
       "click",
       (event) => {

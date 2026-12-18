@@ -314,3 +314,28 @@ test("search results center on the window and do not cover playback", async ({ p
   expect(dim).toBe("rgba(0, 0, 0, 0.15)");
   await expect(page.locator(".main-topBar-searchBar")).toHaveCSS("color", "rgb(240, 240, 240)");
 });
+
+test("kana selects Japanese Han per lyric block, including reused lines and translations", async ({ page }) => {
+  await start(page);
+  await page.evaluate(() => {
+    document.body.lang = "zh-CN";
+    document.body.insertAdjacentHTML("beforeend", `
+      <section data-testid="lyrics-container">
+        <div dir="auto"><div id="original"><span>この</span><span id="han">世界教科書</span></div>
+          <div id="translation">世界的教科书</div></div>
+        <p lang="ja">昨日</p>
+      </section>
+      <aside data-testid="lyrics-npv-section"><p>飛ばし読み</p></aside>
+      <div id="lyrics-cinema"><p>ついに時は来た</p></div>`);
+  });
+  const jp = /Black OLED Lyric JP/;
+  const cn = /Black OLED Lyric Han/;
+  for (const selector of ["#han", "p[lang=ja]", "aside p", "#lyrics-cinema p"]) {
+    await expect(page.locator(selector)).toHaveCSS("font-family", jp);
+  }
+  await expect(page.locator("#translation")).toHaveCSS("font-family", cn);
+  await page.locator("#original").evaluate((line) => line.textContent = "序章");
+  await expect(page.locator("#original")).toHaveCSS("font-family", cn);
+  await page.locator("#original").evaluate((line) => line.firstChild.data = "序章の序章");
+  await expect(page.locator("#original")).toHaveCSS("font-family", jp);
+});
