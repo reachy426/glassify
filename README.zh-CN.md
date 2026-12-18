@@ -4,6 +4,10 @@
 
 Glassify 是一款适用于 Spotify 桌面客户端的 [Spicetify](https://spicetify.app/) 主题。你可以展开资料库、折叠为封面栏，或让它完全隐藏。浮动播放栏始终居中，不会随侧栏宽度改变。
 
+**原 `solarized` 用户：** 现在直接使用 `main`，无需单独下载配色分支。备份自定义修改后，用 `main` 的 `Glassify` 目录替换旧版的 `color.ini`、`user.css` 和 `theme.js` 三个文件。保留当前主题目录名和配色，运行 `spicetify apply`。若使用独立目录，请按[切换分支与配色](#切换分支与配色)选择新目录，再设置原配色。
+
+选择 Solarized Dark 或 Ghostty 配色后，歌词页与影院使用配色背景，侧栏歌词使用卡片底色。保留专辑取色；歌词对比度低于 3:1 时，深色背景改用白字，浅色背景改用主题文字色。
+
 ## main 分支性能实测
 
 以下数据仅来自 `main`，不代表两个玻璃分支。前台静止播放时，完整播放栏的 CPU 占用为 **25.5%**；连续滚动时，收缩播放栏的占用略低。
@@ -30,7 +34,7 @@ Glassify 是一款适用于 Spotify 桌面客户端的 [Spicetify](https://spice
 | --- | --- | --- |
 | [blur-all](https://github.com/reachy426/glassify/tree/blur-all) | 顶栏、侧栏和播放栏使用玻璃效果 | 保留玻璃效果，页面不变暗 |
 | [blurred](https://github.com/reachy426/glassify/tree/blurred) | 顶栏、侧栏和播放栏使用玻璃效果 | 关闭玻璃效果，仅深色配色压暗主内容 |
-| [main](https://github.com/reachy426/glassify/tree/main)（默认） | 仅完整播放栏保留玻璃效果。展开资料库时压暗主内容，播放栏自动收缩 | 关闭玻璃效果，压暗主内容 |
+| [main](https://github.com/reachy426/glassify/tree/main)（默认） | 仅完整播放栏保留玻璃效果。展开资料库时播放栏自动收缩 | 关闭玻璃效果，仅深色配色压暗主内容 |
 
 **main**：顶栏和侧栏透明，艺人页的背景图可以直接延伸到窗口顶部。
 
@@ -44,7 +48,7 @@ Glassify 是一款适用于 Spotify 桌面客户端的 [Spicetify](https://spice
 
 - **完全隐藏**：打开歌单、专辑或艺人页时，左栏连同封面图标一起隐藏。点击后退键旁的侧栏按钮即可恢复。
 - **封面栏**：左击后退键旁的侧栏按钮显示悬浮封面，再次左击隐藏。右击同一按钮可直接切换到完整资料库，再次右击隐藏。也可用 Tab 聚焦后按 Shift+Enter 切换完整资料库。按钮图标随栏宽变化。
-- **完整资料库**：在当前页面上方浏览、搜索和筛选收藏，不会挤动下方内容。`main` 在封面栏显示时将主内容压暗 15%，完整展开时压暗 25%，完全隐藏时恢复原亮度。切换到其他应用时压暗 50%。
+- **完整资料库**：在当前页面上方浏览、搜索和筛选收藏，不会挤动下方内容。`main` 的深色配色在封面栏显示时压暗 15%，完整展开时压暗 25%，完全隐藏时恢复原亮度，切换到其他应用时压暗 50%。浅色配色不随侧栏或窗口焦点变化而变暗。
 
 ### 浮动播放栏
 
@@ -97,7 +101,6 @@ spicetify config color_scheme
 | 分支下载 | 终端命令（按示例目录名，选一条） |
 | --- | --- |
 | [main](https://github.com/reachy426/glassify/archive/refs/heads/main.zip) | `spicetify config current_theme Glassify-main color_scheme Glass-dark inject_css 1 replace_colors 1 inject_theme_js 1` |
-| [solarized](https://github.com/reachy426/glassify/archive/refs/heads/solarized.zip) | `spicetify config current_theme Glassify-solarized color_scheme Solarized-dark inject_css 1 replace_colors 1 inject_theme_js 1` |
 | [blurred](https://github.com/reachy426/glassify/archive/refs/heads/blurred.zip) | `spicetify config current_theme Glassify-blurred color_scheme Glass-dark inject_css 1 replace_colors 1 inject_theme_js 1` |
 | [blur-all](https://github.com/reachy426/glassify/archive/refs/heads/blur-all.zip) | `spicetify config current_theme Glassify-blur-all color_scheme Glass-dark inject_css 1 replace_colors 1 inject_theme_js 1` |
 
@@ -105,7 +108,14 @@ spicetify config color_scheme
 
 #### main：深色、浅色、跟随系统
 
-`main` 的 `color.ini` 只有 `Glass-dark`，三种模式都保留这个值。点击 **头像 → Appearance** 即时切换，默认跟随系统，选择保存在本机。这里的 **Nord Light** 不是终端配色名。
+`main` 使用 `Glass-dark` 时，点击 **头像 → Appearance** 可即时切换深色、浅色或跟随系统（默认）。系统浅色对应 Nord Light，深色对应 Glass Dark。选择保存在本机。
+
+下表另外 12 套配色优先于系统和已保存的外观，启用后不显示 Appearance 菜单。例如，终端选择 `"Nord Light"` 会固定浅色。要恢复菜单和之前的偏好，请在终端执行：
+
+```sh
+spicetify config color_scheme Glass-dark
+spicetify apply
+```
 
 也可在终端运行一次 `spicetify enable-devtools`，然后在 **Spotify 桌面客户端** 按 macOS 的 `⌘⌥I` 或 Windows/Linux 的 `Ctrl+Shift+I`，进入 **Console**。以下是 JavaScript，不是终端命令；执行后会重新加载客户端，无需再运行 `spicetify apply`。
 
@@ -117,25 +127,25 @@ spicetify config color_scheme
 
 在 Console 运行 `localStorage.getItem("glassify:appearance") ?? "system"` 查看偏好；`document.documentElement.hasAttribute("data-glass-light")` 返回 `true` 表示当前为浅色。若没有 Appearance 菜单，确认选中的是 `main`，再运行 `spicetify config inject_theme_js 1` 和 `spicetify apply`。
 
-#### solarized、blurred、blur-all：固定配色
+#### 三个分支通用：13 套配色
 
-这三个分支共享 12 套配色。`solarized` 默认为 `Solarized-dark`；`blurred` 和 `blur-all` 另有默认的 `Glass-dark`。保留含空格名称的引号。
+`main`、`blurred` 和 `blur-all` 都包含 Glass Dark、Solarized Dark 和 11 套 Ghostty 配色。名称有空格时请保留引号。仅 `main` 的 `Glass-dark` 支持上述外观菜单。
 
-| 配色 | 终端命令（选一条，然后执行 `spicetify apply`） |
-| --- | --- |
-| Glass-dark（仅两个玻璃分支） | `spicetify config color_scheme Glass-dark` |
-| Grok Day（浅色） | `spicetify config color_scheme "Grok Day"` |
-| GitHub（浅色） | `spicetify config color_scheme GitHub` |
-| Nord Light（浅色） | `spicetify config color_scheme "Nord Light"` |
-| Solarized-dark | `spicetify config color_scheme Solarized-dark` |
-| Urple | `spicetify config color_scheme Urple` |
-| Hardcore | `spicetify config color_scheme Hardcore` |
-| Cyberpunk | `spicetify config color_scheme Cyberpunk` |
-| Adventure Time | `spicetify config color_scheme "Adventure Time"` |
-| Alien Blood | `spicetify config color_scheme "Alien Blood"` |
-| Black Metal | `spicetify config color_scheme "Black Metal"` |
-| C64 | `spicetify config color_scheme C64` |
-| Django | `spicetify config color_scheme Django` |
+| 配色 | 终端命令（选一条，然后执行 `spicetify apply`） | 背景 | 文字 | 强调色 | 顶栏播放键 |
+| --- | --- | --- | --- | --- | --- |
+| Glass-dark（默认） | `spicetify config color_scheme Glass-dark` | `#000000` | `#ffffff` | `#ffffff` | `#b64058` |
+| Grok Day（浅色） | `spicetify config color_scheme "Grok Day"` | `#f5f5f5` | `#262626` | `#2f64d2` | `#7d4bc6` |
+| GitHub（浅色） | `spicetify config color_scheme GitHub` | `#f4f4f4` | `#3e3e3e` | `#003e8a` | `#970b16` |
+| Nord Light（浅色） | `spicetify config color_scheme "Nord Light"` | `#e5e9f0` | `#414858` | `#4c566a` | `#416c80` |
+| Solarized-dark | `spicetify config color_scheme Solarized-dark` | `#002b36` | `#93a1a1` | `#268bd2` | `#2aa198` |
+| Urple | `spicetify config color_scheme Urple` | `#1b1b23` | `#877a9b` | `#a063eb` | `#867aed` |
+| Hardcore | `spicetify config color_scheme Hardcore` | `#121212` | `#ccccc6` | `#66d9ef` | `#f92672` |
+| Cyberpunk | `spicetify config color_scheme Cyberpunk` | `#332a57` | `#e5e5e5` | `#00bfff` | `#21f6bc` |
+| Adventure Time | `spicetify config color_scheme "Adventure Time"` | `#1f1d45` | `#f8dcc0` | `#c8faf4` | `#efbf38` |
+| Alien Blood | `spicetify config color_scheme "Alien Blood"` | `#0f1610` | `#73fa91` | `#18e000` | `#00e0c4` |
+| Black Metal | `spicetify config color_scheme "Black Metal"` | `#000000` | `#c1c1c1` | `#aaaaaa` | `#dd9999` |
+| C64 | `spicetify config color_scheme C64` | `#40318d` | `#f7f7f7` | `#bfce72` | `#67b6bd` |
+| Django | `spicetify config color_scheme Django` | `#0b2f20` | `#f8f8f8` | `#73da70` | `#ff943b` |
 
 例如，切到浅色 Nord Light：
 

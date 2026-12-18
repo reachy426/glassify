@@ -3,6 +3,39 @@ const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 
 const theme = join(__dirname, "../Glassify");
+
+function schemeTokens(name) {
+  const tokens = {};
+  let active = false;
+  for (const raw of readFileSync(join(theme, "color.ini"), "utf8").split(/\r?\n/)) {
+    const line = raw.trim();
+    const header = line.match(/^\[(.+)\]$/);
+    if (header) {
+      active = header[1] === name;
+      continue;
+    }
+    if (!active) continue;
+    const entry = line.match(/^([\w-]+)\s*=\s*([a-f\d]{6})$/i);
+    if (entry) tokens[entry[1]] = entry[2].toLowerCase();
+  }
+  return tokens;
+}
+
+function schemeVars(name) {
+  return Object.entries(schemeTokens(name))
+    .map(([key, value]) => {
+      const rgb = value.match(/../g).map((pair) => parseInt(pair, 16));
+      return `--spice-${key}:#${value};--spice-rgb-${key}:${rgb};`;
+    })
+    .join("");
+}
+
+async function setScheme(page, name) {
+  await connect(page);
+  await page.evaluate((color_scheme) => { window.Spicetify.Config = { color_scheme }; }, name);
+  await page.addStyleTag({ content: `:root{${schemeVars(name)}}` });
+}
+
 const playback =
   '<div class="playback-bar"><div class="progress-bar"><div class="x-progressBar-fillColor"></div></div><input type="range" max="240000" value="1000"></div>';
 const controls = `<div class="main-nowPlayingBar-nowPlayingBar" style="height:60px"><div class="main-nowPlayingBar-center">${playback}</div></div>`;
@@ -286,7 +319,7 @@ test("search hides hints and wraps suggestions in reading order only on wide win
 
 test("appearance follows live system changes unless a saved palette is selected", async ({ page }) => {
   async function load() {
-    await connect(page);
+    await setScheme(page, "Glass-dark");
     await page.evaluate(() => {
       window.Spicetify.Menu = {
         Item: class {
@@ -301,7 +334,7 @@ test("appearance follows live system changes unless a saved palette is selected"
         },
       };
     });
-    await page.addStyleTag({ content: ":root { --spice-main: black; } body { background: var(--spice-main) }" });
+    await page.addStyleTag({ content: "body { background: var(--spice-main) }" });
     await page.addStyleTag({ path: join(theme, "user.css") });
     await page.addScriptTag({ path: join(theme, "theme.js") });
   }
@@ -338,13 +371,8 @@ test("profile updates collapse when empty and stay compact when populated", asyn
 
 test("search results center on the window and do not cover playback", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
-  const colors = readFileSync(join(theme, "color.ini"), "utf8");
-  const vars = Array.from(
-    colors.matchAll(/^([\w-]+)\s*=\s*([a-f\d]{6})/gim),
-    (m) => `--spice-${m[1]}:#${m[2]};`,
-  ).join("");
-  await page.addStyleTag({ content: `:root{${vars}}` });
-  await start(page);
+  await setScheme(page, "Glass-dark");
+  await page.addScriptTag({ path: join(theme, "theme.js") });
   await page
     .locator(".Root__globalNav")
     .evaluate((nav) =>
@@ -367,6 +395,147 @@ test("search results center on the window and do not cover playback", async ({ p
   expect(dim).toBe("rgba(0, 0, 0, 0.15)");
   await expect(page.locator(".main-topBar-searchBar")).toHaveCSS("color", "rgb(240, 240, 240)");
 });
+
+test("lyrics use Solarized backgrounds and album colors with white fallback", async ({ page }) => {
+  await setScheme(page, "Solarized-dark");
+  await page.evaluate(() => {
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      `<div id="lyrics-cinema">
+        <section id="cinema" style="--lyrics-color-background:black;--lyrics-color-active:#ffaa33;--lyrics-color-inactive:#ffcc66;--lyrics-color-passed:#ffdd88">
+          <p>Solarized</p>
+        </section>
+      </div>
+      <section id="preview" data-testid="lyrics-npv-section" style="--lyrics-color-background:black;--lyrics-color-active:#ffaa33;--lyrics-color-inactive:#ffcc66"></section>
+      <div id="cinema-lyrics" style="--lyrics-color-background:black;--lyrics-color-active:#ffaa33;--lyrics-color-messaging:#ffaa33"></div>
+      <div id="cinema-art" style="--background-base:black;--cinema-mode-bg-color-from:black;--cinema-mode-bg-color-to:black;--cinema-mode-bg-image:url(foo.png)"></div>`,
+    );
+  });
+  await page.addScriptTag({ path: join(theme, "theme.js") });
+  const lyricVars = await page.locator("#cinema").evaluate((e) => {
+    const style = getComputedStyle(e);
+    return [
+      style.getPropertyValue("--lyrics-color-background").trim(),
+      style.getPropertyValue("--lyrics-color-active").trim(),
+      style.getPropertyValue("--lyrics-color-inactive").trim(),
+      style.getPropertyValue("--lyrics-color-passed").trim(),
+    ];
+  });
+  expect(lyricVars).toEqual(["#002b36", "#ffaa33", "#ffcc66", "#ffdd88"]);
+  await expect(page.locator("#lyrics-cinema")).toHaveCSS("background-color", "rgb(0, 43, 54)");
+  await expect(page.locator("#cinema")).not.toHaveAttribute("data-glass-lyric-white");
+  expect(
+    await page.locator("#preview").evaluate((e) => getComputedStyle(e).getPropertyValue("--lyrics-color-background").trim()),
+  ).toBe("#073642");
+  await expect(page.locator("#preview")).not.toHaveAttribute("data-glass-lyric-white");
+  expect(
+    await page.locator("#cinema-lyrics").evaluate((e) => getComputedStyle(e).getPropertyValue("--lyrics-color-background").trim()),
+  ).toBe("#002b36");
+  await expect(page.locator("#cinema-lyrics")).not.toHaveAttribute("data-glass-lyric-white");
+  const cinemaArt = await page.locator("#cinema-art").evaluate((e) => {
+    const style = getComputedStyle(e);
+    return [
+      style.getPropertyValue("--background-base").trim(),
+      style.getPropertyValue("--cinema-mode-bg-color-from").trim(),
+      style.getPropertyValue("--cinema-mode-bg-color-to").trim(),
+      style.getPropertyValue("--cinema-mode-bg-image").trim(),
+    ];
+  });
+  expect(cinemaArt).toEqual(["#002b36", "#002b36", "#073642", "linear-gradient(transparent, transparent)"]);
+
+  await page.locator("#cinema").evaluate((e) => {
+    e.style.setProperty("--lyrics-color-active", "#002b36");
+  });
+  await expect(page.locator("#cinema")).toHaveAttribute("data-glass-lyric-white", "");
+  await expect(page.locator("#cinema")).toHaveCSS("--lyrics-color-active", "#ffffff");
+  await expect(page.locator("#cinema")).toHaveCSS("--lyrics-color-inactive", "#ffffff");
+
+  await page.locator("#preview").evaluate((e) => {
+    e.style.setProperty("--lyrics-color-active", "#073642");
+  });
+  await expect(page.locator("#preview")).toHaveAttribute("data-glass-lyric-white", "");
+
+  await page.locator("#cinema").evaluate((e) => {
+    e.style.setProperty("--lyrics-color-active", "#ffaa33");
+  });
+  await expect(page.locator("#cinema")).not.toHaveAttribute("data-glass-lyric-white");
+  await expect(page.locator("#cinema")).toHaveCSS("--lyrics-color-active", "#ffaa33");
+
+  await page.locator("#cinema-lyrics").evaluate((e) => {
+    e.style.setProperty("--lyrics-color-active", "#002b36");
+  });
+  await expect(page.locator("#cinema-lyrics")).toHaveAttribute("data-glass-lyric-white", "");
+
+  await page.addStyleTag({ content: ":root{--spice-main:#f5f5f5;--spice-text-light:#262626}" });
+  await page.locator("#cinema").evaluate((e) => {
+    e.style.setProperty("--lyrics-color-active", "#f5f5f5");
+  });
+  await expect(page.locator("#cinema")).toHaveAttribute("data-glass-lyric-dark", "");
+  await expect(page.locator("#cinema")).not.toHaveAttribute("data-glass-lyric-white");
+  await expect(page.locator("#cinema")).toHaveCSS("--lyrics-color-active", "#262626");
+});
+
+test("profile menu account tray is narrowed to fit its content", async ({ page }) => {
+  await page.evaluate(() => {
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      '<div id="context-menu"><div id="account-tray" style="--account-switcher-tray-width:320px;width:var(--account-switcher-tray-width);height:8px"></div></div>',
+    );
+  });
+  await expect(page.locator("#account-tray")).toHaveCSS("width", "220px");
+});
+
+test("bundled Ghostty schemes keep their palette colors", () => {
+  const keys = [
+    "main", "sidebar", "player", "card", "shadow", "main-elevated", "highlight",
+    "highlight-elevated", "notification", "notification-error", "text", "subtext",
+    "text-light", "sidebar-text", "accent", "accent_inactive", "button", "button-text",
+    "button-active", "button-disabled", "header-play", "selected-row", "tab-active",
+    "misc", "border", "subdued",
+  ];
+  const expected = {
+    Urple: { main: "1b1b23", accent: "a063eb", "header-play": "867aed", "button-active": "37a415" },
+    "Grok Day": { main: "f5f5f5", text: "262626", accent: "2f64d2", "header-play": "7d4bc6" },
+    Hardcore: { main: "121212", accent: "66d9ef", "header-play": "f92672", "button-active": "a6e22e" },
+    "GitHub": { main: "f4f4f4", text: "3e3e3e", accent: "003e8a", "header-play": "970b16" },
+    "Nord Light": { main: "e5e9f0", text: "414858", accent: "4c566a", "header-play": "416c80" },
+    "Cyberpunk": { main: "332a57", text: "e5e5e5", accent: "00bfff", "header-play": "21f6bc" },
+    "Adventure Time": { main: "1f1d45", text: "f8dcc0", accent: "c8faf4", "header-play": "efbf38" },
+    "Alien Blood": { main: "0f1610", text: "73fa91", accent: "18e000", "header-play": "00e0c4" },
+    "Black Metal": { main: "000000", text: "c1c1c1", accent: "aaaaaa", "header-play": "dd9999" },
+    "C64": { main: "40318d", text: "f7f7f7", accent: "bfce72", "header-play": "67b6bd" },
+    "Django": { main: "0b2f20", text: "f8f8f8", accent: "73da70", "header-play": "ff943b" },
+  };
+  for (const [name, colors] of Object.entries(expected)) {
+    const tokens = schemeTokens(name);
+    for (const key of keys) expect(tokens[key], `${name} ${key}`).toMatch(/^[a-f\d]{6}$/);
+    for (const [key, value] of Object.entries(colors)) expect(tokens[key], `${name} ${key}`).toBe(value);
+  }
+});
+
+for (const name of ["Solarized-dark", "Urple", "Grok Day", "Hardcore", "GitHub", "Nord Light",
+  "Cyberpunk", "Adventure Time", "Alien Blood", "Black Metal", "C64", "Django"]) {
+  test(`${name} takes precedence over saved and system appearance`, async ({ page }) => {
+    const light = ["Grok Day", "GitHub", "Nord Light"].includes(name);
+    const colors = schemeTokens(name);
+    await page.emulateMedia({ colorScheme: light ? "dark" : "light" });
+    await setScheme(page, name);
+    await page.evaluate((light) => {
+      localStorage.setItem("glassify:appearance", light ? "dark" : "light");
+      document.body.insertAdjacentHTML("beforeend", '<div id="lyrics-cinema"><p style="--lyrics-color-background:black;--lyrics-color-active:transparent">Lyrics</p></div>');
+    }, light);
+    await page.addScriptTag({ path: join(theme, "theme.js") });
+    const root = page.locator("html");
+    await expect(root).toHaveCSS("color-scheme", light ? "light" : "dark");
+    await expect(root).toHaveCSS("--spice-main", "#" + colors.main);
+    await expect(root).toHaveCSS("--spice-accent", "#" + colors.accent);
+    await expect(page.locator("#lyrics-cinema p")).toHaveCSS("--lyrics-color-active", light ? "#" + colors["text-light"] : "#ffffff");
+    await expect(page.locator(".Root__top-container")).toHaveCSS("--content-dim", light ? "0%" : "15%");
+    await page.emulateMedia({ colorScheme: light ? "light" : "dark" });
+    await expect(root).toHaveCSS("--spice-main", "#" + colors.main);
+    expect(await page.evaluate(() => localStorage.getItem("glassify:appearance"))).toBe(light ? "dark" : "light");
+  });
+}
 
 test("kana selects Japanese Han per lyric block, including reused lines and translations", async ({ page }) => {
   await start(page);
@@ -454,6 +623,8 @@ test("interface and lyrics use Neue Montreal Bold and per-locale Chinese fonts",
   for (const id of ["#ui-hant", "#ui-hant-hk", "#ui-hant-mo", "#lyric-hant", "#lyric-hant-hk"]) {
     await expect(page.locator(id)).toHaveCSS("font-family", /GenRyuMin2 TC.*FZLanTingHeiS-EL-GB/);
   }
+  await expect(page.locator("#script-hant")).toHaveCSS("font-family", /GenRyuMin2 TC.*FZLanTingHeiS-EL-GB/);
+  await expect(page.locator("#script-lines")).toHaveCSS("font-family", /GenRyuMin2 TC.*FZLanTingHeiS-EL-GB/);
 });
 
 test("fullscreen lyrics detect kana while regular lyrics remain mounted", async ({ page }) => {
