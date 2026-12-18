@@ -4,19 +4,21 @@
 
 Glassify 是一款适用于 Spotify 桌面客户端的 [Spicetify](https://spicetify.app/) 主题，提供深色和浅色两套配色。你可以展开资料库、折叠为封面栏，或让它完全隐藏。浮动播放栏始终居中，不会随侧栏宽度改变。
 
-## 播放时的性能开销
+## main 分支性能实测
 
-这台 Mac 上，`main` 滚动时的 CPU 占用比两个玻璃版**低约 25%**。喜欢玻璃效果、又经常切到其他应用时，`blurred` 失焦后的开销接近 `main`。如果希望失焦时也保留玻璃，选 `blur-all`。
+以下数据仅来自 `main`，不代表两个玻璃分支。前台静止播放时，完整播放栏的 CPU 占用为 **25.5%**；连续滚动时，收缩播放栏的占用略低。
 
-| 分支 | 前台静止播放 | 失焦播放 | 最近搜索展开 | 连续滚动 | RSS 范围（MiB） |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| `main` | 32.6% | 14.1% | 32.4% | 81.1% | 1775–2035 |
-| `blurred` | 40.8% | 15.0% | 45.3% | 108.1% | 1690–1918 |
-| `blur-all` | 43.7% | 20.3% | 44.7% | 107.3% | 1780–1997 |
+| 场景 | 上次测试（完整播放栏） | 完整播放栏 | 收缩播放栏 |
+| --- | ---: | ---: | ---: |
+| 前台静止播放 | 32.6% | 25.5% | 27.9% |
+| 失焦播放 | 14.1% | 12.8% | 15.1% |
+| 搜索展开 | 32.4% | 27.5% | 28.0% |
+| 连续滚动 | 81.1% | 85.0% | 81.4% |
+| RSS（MiB） | 1775–2035 | 1315–1374 | 1282–1379 |
 
-**测试条件：** Apple M5 Pro，macOS 27.3，Spotify 1.3.14.3042。首页持续播放音乐，窗口为 1056 × 672 CSS 像素，左侧为封面窄栏，底部为完整播放栏，右栏收起，无视频播放。最近搜索有 30 条记录；滚动时每秒向下 780 像素再回到原位。
+**测试条件：** Apple M5 Pro，macOS 27.3，Spotify 1.3.14.3042。首页窗口 1056 × 672 CSS 像素，左侧为封面窄栏，右栏收起，无视频播放。复测时以零音量播放同一首歌，最近搜索有 30 条记录，滚动时每秒向下 780 像素再回到原位。
 
-**读数说明：** 两轮测试的分支顺序相反，每格取 4 个一秒样本的中位数。CPU 包含 Spotify 主进程和辅助进程，并非主题单独占用，100% 代表一个核心。RSS 是各进程常驻内存之和在所有场景中的范围，受缓存影响，共享内存可能重复计入。短时结果不代表 GPU 占用或续航。
+**读数说明：** CPU 为 Spotify 及其辅助进程的总占用，100% 代表一个核心。每格取两轮共 4 个一秒样本的中位数。RSS 为各场景的常驻内存合计范围，可能重复计算共享内存。缓存和系统负载会影响不同批次的结果。
 
 ## 选择分支
 
@@ -64,42 +66,18 @@ Glassify 是一款适用于 Spotify 桌面客户端的 [Spicetify](https://spice
 
 ## 安装
 
-请使用带有新版资料库的 Spotify 桌面客户端，并按[官方说明](https://spicetify.app/docs/advanced-usage/installation/)配置 Spicetify。`main` 不再支持旧版侧栏及自定义文件夹封面，不会删除已保存的图片。
+先为 Spotify 桌面版安装 [Spicetify](https://spicetify.app/docs/advanced-usage/installation/)。
 
-以下命令安装 `blurred`。若要安装其他版本，把 `--branch` 后的分支名换成 `main` 或 `blur-all`。
+1. [下载 blurred 分支 ZIP](https://github.com/reachy426/glassify/archive/refs/heads/blurred.zip) 并解压。
+2. 运行 `spicetify path userdata`，打开输出的目录，把解压后的 **Glassify** 文件夹放进其中的 `Themes` 文件夹。
+3. 在终端或 PowerShell 中运行：
 
-### macOS 和 Linux
-
-```bash
-git clone --branch blurred https://github.com/reachy426/glassify.git
-cd glassify
-theme_dir="$(dirname "$(spicetify -c)")/Themes"
-mkdir -p "$theme_dir"
-cp -R Glassify "$theme_dir/"
-```
-
-### Windows（PowerShell）
-
-```powershell
-git clone --branch blurred https://github.com/reachy426/glassify.git
-Set-Location glassify
-$themeDir = Join-Path (Split-Path (spicetify -c)) "Themes"
-New-Item -ItemType Directory -Force -Path $themeDir | Out-Null
-Copy-Item -Recurse -Force .\Glassify $themeDir
-```
-
-### 启用主题
-
-```text
+```sh
 spicetify config current_theme Glassify color_scheme Glass-dark inject_css 1 replace_colors 1 inject_theme_js 1
 spicetify apply
 ```
 
-请保持 `inject_theme_js` 开启，侧栏按钮和进入详情页时自动隐藏资料库的功能依赖它。首次使用时，如果 Spicetify 提示需要备份，请改用 `spicetify backup apply`。主题没有立即生效时，请重启 Spotify。
-
-切换浅色模式：运行 `spicetify config color_scheme Glass-light`，再运行 `spicetify apply`。切回深色时将 `Glass-light` 换成 `Glass-dark`。
-
-恢复原版客户端：运行 `spicetify restore`。**这也会移除客户端上的其他 Spicetify 自定义设置。**
+浅色模式把 `Glass-dark` 换成 `Glass-light`。首次使用若提示需要备份，把第二条命令换成 `spicetify backup apply`。
 
 ## 浏览器测试
 
