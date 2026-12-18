@@ -2,7 +2,7 @@
 
 [English](README.md) · 简体中文
 
-Glassify 是一款适用于 Spotify 桌面客户端的 [Spicetify](https://spicetify.app/) 主题，提供深色和浅色两套配色。你可以展开资料库、折叠为封面栏，或让它完全隐藏。浮动播放栏始终居中，不会随侧栏宽度改变。
+Glassify 是一款适用于 Spotify 桌面客户端的 [Spicetify](https://spicetify.app/) 主题。你可以展开资料库、折叠为封面栏，或让它完全隐藏。浮动播放栏始终居中，不会随侧栏宽度改变。
 
 ## main 分支性能实测
 
@@ -66,22 +66,9 @@ Glassify 是一款适用于 Spotify 桌面客户端的 [Spicetify](https://spice
 
 ## 安装
 
-先为 Spotify 桌面版安装 [Spicetify](https://spicetify.app/docs/advanced-usage/installation/)。
+把这段话发给能操作你电脑的 AI 助手：
 
-1. [下载 blur-all 分支 ZIP](https://github.com/reachy426/glassify/archive/refs/heads/blur-all.zip) 并解压。
-2. 运行 `spicetify path userdata`，打开输出的目录，把解压后的 **Glassify** 文件夹放进其中的 `Themes` 文件夹。
-3. 在终端或 PowerShell 中运行：
-
-```sh
-spicetify config current_theme Glassify color_scheme Glass-dark inject_css 1 replace_colors 1 inject_theme_js 1
-spicetify apply
-```
-
-浅色模式把 `Glass-dark` 换成 `Glass-light`。首次使用若提示需要备份，把第二条命令换成 `spicetify backup apply`。
-
-## 浏览器测试
-
-安装 Node.js 后，依次运行 `cd tests`、`npm ci`、`npx playwright install chromium --only-shell` 和 `npm test`。测试在独立浏览器中运行，无需登录 Spotify。
+> 请用 Spicetify 帮我安装并启用 Spotify 桌面主题 Glassify (https://github.com/reachy426/glassify/tree/blur-all/Glassify)。只复制该目录下的三个文件到 Spicetify 的 Themes/Glassify，选用 Glass-dark，启用主题 CSS、JS 和配色替换，应用后确认生效。保留其他自定义设置。
 
 ## 致谢
 

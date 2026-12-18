@@ -300,48 +300,43 @@ test("glass stays on when the window loses focus", async ({ page }) => {
   expect(await surfaces()).toEqual(active);
 });
 
-for (const scheme of ["Glass-dark", "Glass-light"]) {
-  test(`${scheme}: search results center on the window and do not cover playback`, async ({ page }) => {
-    const colors = readFileSync(join(theme, "color.ini"), "utf8").split(`[${scheme}]`)[1].split("[")[0];
-    const vars = Array.from(
-      colors.matchAll(/^([\w-]+)\s*=\s*([a-f\d]{6})/gim),
-      (m) => `--spice-${m[1]}:#${m[2]};`,
-    ).join("");
-    await page.addStyleTag({ content: `:root{${vars}}` });
-    await start(page);
-    await page
-      .locator(".Root__globalNav")
-      .evaluate((nav) =>
-        nav.insertAdjacentHTML(
-          "beforeend",
-          '<div class="main-globalNav-searchSection"><input class="main-topBar-searchBar" aria-expanded="true"><div id="search-dropdown"><div class="main-actionBar-ActionBarContainer" style="height:700px"></div></div></div>',
-        ),
-      );
-    const search = page.locator(".main-topBar-searchBar");
-    await search.focus();
-    await expect(search).toHaveCSS("box-shadow", "none");
-    await expect(search).toHaveCSS("backdrop-filter", "none");
-    const backdrop = () => page.locator(".Root__top-container").evaluate((el) => {
-      const style = getComputedStyle(el, "::after");
-      return [style.position, style.inset, style.pointerEvents, style.backdropFilter];
-    });
-    expect(await backdrop()).toEqual(["fixed", "0px", "none", expect.stringContaining("blur(")]);
-    for (const width of [790, 1280]) {
-      await page.setViewportSize({ width, height: 620 });
-      const box = await page.locator("#search-dropdown > div").boundingBox();
-      expect(Math.abs(box.x + box.width / 2 - width / 2)).toBeLessThan(1);
-      expect(Math.abs(box.y + box.height / 2 - 310)).toBeLessThan(1);
-      expect(box.y + box.height).toBeLessThan((await page.locator(bar).boundingBox()).y);
-    }
-    await search.evaluate((e) => e.setAttribute("aria-expanded", "false"));
-    expect((await backdrop())[3]).toBe("none");
-    const dim = await page
-      .locator(".Root__main-view")
-      .evaluate((e) => getComputedStyle(e, "::after").backgroundColor);
-    expect(dim).toBe("rgba(0, 0, 0, 0)");
-    await expect(page.locator(".main-topBar-searchBar")).toHaveCSS(
-      "color",
-      scheme === "Glass-dark" ? "rgb(240, 240, 240)" : "rgb(26, 26, 26)",
+test("search results center on the window and do not cover playback", async ({ page }) => {
+  const colors = readFileSync(join(theme, "color.ini"), "utf8");
+  const vars = Array.from(
+    colors.matchAll(/^([\w-]+)\s*=\s*([a-f\d]{6})/gim),
+    (m) => `--spice-${m[1]}:#${m[2]};`,
+  ).join("");
+  await page.addStyleTag({ content: `:root{${vars}}` });
+  await start(page);
+  await page
+    .locator(".Root__globalNav")
+    .evaluate((nav) =>
+      nav.insertAdjacentHTML(
+        "beforeend",
+        '<div class="main-globalNav-searchSection"><input class="main-topBar-searchBar" aria-expanded="true"><div id="search-dropdown"><div class="main-actionBar-ActionBarContainer" style="height:700px"></div></div></div>',
+      ),
     );
+  const search = page.locator(".main-topBar-searchBar");
+  await search.focus();
+  await expect(search).toHaveCSS("box-shadow", "none");
+  await expect(search).toHaveCSS("backdrop-filter", "none");
+  const backdrop = () => page.locator(".Root__top-container").evaluate((el) => {
+    const style = getComputedStyle(el, "::after");
+    return [style.position, style.inset, style.pointerEvents, style.backdropFilter];
   });
-}
+  expect(await backdrop()).toEqual(["fixed", "0px", "none", expect.stringContaining("blur(")]);
+  for (const width of [790, 1280]) {
+    await page.setViewportSize({ width, height: 620 });
+    const box = await page.locator("#search-dropdown > div").boundingBox();
+    expect(Math.abs(box.x + box.width / 2 - width / 2)).toBeLessThan(1);
+    expect(Math.abs(box.y + box.height / 2 - 310)).toBeLessThan(1);
+    expect(box.y + box.height).toBeLessThan((await page.locator(bar).boundingBox()).y);
+  }
+  await search.evaluate((e) => e.setAttribute("aria-expanded", "false"));
+  expect((await backdrop())[3]).toBe("none");
+  const dim = await page
+    .locator(".Root__main-view")
+    .evaluate((e) => getComputedStyle(e, "::after").backgroundColor);
+  expect(dim).toBe("rgba(0, 0, 0, 0)");
+  await expect(page.locator(".main-topBar-searchBar")).toHaveCSS("color", "rgb(240, 240, 240)");
+});
