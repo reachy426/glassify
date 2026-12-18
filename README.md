@@ -4,9 +4,11 @@ English · [简体中文](README.zh-CN.md) · [Install all themes and color sche
 
 Glassify is a [Spicetify](https://spicetify.app/) theme for Spotify desktop. On the **main** branch, only the floating player uses glass while Spotify is focused. The top bar, sidebars and pinned headers stay transparent without blurring the page.
 
-**Moving from the retired `solarized` branch?** All its palettes now ship with `main`. Back up customizations, then replace `color.ini`, `user.css` and `theme.js` in your existing theme folder with the three files from `main`’s `Glassify` folder. Keep your folder name and scheme and run `spicetify apply`. For a separate folder, [switch branches](#switch-branches-and-colors) and reselect your scheme.
+![Liked Songs in Grok Day with compact playback controls and a Canvas video filling the right panel](Screenshots/grok-day-liked-songs.png)
 
-Lyrics use the theme’s main background in the page, sidebar and fullscreen views, regardless of the track. Grok Day uses `#f5f5f5`. Album-derived lyric text colors stay in place unless contrast drops below 3:1. Chinese interface text and lyrics use the regional PingFang family when installed.
+**Grok Day** with the compact player. Canvas fills the Now Playing panel to the edges and stays inside it as you resize the sidebar. [Switch palettes in Spotify](#main-switch-all-palettes-in-spotify).
+
+**Moving from the retired `solarized` branch?** All its palettes now ship with `main`. Back up customizations, then replace `color.ini`, `user.css` and `theme.js` in your existing theme folder with the three files from `main`’s `Glassify` folder. Keep your folder name and scheme and run `spicetify apply`. For a separate folder, [switch branches](#switch-branches-and-colors) and reselect your scheme.
 
 ## Playback performance on `main`
 
@@ -38,10 +40,6 @@ These measurements cover `main` only, not the two glass branches. The full playe
 
 On **main**, dark palettes dim by 15% with the cover rail, 25% with the full library and 50% when you switch apps. Hiding the library restores full brightness. Light palettes stay undimmed. Search overlays the page with the selected background. With the rail visible or the library hidden, scrolling reveals a gradient inside the top bar.
 
-![Sakanaction with transparent navigation, lyrics and the full player](Screenshots/sakanaction.png)
-
-![Sakanaction with the cover rail and compact controls while Spotify is inactive](Screenshots/sakanaction-compact.png)
-
 ## What’s different
 
 ### Three ways to use Your Library
@@ -57,6 +55,14 @@ Click the dot above Play to cycle through three modes. Opening the full library 
 - **Fixed (solid dot):** The full player stays visible.
 - **Auto-hide (ring):** The player hides while scrolling and returns when scrolling stops.
 - **Compact (ring with a dot):** The artist and track title float below the controls. Click through the text or drag the progress bar at the bottom edge to seek.
+
+![Sakanaction with transparent navigation, sidebar lyrics and the full glass player](Screenshots/sakanaction.png)
+
+### Fullscreen lyrics
+
+The current line stands out against a fixed background. The lyrics page, sidebar and fullscreen view all use the selected palette’s main color, even when the song changes. Grok Day uses `#f5f5f5`. Lyrics keep their album-derived text colors unless contrast falls below 3:1. Chinese interface text and lyrics use the regional PingFang family when installed.
+
+![Fullscreen lyrics with the current line highlighted in white against a dark green background](Screenshots/fullscreen-lyrics.png)
 
 ### More room for music
 
@@ -112,6 +118,8 @@ Open **profile picture → Appearance**. The check mark shows your selection. Th
 - **Follow System** (default): Grok Day in light mode and Glass Dark in dark mode.
 - **Light**: Grok Day, GitHub, Nord Light.
 - **Dark**: Glass Dark, Solarized Dark, Urple, Hardcore, Cyberpunk, Adventure Time, Alien Blood, Black Metal, C64, Django.
+
+![Spotify’s profile menu with Appearance open and Solarized Dark checked](Screenshots/appearance-solarized-dark.png)
 
 Appearance is available even if you selected a different base palette in Terminal. Each base remembers its own menu selection. The Console shortcuts below assume the default `Glass-dark` base.
 

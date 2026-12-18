@@ -4,9 +4,11 @@
 
 Glassify 是一款适用于 Spotify 桌面客户端的 [Spicetify](https://spicetify.app/) 主题。你可以展开资料库、折叠为封面栏，或让它完全隐藏。浮动播放栏始终居中，不会随侧栏宽度改变。
 
-**原 `solarized` 用户：** 现在直接使用 `main`，无需单独下载配色分支。备份自定义修改后，用 `main` 的 `Glassify` 目录替换旧版的 `color.ini`、`user.css` 和 `theme.js` 三个文件。保留当前主题目录名和配色，运行 `spicetify apply`。若使用独立目录，请按[切换分支与配色](#切换分支与配色)选择新目录，再设置原配色。
+![Grok Day 配色下的「已点赞的歌曲」，底部为收缩播放控件，右侧播放 Canvas 视频](Screenshots/grok-day-liked-songs.png)
 
-歌词页、侧栏和全屏歌词固定使用主题主色，不随歌曲变化。Grok Day 的主色为 `#f5f5f5`。歌词文字保留专辑取色，对比度低于 3:1 时自动调整。中文界面和歌词优先使用对应地区的苹方字体。
+上图使用 **Grok Day** 和收缩播放栏。拖动「正在播放」侧栏调整宽度时，Canvas 视频始终铺满直角边缘，不会超出面板。[在 Spotify 内切换配色](#main直接在-spotify-内切换全部配色)。
+
+**原 `solarized` 用户：** 现在直接使用 `main`，无需单独下载配色分支。备份自定义修改后，用 `main` 的 `Glassify` 目录替换旧版的 `color.ini`、`user.css` 和 `theme.js` 三个文件。保留当前主题目录名和配色，运行 `spicetify apply`。若使用独立目录，请按[切换分支与配色](#切换分支与配色)选择新目录，再设置原配色。
 
 ## main 分支性能实测
 
@@ -38,10 +40,6 @@ Glassify 是一款适用于 Spotify 桌面客户端的 [Spicetify](https://spice
 
 **main**：顶栏和侧栏透明，艺人页的背景图可以直接延伸到窗口顶部。
 
-![鱼韵艺人页，右侧显示《怪獣》歌词，底部为完整玻璃播放栏](Screenshots/sakanaction.png)
-
-![窗口失焦时的鱼韵艺人页、左侧封面栏与收缩播放控件](Screenshots/sakanaction-compact.png)
-
 ## 使用方式
 
 ### 资料库的三种状态
@@ -60,7 +58,15 @@ Glassify 是一款适用于 Spotify 桌面客户端的 [Spicetify](https://spice
 
 展开完整资料库时，播放栏临时收缩。关闭宽栏后恢复上次手动选择的档位。
 
+![鱼韵艺人页，右侧显示《怪獣》歌词，底部为完整玻璃播放栏](Screenshots/sakanaction.png)
+
 在大图模式中，点击唱片图标显示封面，再点一次返回浏览界面。右栏默认使用最大宽度，仍可拖动。窗口宽度达到 960px 时，搜索建议以双列显示。
+
+### 全屏歌词
+
+当前句高亮显示。歌词页、侧栏和全屏歌词固定使用主题主色，不随歌曲变化。Grok Day 的主色为 `#f5f5f5`。歌词文字保留专辑取色，对比度低于 3:1 时自动调整。中文界面和歌词优先使用对应地区的苹方字体。
+
+![全屏歌词使用深绿色背景，当前句以白色高亮显示](Screenshots/fullscreen-lyrics.png)
 
 ### 浏览与播放
 
@@ -113,6 +119,8 @@ spicetify config color_scheme
 - **Follow System**（默认）：跟随系统，浅色为 Grok Day，深色为 Glass Dark。
 - **浅色**：Grok Day、GitHub、Nord Light。
 - **深色**：Glass Dark、Solarized Dark、Urple、Hardcore、Cyberpunk、Adventure Time、Alien Blood、Black Metal、C64、Django。
+
+![从头像菜单打开 Appearance，当前勾选 Solarized Dark](Screenshots/appearance-solarized-dark.png)
 
 即使已通过终端设置其他基础配色，菜单也会一直显示。每套基础配色分别记住菜单选择。以下控制台命令适用于默认基础配色 `Glass-dark`。
 
