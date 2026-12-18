@@ -66,6 +66,21 @@ Glassify 是一款适用于 Spotify 桌面客户端的 [Spicetify](https://spice
 
 ## 安装
 
+### 手动安装
+
+1. 安装 Spotify 桌面版和 [Spicetify](https://spicetify.app/docs/advanced-usage/installation/)，然后[下载 blurred 分支 ZIP](https://github.com/reachy426/glassify/archive/refs/heads/blurred.zip) 并解压。
+2. 在终端或 PowerShell 运行 `spicetify path userdata`，打开输出的目录。把解压后的 `Glassify` 文件夹复制到其中的 `Themes` 下，确认路径为 `Themes/Glassify/user.css`。
+3. 运行以下两条命令启用主题：
+
+```sh
+spicetify config current_theme Glassify color_scheme Glass-dark inject_css 1 replace_colors 1 inject_theme_js 1
+spicetify apply
+```
+
+首次使用若提示需要备份，把第二条命令换成 `spicetify backup apply`。
+
+### AI 安装提示词
+
 把这段话发给能操作你电脑的 AI 助手：
 
 > 请用 Spicetify 帮我安装并启用 Spotify 桌面主题 Glassify (https://github.com/reachy426/glassify/tree/blurred/Glassify)。只复制该目录下的三个文件到 Spicetify 的 Themes/Glassify，选用 Glass-dark，启用主题 CSS、JS 和配色替换，应用后确认生效。保留其他自定义设置。
