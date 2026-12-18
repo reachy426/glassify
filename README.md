@@ -63,6 +63,21 @@ Click the dot above Play to cycle through three modes. Opening the full library 
 
 ## Install
 
+### Manual installation
+
+1. Install Spotify desktop and [Spicetify](https://spicetify.app/docs/advanced-usage/installation/), then [download the main ZIP](https://github.com/reachy426/glassify/archive/refs/heads/main.zip) and unzip it.
+2. Run `spicetify path userdata` in Terminal or PowerShell. Open the printed directory and copy the extracted `Glassify` folder into `Themes`. Check that `Themes/Glassify/user.css` exists.
+3. Run these two commands to enable the theme:
+
+```sh
+spicetify config current_theme Glassify color_scheme Glass-dark inject_css 1 replace_colors 1 inject_theme_js 1
+spicetify apply
+```
+
+If Spicetify asks for a first backup, replace the second command with `spicetify backup apply`.
+
+### AI installation prompt
+
 Paste this into an AI assistant with access to your computer:
 
 > Use Spicetify to install and enable Glassify (https://github.com/reachy426/glassify/tree/main/Glassify). Copy only the three files in that folder to Spicetify’s Themes/Glassify. Select Glass-dark, enable theme CSS, JavaScript and color replacement, then apply and verify. Keep my other customizations.
