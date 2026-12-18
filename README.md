@@ -25,9 +25,9 @@ Glassify is a [Spicetify](https://spicetify.app/) theme for Spotify desktop. **b
 | --- | --- | --- |
 | [blur-all](https://github.com/reachy426/glassify/tree/blur-all) | Glass navigation, sidebars and player | Glass stays on; no dimming |
 | [blurred](https://github.com/reachy426/glassify/tree/blurred) | Glass navigation, sidebars and player | Glass turns off; only dark palettes dim |
-| [main](https://github.com/reachy426/glassify/tree/main) (default) | Only the full player uses glass. Expanding Your Library dims the page and switches to compact controls | Glass turns off and the main content dims |
+| [main](https://github.com/reachy426/glassify/tree/main) (default) | Only the full player uses glass. Expanding Your Library switches to compact controls | Glass turns off; only dark palettes dim |
 
-On **main**, the page dims by 15% with the cover rail, 25% with the full library and 50% when you switch apps. Hiding the library restores full brightness. Opening search darkens the background further. With the rail visible or the library hidden, scrolling reveals a gradient inside the top bar.
+On **main**, dark palettes dim by 15% with the cover rail, 25% with the full library and 50% when you switch apps. Hiding the library restores full brightness. Light palettes stay undimmed. Search overlays the page with the selected background. With the rail visible or the library hidden, scrolling reveals a gradient inside the top bar.
 
 ![Discover Weekly with a pinned track header and full glass player](Screenshots/playlist.png)
 
@@ -95,7 +95,6 @@ The first two commands show the user data directory and active theme folder. `cu
 | Branch download | Terminal command (example folder names; choose one) |
 | --- | --- |
 | [main](https://github.com/reachy426/glassify/archive/refs/heads/main.zip) | `spicetify config current_theme Glassify-main color_scheme Glass-dark inject_css 1 replace_colors 1 inject_theme_js 1` |
-| [solarized](https://github.com/reachy426/glassify/archive/refs/heads/solarized.zip) | `spicetify config current_theme Glassify-solarized color_scheme Solarized-dark inject_css 1 replace_colors 1 inject_theme_js 1` |
 | [blurred](https://github.com/reachy426/glassify/archive/refs/heads/blurred.zip) | `spicetify config current_theme Glassify-blurred color_scheme Glass-dark inject_css 1 replace_colors 1 inject_theme_js 1` |
 | [blur-all](https://github.com/reachy426/glassify/archive/refs/heads/blur-all.zip) | `spicetify config current_theme Glassify-blur-all color_scheme Glass-dark inject_css 1 replace_colors 1 inject_theme_js 1` |
 
@@ -103,7 +102,14 @@ Run `spicetify apply` after your selection. This applies the configuration and r
 
 #### main: dark, light or follow the system
 
-Keep `Glass-dark` for all three modes. It is the only entry in `main`’s `color.ini`. Use **profile picture → Appearance** for an instant change. The default is **Follow System** and your choice is saved locally. **Nord Light** here is not a CLI scheme name.
+With `Glass-dark` on `main`, use **profile picture → Appearance** to choose Glass Dark, Nord Light or Follow System (default). Follow System switches between those two colors automatically. Your preference is saved locally.
+
+The other 12 CLI palettes override the system and saved preference and hide the Appearance menu. For example, selecting `"Nord Light"` in Terminal pins that light palette. To restore the menu and your saved preference, run:
+
+```sh
+spicetify config color_scheme Glass-dark
+spicetify apply
+```
 
 Alternatively, run `spicetify enable-devtools` once in Terminal. In **Spotify desktop**, press `Cmd+Option+I` on macOS or `Ctrl+Shift+I` on Windows/Linux and select **Console**. The following JavaScript commands reload the client. Do not run them in Terminal. No `spicetify apply` is needed.
 
@@ -115,13 +121,13 @@ Alternatively, run `spicetify enable-devtools` once in Terminal. In **Spotify de
 
 In Console, `localStorage.getItem("glassify:appearance") ?? "system"` shows your preference. `document.documentElement.hasAttribute("data-glass-light")` returns `true` when light mode is active. If Appearance is missing, check that you installed `main`, then run `spicetify config inject_theme_js 1` and `spicetify apply` in Terminal.
 
-#### solarized, blurred and blur-all: fixed palettes
+#### All three branches: 13 color schemes
 
-All three branches share 12 palettes. `solarized` defaults to `Solarized-dark`. Both `blurred` and `blur-all` also include their default `Glass-dark`. Keep the quotes around names with spaces.
+`main`, `blurred` and `blur-all` include Glass Dark, Solarized Dark and 11 Ghostty palettes. Quote names containing spaces. Only `Glass-dark` on `main` enables the Appearance menu above.
 
 | Palette | Terminal command (choose one, then run `spicetify apply`) |
 | --- | --- |
-| Glass-dark (glass branches only) | `spicetify config color_scheme Glass-dark` |
+| Glass-dark (default) | `spicetify config color_scheme Glass-dark` |
 | Grok Day (light) | `spicetify config color_scheme "Grok Day"` |
 | GitHub (light) | `spicetify config color_scheme GitHub` |
 | Nord Light (light) | `spicetify config color_scheme "Nord Light"` |
