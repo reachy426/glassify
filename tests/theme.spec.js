@@ -22,7 +22,6 @@ function schemeTokens(name) {
 }
 
 const schemeNames = Array.from(readFileSync(join(theme, "color.ini"), "utf8").matchAll(/^\[(.+)\]$/gm), (match) => match[1]);
-const schemes = Object.fromEntries(schemeNames.map((name) => [name.toLowerCase(), schemeTokens(name)]));
 
 function schemeVars(name) {
   return Object.entries(schemeTokens(name))
@@ -56,7 +55,7 @@ test.beforeEach(async ({ page }) => {
   await page.route("http://glassify.test/", (route) =>
     route.fulfill({ contentType: "text/html", body: `<!doctype html>${shell}` }),
   );
-  await page.route("http://glassify.test/spicetify-config.json", (route) => route.fulfill({ json: { schemes } }));
+  await page.route("http://glassify.test/spicetify-config.json", (route) => route.fulfill({ status: 404 }));
   await page.goto("http://glassify.test/");
   await page.addStyleTag({ content: "* { box-sizing: border-box } body { margin: 0 }" });
   await page.addStyleTag({ path: join(theme, "user.css") });
@@ -252,6 +251,48 @@ for (const type of ["album", "playlist"]) {
   });
 }
 
+test("artist without a banner keeps the header color through the controls and readable text", async ({ page }) => {
+  await setScheme(page, "Grok Day");
+  await page.evaluate(() => {
+    document.body.classList.add("global-nav");
+    document.querySelector(".Root__main-view").innerHTML = `
+      <div class="main-view-container"><section data-testid="artist-page" style="color:var(--spice-text)">
+        <div data-testid="entity-header" style="height:238px;position:relative">
+          <div id="tint" style="--background-base:#a74838;--background-base-min-contrast:#54221a"></div>
+          <div class="main-entityHeader-contentWrapper"><div class="main-entityHeader-headerText">
+            <h1>Dijon</h1><button>Verified by Spotify</button><span class="encore-internal-color-text-base">4.4M monthly listeners</span>
+          </div></div>
+        </div>
+        <div style="background:var(--spice-main)">
+          <div style="background:red"></div>
+          <div class="main-actionBar-ActionBarContainer" style="height:104px">
+            <div class="os-viewport" data-overlayscrollbars-viewport><div class="main-actionBar-ActionBarRow">
+              <button>Following</button>
+            </div></div>
+          </div>
+          <section>Popular</section>
+        </div>
+      </section></div>`;
+  });
+  await page.addScriptTag({ path: join(theme, "theme.js") });
+  const tint = page.locator("#tint");
+  const row = page.locator(".main-actionBar-ActionBarContainer");
+  const list = page.getByText("Popular");
+  for (const height of [104, 132]) {
+    await row.evaluate((el, h) => el.style.height = h + "px", height);
+    await expect(tint).toHaveCSS("height", 238 + height + "px");
+    const box = await tint.boundingBox();
+    expect(box.y + box.height).toBeCloseTo((await list.boundingBox()).y);
+  }
+  for (const text of ["Dijon", "Verified by Spotify", "4.4M monthly listeners", "Following"]) {
+    await expect(page.getByText(text)).toHaveCSS("color", "rgb(255, 255, 255)");
+  }
+  await expect(page.locator(".os-viewport")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await page.getByText("Following").click({ trial: true });
+  await expect(list).toHaveCSS("color", "rgb(38, 38, 38)");
+  await expect(list).toHaveCSS("text-shadow", "none");
+});
+
 test("full-bleed art follows a resized action row without moving the list", async ({ page }) => {
   await page.evaluate(() => {
     document.body.classList.add("global-nav");
@@ -284,26 +325,46 @@ test("full-bleed art follows a resized action row without moving the list", asyn
   await expect(page.getByText("Follow", { exact: true })).not.toHaveCSS("color", "rgb(255, 255, 255)");
 });
 
-test("Canvas reaches the sidebar corners without rounding or spilling over", async ({ page }) => {
-  await page.setContent(`<div class="global-nav"><aside class="Root__right-sidebar" style="width:200px; overflow:hidden">
-    <aside id="Desktop_PanelContainer_Id" style="overflow:hidden"><div class="Root__right-sidebar-peek" style="border-radius:8px; overflow:hidden">
-      <div data-npv-root><div data-canvas-surface style="border-radius:8px; overflow:hidden">
-        <video loop playsinline style="display:block; width:200px; height:200px; transform:scale(1.1)"></video>
-      </div><section style="border-radius:12px">Lyrics</section></div>
-    </div></aside>
-  </aside></div>`);
+test("Now Playing stays flush with both edges before, during and after Canvas", async ({ page }) => {
+  await page.setContent(`<style>
+    [data-npv-root] { position:relative; overflow:hidden; height:100vh }
+    [data-npv-root]::after { content:""; position:absolute; inset:0; pointer-events:none;
+      border-radius:8px; box-shadow:0 0 0 8px black }
+    [data-canvas-surface] { height:100%; border-radius:8px }
+    video { width:100%; height:100%; display:block; transform:scale(1.1) }
+  </style><body class="global-nav" style="margin:0">
+    <aside class="Root__right-sidebar" style="margin-left:auto; width:36%">
+      <div class="Root__right-sidebar-peek Root__right-sidebar-expanded" style="border-radius:8px; overflow:hidden">
+        <aside id="Desktop_PanelContainer_Id" style="overflow:hidden">
+          <div data-npv-root><section style="border-radius:12px">Lyrics</section></div>
+        </aside>
+      </div>
+    </aside></body>`);
   await page.addStyleTag({ path: join(theme, "user.css") });
-  const surface = page.locator("[data-canvas-surface]");
-  const hits = await surface.evaluate((el) => {
-    const { left, right, top } = el.getBoundingClientRect();
-    return [left - 1, left + 1, right - 1, right + 1].map((x) =>
-      document.elementFromPoint(x, top + 1)?.matches("video"),
-    );
-  });
-  expect(hits).toEqual([false, true, true, false]);
-  await expect(page.locator("section")).toHaveCSS("border-radius", "12px");
-  await surface.evaluate((el) => el.remove());
-  await expect(page.locator(".Root__right-sidebar")).toHaveCSS("border-radius", "15px");
+  const panel = page.locator("[data-npv-root]");
+  async function checkCorners(target) {
+    const result = await panel.evaluate((el, selector) => {
+      const { left, right, top, bottom } = el.getBoundingClientRect();
+      const hit = (x, y) => document.elementFromPoint(x, y)?.matches(selector);
+      return {
+        corners: [top + 1, bottom - 1].flatMap((y) => [left - 1, left + 1, right - 1].map((x) => hit(x, y))),
+        mask: getComputedStyle(el, "::after").boxShadow,
+        overflow: document.documentElement.scrollWidth - innerWidth,
+      };
+    }, target);
+    expect(result).toEqual({ corners: [false, true, true, false, true, true], mask: "none", overflow: 0 });
+  }
+  for (const [name, width] of [["Grok Day", 900], ["Solarized-dark", 1280]]) {
+    await page.setViewportSize({ width, height: 640 });
+    await setScheme(page, name);
+    await checkCorners("[data-npv-root], section");
+    await panel.evaluate((el) => el.insertAdjacentHTML("afterbegin",
+      "<div data-canvas-surface><video loop playsinline></video></div>"));
+    await checkCorners("video");
+    await expect(page.locator("section")).toHaveCSS("border-radius", "12px");
+    await page.locator("[data-canvas-surface]").evaluate((el) => el.remove());
+    await checkCorners("[data-npv-root], section");
+  }
 });
 
 test("offscreen artwork pauses, then resumes without touching podcast video", async ({ page }) => {
@@ -428,9 +489,9 @@ test("search hides hints and wraps suggestions in reading order only on wide win
   }
 });
 
-async function loadAppearance(page, base = "Glass-dark") {
-  await setScheme(page, base);
+async function installMenu(page) {
   await page.evaluate(() => {
+    window.Spicetify ??= {};
     window.Spicetify.Menu = {
       Item: class {
         constructor(label, checked, choose) {
@@ -444,7 +505,11 @@ async function loadAppearance(page, base = "Glass-dark") {
       },
     };
   });
-  await page.addStyleTag({ content: "body { background: var(--spice-main) }" });
+}
+
+async function loadAppearance(page, base = "Glass-dark") {
+  await setScheme(page, base);
+  await installMenu(page);
   await page.addStyleTag({ path: join(theme, "user.css") });
   await page.addScriptTag({ path: join(theme, "theme.js") });
   await page.waitForFunction(() => Boolean(window.choices));
@@ -454,6 +519,25 @@ function chooseAppearance(page, name) {
   return page.evaluate((label) => window.choices.find((item) => item.label === label).choose(), name);
 }
 
+test("Appearance works without the config endpoint or player, even when colors.css loads last", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.evaluate(() => localStorage.setItem("glassify:appearance", "grok day"));
+  await page.addScriptTag({ path: join(theme, "theme.js") });
+  await page.addStyleTag({ content: `:root{${schemeVars("Glass-dark")}}` });
+  const surface = page.locator(".Root__main-view");
+  await expect(surface).toHaveCSS("background-color", "rgb(245, 245, 245)");
+  await installMenu(page);
+  await page.waitForFunction(() => Boolean(window.choices));
+  for (const name of schemeNames) {
+    await chooseAppearance(page, name.replace("-dark", " Dark"));
+    const rgb = schemeTokens(name).main.match(/../g).map((pair) => parseInt(pair, 16));
+    await expect(surface).toHaveCSS("background-color", `rgb(${rgb.join(", ")})`);
+  }
+  await chooseAppearance(page, "Grok Day");
+  await expect(surface).toHaveCSS("background-color", "rgb(245, 245, 245)");
+  await chooseAppearance(page, "Follow System");
+  await expect(surface).toHaveCSS("background-color", "rgb(0, 0, 0)");
+});
 test("appearance follows live system changes unless a saved palette is selected", async ({ page }) => {
   const choose = (name) => chooseAppearance(page, name);
   const background = (color) => expect(page.locator("body")).toHaveCSS("background-color", color);

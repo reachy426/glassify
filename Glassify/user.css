@@ -263,8 +263,8 @@ body {
   padding-top: var(--main-gap) !important;
 }
 
-.global-nav #Desktop_PanelContainer_Id:not(:has([data-canvas-surface])) {
-  border-radius: 15px 15px !important;
+.global-nav #Desktop_PanelContainer_Id:not(:has([data-npv-root], [data-canvas-surface])) {
+  border-radius: var(--corner-radius) !important;
 }
 
 .Root__now-playing-bar,
@@ -700,14 +700,27 @@ body {
   margin-block: calc(-1 * var(--main-gap));
 }
 
-/* Ancestor clips and the panel mask can round an otherwise square Canvas. */
-.Root__right-sidebar:has([data-canvas-surface]) {
+/* The panel joins the main view edge to edge, even when Canvas unmounts. */
+.Root__right-sidebar:has([data-npv-root], [data-canvas-surface]) {
   &,
-  :has([data-canvas-surface]),
-  [data-npv-root]::after,
+  :has([data-npv-root], [data-canvas-surface]),
+  [data-npv-root],
   [data-canvas-surface],
   [data-canvas-surface] video {
     border-radius: 0 !important;
+  }
+
+  /* Spotify paints a second set of rounded corners over the panel. */
+  [data-npv-root]::after {
+    box-shadow: none !important;
+  }
+
+  [data-canvas-surface] {
+    overflow: clip;
+  }
+
+  [data-canvas-surface] video {
+    object-fit: cover;
   }
 }
 
@@ -1350,6 +1363,7 @@ main > div:has(> [data-testid="home-page"]) > div[style*="background-color:"]:em
 /* Keep text over artwork independent of the page palette. */
 .global-nav .main-view-container:is([data-glass-cover], :has(.before-scroll-node [data-testid="background-image"]))
   [data-testid="entity-header"] .main-entityHeader-headerText,
+.global-nav [data-testid="artist-page"] [data-testid="entity-header"] .main-entityHeader-headerText,
 .Root__right-sidebar [data-npv-root]:has([data-canvas-surface]) :is(.main-trackInfo-overlay, .encore-over-media-set),
 :is(.Root__main-view, .Root__right-sidebar) .encore-over-media-set [data-encore-id="text"],
 [data-testid="artist-page"] button[style*="background-image"] [data-encore-id="text"] {
@@ -1378,7 +1392,30 @@ main > div:has(> [data-testid="home-page"]) > div[style*="background-color:"]:em
     object-fit: cover;
     object-position: center;
   }
+}
 
+/* The first layer holds the artist tint, even before Spotify supplies its color. */
+.global-nav .main-view-container:not(:has(.before-scroll-node [data-testid="background-image"]))
+  [data-testid="artist-page"] [data-testid="entity-header"] {
+  isolation: isolate;
+
+  > div:first-child:empty {
+    z-index: -1;
+    position: absolute;
+    inset: 0;
+    height: calc(100% + var(--entity-header-spacing-adjustment, 0px) + var(--artwork-actions, 0px));
+    background-color: var(--background-base, var(--spice-main));
+    background-image: linear-gradient(rgb(0 0 0 / 55%), rgb(0 0 0 / 72%));
+    pointer-events: none;
+  }
+
+  > .main-entityHeader-overlay {
+    display: none;
+  }
+}
+
+.global-nav .main-view-container:has(.before-scroll-node [data-testid="background-image"]),
+.global-nav [data-testid="artist-page"] {
   [data-testid="entity-header"] + div:has(> .main-actionBar-ActionBarContainer) {
     position: relative;
     background: linear-gradient(transparent var(--artwork-actions, 0px), var(--spice-main) 0) !important;
@@ -1411,7 +1448,8 @@ main > div:has(> [data-testid="home-page"]) > div[style*="background-color:"]:em
   }
 }
 
-.global-nav .main-view-container:is([data-glass-cover], :has(.before-scroll-node [data-testid="background-image"])) {
+.global-nav .main-view-container:is([data-glass-cover], :has(.before-scroll-node [data-testid="background-image"])),
+.global-nav [data-testid="artist-page"] {
   [data-testid="entity-header"] ~ .main-actionBar-ActionBarContainer,
   [data-testid="entity-header"] + div > .main-actionBar-ActionBarContainer {
     position: relative;

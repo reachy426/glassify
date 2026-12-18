@@ -248,19 +248,26 @@
     };
   }
 
-  // Spicetify exports color.ini with lowercase section names alongside colors.css.
+  // Spotify doesn't always serve spicetify-config.json. Bundle the color.ini rows in token order.
+  const colorTokens = "main sidebar player card shadow main-elevated highlight highlight-elevated notification notification-error text subtext sidebar-text accent accent_inactive button button-text button-active button-disabled header-play text-light selected-row tab-active misc border subdued".split(" ");
   const palettes = {
-    "grok day": "Grok Day", github: "GitHub", "nord light": "Nord Light",
-    "glass-dark": "Glass Dark", "solarized-dark": "Solarized Dark", urple: "Urple",
-    hardcore: "Hardcore", cyberpunk: "Cyberpunk", "adventure time": "Adventure Time",
-    "alien blood": "Alien Blood", "black metal": "Black Metal", c64: "C64", django: "Django",
+    "grok day": ["Grok Day", "f5f5f5 f5f5f5 ffffff ffffff 262626 ffffff eaeaea e2e2e2 dedede cd3048 262626 444444 262626 2f64d2 bbbbbb 2f64d2 f5f5f5 378e23 767676 7d4bc6 262626 dedede dedede 444444 767676 767676"],
+    "github": ["GitHub", "f4f4f4 f4f4f4 ffffff ffffff 3e3e3e ffffff e6edf6 d5e2f3 ffffff 970b16 3e3e3e 535353 3e3e3e 003e8a b2b2b2 003e8a f4f4f4 2e6cba b2b2b2 970b16 3e3e3e e6edf6 e6edf6 535353 b2b2b2 666666"],
+    "nord light": ["Nord Light", "e5e9f0 e5e9f0 eceff4 eceff4 3b4252 eceff4 d8dee9 cdd5e2 eceff4 bf616a 414858 4c566a 414858 4c566a a5abb6 4c566a e5e9f0 3b4252 a5abb6 416c80 414858 d8dee9 d8dee9 4c566a a5abb6 58657a"],
+    "glass-dark": ["Glass Dark", "000000 000000 000000 0a0a0c 000000 242424 1a1a1a 2a2a2a cccccc c93939 ffffff f0f0f0 f0f0f0 ffffff f0f0f0 1c1c1c 1c1c1c 1ed760 535353 b64058 ffffff 343434 343434 bfbfbf ffffff ffffff"],
+    "solarized-dark": ["Solarized Dark", "002b36 002b36 073642 073642 001f28 073642 0a4a57 0d5262 073642 dc322f 93a1a1 839496 93a1a1 268bd2 586e75 268bd2 002b36 859900 586e75 2aa198 93a1a1 073642 073642 839496 586e75 657b83"],
+    "urple": ["Urple", "1b1b23 1b1b23 24242e 24242e 0b0b10 24242e 2b2b37 333342 24242e ff6388 877a9b 87799c 87799c a063eb 443f52 a05eee 1b1b23 37a415 443f52 867aed 877a9b 24242e 24242e 808080 443f52 6a3f32"],
+    "hardcore": ["Hardcore", "121212 121212 1b1d1e 1b1d1e 000000 1b1d1e 252829 2e3233 1b1d1e f92672 ccccc6 a0a0a0 ccccc6 66d9ef 505354 66d9ef 121212 a6e22e 505354 f92672 ccccc6 1b1d1e 1b1d1e a0a0a0 505354 505354"],
+    "cyberpunk": ["Cyberpunk", "332a57 332a57 403664 403664 000000 403664 4c4174 564a80 403664 ff7092 e5e5e5 d8cfe9 e5e5e5 00bfff 796d97 00bfff 332a57 00fbac 796d97 21f6bc e5e5e5 4c4174 4c4174 d8cfe9 796d97 b1a6cf"],
+    "adventure time": ["Adventure Time", "1f1d45 1f1d45 292751 292751 050404 292751 353263 403c71 292751 fc5f5a f8dcc0 f3d9c4 f8dcc0 c8faf4 4e7cbf c8faf4 1f1d45 9eff6e 4e7cbf efbf38 f8dcc0 353263 353263 f3d9c4 4e7cbf 70a598"],
+    "alien blood": ["Alien Blood", "0f1610 0f1610 112616 112616 000000 112616 17331e 1d4125 112616 e08009 73fa91 a2b6ad 73fa91 18e000 3c6145 18e000 0f1610 bde000 3c6145 00e0c4 73fa91 17331e 17331e a2b6ad 3c6145 829e90"],
+    "black metal": ["Black Metal", "000000 000000 121212 121212 000000 121212 202020 292929 121212 dd9999 c1c1c1 aaaaaa c1c1c1 aaaaaa 404040 aaaaaa 000000 c1c1c1 404040 dd9999 c1c1c1 202020 202020 aaaaaa 404040 999999"],
+    "c64": ["C64", "40318d 40318d 4a3b98 4a3b98 090300 4a3b98 5142a0 594aaa 4a3b98 a2524c f7f7f7 e0dbfa f7f7f7 bfce72 7869c4 bfce72 40318d ffffff 7869c4 67b6bd f7f7f7 5142a0 5142a0 e0dbfa 7869c4 c6beed"],
+    "django": ["Django", "0b2f20 0b2f20 123d29 123d29 000000 123d29 1a4730 245032 123d29 fd6209 f8f8f8 cfffd1 f8f8f8 73da70 336442 73da70 0b2f20 9df39f 336442 ff943b f8f8f8 1a4730 1a4730 cfffd1 336442 9fbcaa"],
   };
 
-  async function setupAppearance(api) {
-    const response = await fetch("/spicetify-config.json", { cache: "no-store" });
-    if (!response.ok) throw new Error(`Cannot load theme colors (${response.status})`);
-    const { schemes, scheme_name } = await response.json();
-    const base = (scheme_name || api.Config?.color_scheme || "Glass-dark").toLowerCase();
+  function setupAppearance() {
+    const base = (globalThis.Spicetify?.Config?.color_scheme || "Glass-dark").toLowerCase();
     const key = base === "glass-dark" ? "glassify:appearance" : `glassify:appearance:${base}`;
     const saved = localStorage.getItem(key);
     const preference = saved === "light" ? "grok day" : saved === "dark" ? "glass-dark" : saved;
@@ -268,21 +275,27 @@
     let mode = preference === "system" || Object.hasOwn(palettes, preference) ? preference : fallback;
     const systemLight = matchMedia("(prefers-color-scheme: light)");
     const root = document.documentElement;
-    const override = document.createElement("style");
-    document.head.append(override);
 
     function applyAppearance() {
       const name = mode === "system" ? (systemLight.matches ? "grok day" : "glass-dark") : mode;
-      const colors = schemes[name];
-      // Returning to the installed scheme restores colors.css, including local customizations.
-      override.textContent = name === base ? "" : ":root {" + Object.entries(colors).map(([token, hex]) => {
-        const value = parseInt(hex, 16);
-        const rgb = `${value >> 16},${(value >> 8) & 255},${value & 255}`;
-        return `--spice-${token}:#${hex.toLowerCase()};--spice-rgb-${token}:${rgb};`;
-      }).join("") + "}";
+      // Inline overrides survive colors.css being reloaded after theme initialization.
+      // Clear them for the installed base so local color.ini edits remain effective.
+      const colors = name === base ? null : palettes[name][1].split(" ");
+      colorTokens.forEach((token, index) => {
+        const property = `--spice-${token}`;
+        const rgbProperty = `--spice-rgb-${token}`;
+        if (!colors) {
+          root.style.removeProperty(property);
+          root.style.removeProperty(rgbProperty);
+          return;
+        }
+        const value = parseInt(colors[index], 16);
+        root.style.setProperty(property, "#" + colors[index]);
+        root.style.setProperty(rgbProperty, `${value >> 16},${(value >> 8) & 255},${value & 255}`);
+      });
       if (name === "glass-dark") root.removeAttribute("data-glass-palette");
       else root.setAttribute("data-glass-palette", name);
-      root.toggleAttribute("data-glass-light", luminance(parseColor("#" + colors.main)) > 0.5);
+      root.toggleAttribute("data-glass-light", ["grok day", "github", "nord light"].includes(name));
     }
 
     function syncAppearance() {
@@ -291,22 +304,30 @@
       applyAppearance();
     }
     syncAppearance();
-    if (!api.Menu) return;
 
-    const items = new Map();
-    for (const [name, label] of Object.entries({ system: "Follow System", ...palettes })) {
-      const item = new api.Menu.Item(label, mode === name, () => {
-        if (name === mode) return;
-        items.get(mode).setState(false);
-        mode = name;
-        localStorage.setItem(key, mode);
-        syncAppearance();
-        item.setState(true);
-      });
-      if (name === "system" || name === "nord light") item.divider = true;
-      items.set(name, item);
+    function registerMenu(attempt = 0) {
+      const Menu = globalThis.Spicetify?.Menu;
+      if (!Menu) {
+        if (attempt < 100) setTimeout(registerMenu, 300, attempt + 1);
+        return;
+      }
+      const items = new Map();
+      for (const [name, [label]] of Object.entries({ system: ["Follow System"], ...palettes })) {
+        const item = new Menu.Item(label, mode === name, () => {
+          if (name === mode) return;
+          const previous = mode;
+          mode = name;
+          syncAppearance();
+          localStorage.setItem(key, mode);
+          items.get(previous).setState(false);
+          item.setState(true);
+        });
+        if (name === "system" || name === "nord light") item.divider = true;
+        items.set(name, item);
+      }
+      new Menu.SubMenu("Appearance", [...items.values()]).register();
     }
-    new api.Menu.SubMenu("Appearance", [...items.values()]).register();
+    registerMenu();
   }
 
   function start(attempt = 0) {
@@ -326,7 +347,6 @@
       return;
     }
 
-    setupAppearance(api).catch((error) => console.warn("Glassify: appearance unavailable", error));
     watchCanvas();
     for (const selector of [
       '[data-testid="lyrics-container"]',
@@ -791,5 +811,6 @@
     };
   }
 
+  setupAppearance();
   start();
 })();
