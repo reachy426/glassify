@@ -1,148 +1,174 @@
-function waitForElement(els, func, timeout = 100) {
-  const queries = els.map((el) => document.querySelector(el));
-  if (queries.every((a) => a)) {
-    func(queries);
-  } else if (timeout > 0) {
-    setTimeout(waitForElement, 300, els, func, --timeout);
+(() => {
+  function syncWindowFocus() {
+    document.documentElement.toggleAttribute("data-glass-inactive", !document.hasFocus());
   }
-}
+  window.addEventListener("focus", syncWindowFocus);
+  window.addEventListener("blur", syncWindowFocus);
+  syncWindowFocus();
 
-let DribbblishShared = {};
-
-function syncWindowFocus() {
-  document.documentElement.toggleAttribute("data-glass-inactive", !document.hasFocus());
-}
-window.addEventListener("focus", syncWindowFocus);
-window.addEventListener("blur", syncWindowFocus);
-syncWindowFocus();
-
-// Only Spotify's muted, looping Now Playing artwork belongs to the theme.
-function watchCanvas() {
-  const selector = ".Root__right-sidebar [data-npv-root] video[loop][playsinline]";
-  let canvas, suspendedSrc;
-  let visible = true;
-  const viewport = new IntersectionObserver((entries) => {
-    for (const entry of entries) {
-      if (entry.target !== canvas) continue;
-      visible = entry.isIntersecting;
-      sync();
-    }
-  });
-  const panel = new MutationObserver(sync);
-
-  function sync() {
-    if (!canvas) return;
-    if (!canvas.isConnected || !canvas.matches(selector)) {
-      viewport.disconnect();
-      panel.disconnect();
-      canvas = suspendedSrc = null;
-      return;
-    }
-    if (!canvas.muted || canvas.controls || canvas === document.pictureInPictureElement) return;
-    if (document.hidden || !visible || canvas.closest('[aria-hidden="true"]')) {
-      if (!canvas.paused) {
-        suspendedSrc = canvas.currentSrc;
-        canvas.pause();
+  // Spotify can replace a whole panel. Once mounted, watch only its ancestor
+  // chain, not every mutation inside the panel.
+  function watchSlot(root, selector, mount, direct = false) {
+    let current, cleanup;
+    const observer = new MutationObserver((records) => {
+      if (current) {
+        if (!root.contains(current)) bind(root.querySelector(selector));
+        return;
       }
-    } else if (suspendedSrc) {
-      const resume = suspendedSrc === canvas.currentSrc && Spicetify.Player.isPlaying();
-      suspendedSrc = null;
-      if (resume && canvas.paused) {
-        canvas.play().catch((error) => {
-          if (error.name !== "AbortError") console.warn("Canvas resume failed", error);
-        });
-      }
-    }
-  }
-
-  function watch(video) {
-    if (!video?.matches(selector) || !video.muted || video.controls) return;
-    if (canvas !== video) {
-      viewport.disconnect();
-      panel.disconnect();
-      canvas = video;
-      suspendedSrc = null;
-      visible = true;
-      viewport.observe(video);
-      const peek = video.closest(".Root__right-sidebar-peekContent");
-      if (peek) panel.observe(peek, { attributeFilter: ["aria-hidden"] });
-    }
-    sync();
-  }
-
-  document.addEventListener("play", ({ target }) => watch(target), true);
-  document.addEventListener("visibilitychange", sync);
-  watch(document.querySelector(selector));
-}
-
-// back shadow
-waitForElement([".Root__top-container"], ([topContainer]) => {
-  const shadow = document.createElement("div");
-  shadow.id = "dribbblish-back-shadow";
-  topContainer.prepend(shadow);
-});
-
-// Spicetify.Platform.ConnectAPI.state.connectionStatus;
-
-// add fade effect on playlist/folder list
-waitForElement(
-  [".main-navBar-mainNav .os-viewport.os-viewport-native-scrollbars-invisible"],
-  ([scrollNode]) => {
-    scrollNode.setAttribute("fade", "bottom");
-    scrollNode.addEventListener("scroll", () => {
-      if (scrollNode.scrollTop == 0) {
-        scrollNode.setAttribute("fade", "bottom");
-      } else if (
-        scrollNode.scrollHeight -
-          scrollNode.clientHeight -
-          scrollNode.scrollTop ==
-        0
-      ) {
-        scrollNode.setAttribute("fade", "top");
-      } else {
-        scrollNode.setAttribute("fade", "full");
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          if (node.nodeType !== 1 || !root.contains(node)) continue;
+          const match = node.matches(selector) ? node : !direct && node.querySelector(selector);
+          if (match) return bind(match);
+        }
       }
     });
-  }
-);
 
-waitForElement([".Root__nav-bar, #Desktop_LeftSidebar_Id"], ([sidebar]) => {
-  const shell = sidebar.closest(".Root__top-container");
-  let width;
-  const observer = new ResizeObserver(([entry]) => {
-    const next = Math.round(entry.borderBoxSize[0].inlineSize);
-    if (width === next) return;
-    width = next;
-    shell.toggleAttribute("data-library-open", width >= 121);
-    shell.style.setProperty("--library-width", `${width}px`);
-  });
-  observer.observe(sidebar, { box: "border-box" });
-  waitForElement([".main-globalNav-historyButtons"], ([history]) => {
+    function bind(element) {
+      observer.disconnect();
+      cleanup?.();
+      current = element;
+      cleanup = null;
+      if (!element) {
+        observer.observe(root, { childList: true, subtree: !direct });
+        return;
+      }
+      for (let node = element; node !== root; node = node.parentNode) {
+        observer.observe(node.parentNode, { childList: true });
+      }
+      cleanup = mount(element);
+    }
+
+    bind(root.querySelector(selector));
+    return () => {
+      observer.disconnect();
+      cleanup?.();
+    };
+  }
+
+  function start(attempt = 0) {
+    const api = globalThis.Spicetify;
+    const routes = api?.Platform?.History;
+    const player = api?.Player;
+    if (
+      !routes?.location ||
+      !routes.listen ||
+      !api.Platform.PlayerAPI?.getState ||
+      !player?.formatTime ||
+      !player.addEventListener ||
+      !player.removeEventListener
+    ) {
+      if (attempt < 100) setTimeout(start, 300, attempt + 1);
+      else console.warn("Glassify: Spotify APIs unavailable after 30 seconds");
+      return;
+    }
+
+    watchCanvas();
+    document.addEventListener(
+      "click",
+      (event) => {
+        const artwork = event.target.closest('button[value="artwork"][role="radio"][aria-checked="true"]');
+        if (!artwork) return;
+        // Spotify groups More, Full screen and Minimize together in the cinema header.
+        const header = artwork.closest('[style*="--header-text-color"]');
+        const minimize = header?.querySelector('button[aria-haspopup="menu"] + button + button:last-child');
+        if (minimize) {
+          event.stopPropagation();
+          minimize.click();
+        }
+      },
+      true,
+    );
+    watchSlot(document.documentElement, ".Root__top-container", (shell) => {
+      const stopLibrary = watchSlot(
+        shell,
+        ".Root__nav-bar",
+        (sidebar) => {
+          const attach = (history) => setupLibrary(shell, sidebar, history, routes);
+          return watchSlot(
+            shell,
+            ".Root__globalNav",
+            (nav) => watchSlot(nav, ".main-globalNav-historyButtons", attach),
+            true,
+          );
+        },
+        true,
+      );
+      const stopRight = watchSlot(
+        shell,
+        ".Root__right-sidebar",
+        (sidebar) =>
+          watchSlot(
+            sidebar,
+            ".Root__right-sidebar > .LayoutResizer__inline-start input[type=range]",
+            maximizePanel,
+          ),
+        true,
+      );
+      const stopPlayer = watchSlot(
+        shell,
+        ".Root__now-playing-bar",
+        (bar) =>
+          watchSlot(bar, ".main-nowPlayingBar-nowPlayingBar", (player) => setupPlayerMode(player, shell)),
+        true,
+      );
+      return () => {
+        stopLibrary();
+        stopRight();
+        stopPlayer();
+      };
+    });
+  }
+
+  function maximizePanel(range) {
+    if (!range.max || range.value === range.max) return;
+    // Notify Spotify through its controlled slider so the layout and drag handle agree.
+    range.valueAsNumber = Number(range.max);
+    range.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+
+  function setupLibrary(shell, sidebar, history, routes) {
     const toggle = document.createElement("button");
     toggle.type = "button";
     toggle.className = "glass-library-toggle";
     if (sidebar.id) toggle.setAttribute("aria-controls", sidebar.id);
     toggle.innerHTML = `<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-      <rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/>
-    </svg>`;
+        <rect x="3" y="4" width="18" height="16" rx="3"/><path fill="currentColor" stroke="none"/>
+      </svg>`;
+    const panel = toggle.querySelector("path");
+    const zh = document.documentElement.lang.startsWith("zh");
     function updateToggle() {
-      const visible = !sidebar.hidden;
-      toggle.setAttribute("aria-expanded", String(visible));
-      toggle.title = document.documentElement.lang.startsWith("zh")
-        ? (visible ? "隐藏左侧栏" : "显示左侧栏")
-        : (visible ? "Hide left sidebar" : "Show left sidebar");
+      const width = sidebar.offsetWidth;
+      const wide = width >= 121;
+      shell.toggleAttribute("data-library-open", wide);
+      shell.style.setProperty("--library-width", `${width}px`);
+      panel.setAttribute("d", !width ? "" : wide ? "M6 6h7v12H6z" : "M6 6h3v12H6z");
+      toggle.setAttribute("aria-expanded", String(!sidebar.hidden));
+      toggle.title = zh
+        ? `左击${width && !wide ? "隐藏" : "打开"}窄栏 · 右击${wide ? "隐藏" : "打开"}宽栏`
+        : `Click to ${width && !wide ? "hide" : "show"} covers · Right-click to ${wide ? "hide" : "show"} library`;
       toggle.setAttribute("aria-label", toggle.title);
     }
-    toggle.addEventListener("click", () => {
-      sidebar.hidden = !sidebar.hidden;
+    function selectLibrary(wide) {
+      const collapsed = sidebar.querySelector(".main-yourLibraryX-headerIsCollapsed");
+      const changeWidth = Boolean(collapsed) === wide;
+      sidebar.hidden = !sidebar.hidden && !changeWidth;
+      if (changeWidth) sidebar.querySelector(".main-yourLibraryX-collapseButton button")?.click();
       updateToggle();
+    }
+    toggle.addEventListener("click", (event) => selectLibrary(event.shiftKey));
+    toggle.addEventListener("contextmenu", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      selectLibrary(true);
     });
-    updateToggle();
+    const size = new ResizeObserver(updateToggle);
+    size.observe(sidebar, { box: "border-box" });
     history.prepend(toggle);
+    updateToggle();
 
-    const routes = Spicetify.Platform.History;
     let previousPath = routes.location.pathname;
-    routes.listen(({ pathname }) => {
+    const unlisten = routes.listen(({ pathname }) => {
       if (pathname === previousPath) return;
       previousPath = pathname;
       if (!sidebar.hidden && /^\/(playlist|artist|album)\/[^/]+/.test(pathname)) {
@@ -150,333 +176,283 @@ waitForElement([".Root__nav-bar, #Desktop_LeftSidebar_Id"], ([sidebar]) => {
         updateToggle();
       }
     });
-  });
-});
-
-waitForElement([".main-nowPlayingBar-left"], ([left]) => {
-  const player = left.closest(".main-nowPlayingBar-nowPlayingBar");
-  const toggle = document.createElement("button");
-  toggle.type = "button";
-  toggle.className = "glass-auto-hide";
-  toggle.title = document.documentElement.lang.startsWith("zh")
-    ? "自动隐藏播放栏" : "Auto-hide player";
-  toggle.setAttribute("aria-label", toggle.title);
-  toggle.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <rect x="2" y="16" width="20" height="5" rx="2.5"/><path d="M7 6l5 5 5-5"/>
-  </svg>`;
-  const key = "glassify:player-auto-hide";
-  function setAutoHide(enabled) {
-    toggle.setAttribute("aria-pressed", String(enabled));
-    player.toggleAttribute("data-auto-hide", enabled);
-    syncScroll();
-  }
-  function syncScroll() {
-    if (!document.hidden && player.hasAttribute("data-auto-hide")) {
-      document.addEventListener("scroll", onScroll, { capture: true, passive: true });
-    } else {
-      document.removeEventListener("scroll", onScroll, true);
-      clearTimeout(timer);
-      player.removeAttribute("data-glass-scrolling");
-    }
-  }
-  let timer;
-  function onScroll({ target }) {
-    if (!target.closest?.(".Root__main-view, .Root__right-sidebar, .Root__nav-bar, .over-cinema-scroll")) return;
-    if (!player.hasAttribute("data-glass-scrolling")) player.setAttribute("data-glass-scrolling", "");
-    clearTimeout(timer);
-    timer = setTimeout(() => player.removeAttribute("data-glass-scrolling"), 180);
-  }
-  toggle.addEventListener("click", () => {
-    const enabled = !player.hasAttribute("data-auto-hide");
-    setAutoHide(enabled);
-    localStorage.setItem(key, String(enabled));
-  });
-  document.addEventListener("visibilitychange", syncScroll);
-  setAutoHide(localStorage.getItem(key) === "true");
-  left.append(toggle);
-});
-
-let version;
-let ylx;
-
-(function Dribbblish() {
-  // dynamic playback time tooltip
-  const progBar = document.querySelector(".playback-bar");
-  const root = document.querySelector(".Root");
-
-  if (!Spicetify.Player.origin || !progBar || !root) {
-    setTimeout(Dribbblish, 300);
-    return;
-  }
-
-  version =
-    Spicetify.Platform.PlatformData.event_sender_context_information
-      .client_version_int;
-
-  if (version < 121200000) {
-    document.documentElement.classList.add("legacy");
-    legacy();
-  } else if (version >= 121200000 && version < 121400000) {
-    document.documentElement.classList.add("legacy-gridChange");
-    legacy();
-  } else if (version >= 121400000) {
-    document.documentElement.classList.add("ylx");
-    ylx = true;
-  }
-
-  watchCanvas();
-  const tooltip = document.createElement("div");
-  tooltip.className = "prog-tooltip";
-  progBar.append(tooltip);
-
-  // Keep each idle update below half a device pixel. Fast tracks stay continuous.
-  function updateProgressTiming() {
-    const duration = Number(progBar.querySelector('input[type="range"]')?.max);
-    const steps = Math.ceil(2000 * progBar.offsetWidth * devicePixelRatio / duration);
-    progBar.style.setProperty("--progress-timing", steps > 0 && steps < 30 ? `steps(${Math.max(8, steps)})` : "linear");
-  }
-  new ResizeObserver(updateProgressTiming).observe(progBar);
-  new MutationObserver(updateProgressTiming).observe(progBar, { subtree: true, attributeFilter: ["max"] });
-
-  function updateProgTime() {
-    const player = Spicetify.Player;
-    tooltip.style.setProperty("--progress", `${player.getProgressPercent() * 100}%`);
-    tooltip.textContent =
-      player.formatTime(player.getProgress()) + " / " + player.formatTime(player.getDuration());
-  }
-  function syncTooltip() {
-    Spicetify.Player.removeEventListener("onprogress", updateProgTime);
-    if (!document.hidden && progBar.matches(":hover")) {
-      updateProgTime();
-      Spicetify.Player.addEventListener("onprogress", updateProgTime);
-    }
-  }
-  function syncVisibility() {
-    progBar.closest(".main-nowPlayingBar-nowPlayingBar").toggleAttribute("data-glass-hidden", document.hidden);
-    syncTooltip();
-  }
-  progBar.addEventListener("pointerenter", syncTooltip);
-  progBar.addEventListener("pointerleave", syncTooltip);
-  document.addEventListener("visibilitychange", syncVisibility);
-  syncVisibility();
-
-  // filepicker for custom folder images
-  const filePickerForm = document.createElement("form");
-  filePickerForm.setAttribute("aria-hidden", true);
-  filePickerForm.innerHTML = '<input type="file" class="hidden-visually" />';
-  /** @type {HTMLInputElement} */
-  const filePickerInput = filePickerForm.childNodes[0];
-  filePickerInput.accept = [
-    "image/jpeg",
-    "image/apng",
-    "image/avif",
-    "image/gif",
-    "image/png",
-    "image/svg+xml",
-    "image/webp",
-  ].join(",");
-
-  filePickerInput.onchange = () => {
-    if (!filePickerInput.files.length) return;
-
-    const file = filePickerInput.files[0];
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const result = event.target.result;
-      const id = Spicetify.URI.from(filePickerInput.uri).id;
-      try {
-        localStorage.setItem("dribbblish:folder-image:" + id, result);
-      } catch {
-        Spicetify.showNotification("File too large");
-      }
-      DribbblishShared.loadPlaylistImage?.call();
+    return () => {
+      unlisten();
+      size.disconnect();
+      toggle.remove();
+      shell.removeAttribute("data-library-open");
+      shell.style.removeProperty("--library-width");
     };
-    reader.readAsDataURL(file);
-  };
-
-  // context menu items for custom folder images
-  new Spicetify.ContextMenu.Item(
-    "Remove folder image",
-    ([uri]) => {
-      const id = Spicetify.URI.from(uri).id;
-      localStorage.removeItem("dribbblish:folder-image:" + id);
-      DribbblishShared.loadPlaylistImage?.call();
-    },
-    ([uri]) => Spicetify.URI.isFolder(uri) && !ylx,
-    "x"
-  ).register();
-  new Spicetify.ContextMenu.Item(
-    "Choose folder image",
-    ([uri]) => {
-      filePickerInput.uri = uri;
-      filePickerForm.reset();
-      filePickerInput.click();
-    },
-    ([uri]) => Spicetify.URI.isFolder(uri) && !ylx,
-    "edit"
-  ).register();
-})();
-
-// Auto-detect macOS light/dark mode
-const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
-function updateTheme() {
-  if (!Spicetify.Prefs || !Spicetify.updateTheme) return;
-  if (mediaQuery.matches) {
-    Spicetify.Prefs.theme = "Glass";
-  } else {
-    Spicetify.Prefs.theme = "Glass-light";
-  }
-  Spicetify.updateTheme();
-}
-mediaQuery.addEventListener("change", updateTheme);
-updateTheme(); // Initial check
-
-// LEGACY NAVBAR ONLY
-function legacy() {
-  if (!Spicetify.Platform) {
-    setTimeout(legacy, 300);
-    return;
   }
 
-  // allow resizing of the navbar
-  waitForElement([".Root__nav-bar .LayoutResizer__input"], ([resizer]) => {
-    const observer = new MutationObserver(updateVariable);
-    observer.observe(resizer, { attributes: true, attributeFilter: ["value"] });
-    function updateVariable() {
-      let value = resizer.value;
-      if (value < 121) {
-        value = 72;
-        document.documentElement.classList.add("left-sidebar-collapsed");
-      } else {
-        document.documentElement.classList.remove("left-sidebar-collapsed");
+  // Only Spotify's muted, looping Now Playing artwork belongs to the theme.
+  function watchCanvas() {
+    const selector = ".Root__right-sidebar [data-npv-root] video[loop][playsinline]";
+    let canvas, suspendedSrc;
+    let visible = true;
+    const viewport = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.target !== canvas) continue;
+        visible = entry.isIntersecting;
+        sync();
       }
-      document.documentElement.style.setProperty(
-        "--nav-bar-width",
-        value + "px"
-      );
-    }
-    updateVariable();
-  });
+    });
+    const panel = new MutationObserver(sync);
 
-  // allow resizing of the buddy feed
-  waitForElement(
-    [".Root__right-sidebar .LayoutResizer__input"],
-    ([resizer]) => {
-      const observer = new MutationObserver(updateVariable);
-      observer.observe(resizer, {
-        attributes: true,
-        attributeFilter: ["value"],
-      });
-      function updateVariable() {
-        let value = resizer.value;
-        let min_value = version < 121200000 ? 321 : 281;
-        if (value < min_value) {
-          value = 72;
-          document.documentElement.classList.add("buddyFeed-hide-text");
-        } else {
-          document.documentElement.classList.remove("buddyFeed-hide-text");
+    function sync() {
+      if (!canvas) return;
+      if (!canvas.isConnected || !canvas.matches(selector)) {
+        viewport.disconnect();
+        panel.disconnect();
+        canvas = suspendedSrc = null;
+        return;
+      }
+      if (!canvas.muted || canvas.controls || canvas === document.pictureInPictureElement) return;
+      if (document.hidden || !visible || canvas.closest('[aria-hidden="true"]')) {
+        if (!canvas.paused) {
+          suspendedSrc = canvas.srcObject ?? canvas.currentSrc;
+          canvas.pause();
         }
-      }
-      updateVariable();
-    }
-  );
-
-  waitForElement([".main-nowPlayingBar-container"], ([nowPlayingBar]) => {
-    const observer = new MutationObserver(updateVariable);
-    observer.observe(nowPlayingBar, { childList: true });
-    function updateVariable() {
-      if (nowPlayingBar.childElementCount === 2) {
-        document.documentElement.classList.add("connected");
-      } else {
-        document.documentElement.classList.remove("connected");
-      }
-    }
-    updateVariable();
-  });
-
-  // add fade effect on playlist/folder list
-  waitForElement(
-    [
-      ".main-navBar-navBar .os-viewport.os-viewport-native-scrollbars-invisible",
-    ],
-    ([scrollNode]) => {
-      scrollNode.setAttribute("fade", "bottom");
-      scrollNode.addEventListener("scroll", () => {
-        if (scrollNode.scrollTop == 0) {
-          scrollNode.setAttribute("fade", "bottom");
-        } else if (
-          scrollNode.scrollHeight -
-            scrollNode.clientHeight -
-            scrollNode.scrollTop ==
-          0
-        ) {
-          scrollNode.setAttribute("fade", "top");
-        } else {
-          scrollNode.setAttribute("fade", "full");
-        }
-      });
-    }
-  );
-
-  waitForElement(
-    [
-      `ul[tabindex="0"]`,
-      `ul[tabindex="0"] .GlueDropTarget--playlists.GlueDropTarget--folders`,
-    ],
-    ([root, firstItem]) => {
-      const listElem = firstItem.parentElement;
-      root.classList.add("dribs-playlist-list");
-
-      /** Replace Playlist name with their pictures */
-      function loadPlaylistImage() {
-        for (const item of listElem.children) {
-          let link = item.querySelector("a");
-          if (!link) continue;
-
-          let [_, app, uid] = link.pathname.split("/");
-          let uri;
-          if (app === "playlist") {
-            uri = `spotify:playlist:${uid}`;
-          } else if (app === "folder") {
-            const base64 = localStorage.getItem(
-              "dribbblish:folder-image:" + uid
-            );
-            let img = link.querySelector("img");
-            if (!img) {
-              img = document.createElement("img");
-              img.classList.add("playlist-picture");
-              link.prepend(img);
-            }
-            img.src =
-              base64 ||
-              "https://cdn.jsdelivr.net/gh/spicetify/spicetify-themes@master/Dribbblish/images/tracklist-row-song-fallback.svg";
-            continue;
-          }
-
-          Spicetify.CosmosAsync.get(
-            `sp://core-playlist/v1/playlist/${uri}/metadata`,
-            { policy: { picture: true } }
-          ).then((res) => {
-            const meta = res.metadata;
-            let img = link.querySelector("img");
-            if (!img) {
-              img = document.createElement("img");
-              img.classList.add("playlist-picture");
-              link.prepend(img);
-            }
-            img.src =
-              meta.picture ||
-              "https://cdn.jsdelivr.net/gh/spicetify/spicetify-themes@master/Dribbblish/images/tracklist-row-song-fallback.svg";
+      } else if (suspendedSrc) {
+        const resume =
+          suspendedSrc === (canvas.srcObject ?? canvas.currentSrc) &&
+          Spicetify.Platform.PlayerAPI.getState()?.isPaused === false;
+        suspendedSrc = null;
+        if (resume && canvas.paused) {
+          canvas.play().catch((error) => {
+            if (error.name !== "AbortError") console.warn("Canvas resume failed", error);
           });
         }
       }
-
-      DribbblishShared.loadPlaylistImage = loadPlaylistImage;
-      loadPlaylistImage();
-
-      new MutationObserver(loadPlaylistImage).observe(listElem, {
-        childList: true,
-      });
     }
-  );
-}
+
+    function watch(video) {
+      if (!video?.matches(selector) || !video.muted || video.controls) return;
+      if (canvas !== video) {
+        viewport.disconnect();
+        panel.disconnect();
+        canvas = video;
+        suspendedSrc = null;
+        visible = true;
+        viewport.observe(video);
+        const peek = video.closest(".Root__right-sidebar-peekContent");
+        if (peek) panel.observe(peek, { attributeFilter: ["aria-hidden"] });
+      }
+      sync();
+    }
+
+    document.addEventListener("play", ({ target }) => watch(target), true);
+    document.addEventListener("visibilitychange", sync);
+    watch(document.querySelector(selector));
+  }
+
+  function watchPreview(shell, player) {
+    function attach(preview) {
+      function syncColor() {
+        player.style.setProperty(
+          "--preview-color",
+          preview.style.getPropertyValue("--lyrics-color-background"),
+        );
+      }
+      const colors = new MutationObserver(syncColor);
+      colors.observe(preview, { attributeFilter: ["style"] });
+      syncColor();
+      return () => {
+        colors.disconnect();
+        player.style.removeProperty("--preview-color");
+      };
+    }
+    return watchSlot(
+      shell,
+      ".Root__right-sidebar",
+      (sidebar) =>
+        watchSlot(sidebar, "[data-npv-root]", (panel) =>
+          watchSlot(panel, '[data-testid="lyrics-npv-section"]', attach),
+        ),
+      true,
+    );
+  }
+
+  function watchCaption(player) {
+    const caption = document.createElement("span");
+    caption.className = "glass-track-caption";
+    caption.setAttribute("aria-hidden", "true");
+    player.append(caption);
+    const stop = watchSlot(player, ".main-nowPlayingBar-left", (left) => {
+      function update() {
+        const title = left.querySelector('[data-testid="context-item-link"]')?.textContent.trim();
+        const artist = left.querySelector('[data-testid="now-playing-widget-v2-byline"]')?.textContent.trim();
+        const text = [artist, title].filter(Boolean).join(" - ");
+        if (caption.textContent !== text) caption.textContent = text;
+      }
+      const observer = new MutationObserver(update);
+      observer.observe(left, { childList: true, subtree: true, characterData: true });
+      update();
+      return () => {
+        observer.disconnect();
+        caption.textContent = "";
+      };
+    });
+    return () => {
+      stop();
+      caption.remove();
+    };
+  }
+
+  function setupPlayerMode(player, shell) {
+    const key = "glassify:player-mode";
+    const modes = ["fixed", "auto", "compact"];
+    const zh = document.documentElement.lang.startsWith("zh");
+    const labels = zh ? ["固定", "自动隐藏", "收缩"] : ["Fixed", "Auto-hide", "Compact"];
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "glass-player-mode";
+
+    const stopProgress = watchSlot(player, ".playback-bar", (bar) => attachTooltip(player, bar));
+    let stopPreview, stopCaption, nextMode;
+    function setMode(mode) {
+      if (mode === player.dataset.playerMode && nextMode) return;
+      const index = modes.indexOf(mode);
+      const nextIndex = (index + 1) % modes.length;
+      nextMode = modes[nextIndex];
+      const next = labels[nextIndex];
+      player.dataset.playerMode = mode;
+      stopPreview?.();
+      stopCaption?.();
+      stopPreview = mode === "compact" ? watchPreview(shell, player) : null;
+      stopCaption = mode === "compact" ? watchCaption(player) : null;
+      toggle.title = zh
+        ? `播放栏：${labels[index]}。点击切换到${next}`
+        : `Player: ${labels[index]}. Switch to ${next}`;
+      toggle.setAttribute("aria-label", toggle.title);
+      syncScroll();
+    }
+
+    function syncScroll() {
+      if (!document.hidden && player.dataset.playerMode === "auto") {
+        document.addEventListener("scroll", onScroll, { capture: true, passive: true });
+      } else {
+        document.removeEventListener("scroll", onScroll, true);
+        clearTimeout(timer);
+        player.removeAttribute("data-glass-scrolling");
+      }
+    }
+    let timer;
+    function onScroll({ target }) {
+      if (!target.closest?.(".Root__main-view, .Root__right-sidebar, .Root__nav-bar, .over-cinema-scroll"))
+        return;
+      if (!player.hasAttribute("data-glass-scrolling")) player.setAttribute("data-glass-scrolling", "");
+      clearTimeout(timer);
+      timer = setTimeout(() => player.removeAttribute("data-glass-scrolling"), 180);
+    }
+    const saved = localStorage.getItem(key);
+    let preferred = modes.includes(saved)
+      ? saved
+      : localStorage.getItem("glassify:player-auto-hide") === "true"
+        ? "auto"
+        : "fixed";
+    function syncLibrary() {
+      setMode(shell.hasAttribute("data-library-open") ? "compact" : preferred);
+    }
+    const library = new MutationObserver(syncLibrary);
+    library.observe(shell, { attributeFilter: ["data-library-open"] });
+    toggle.addEventListener("click", () => {
+      preferred = nextMode;
+      setMode(preferred);
+      localStorage.setItem(key, preferred);
+    });
+    document.addEventListener("visibilitychange", syncScroll);
+    syncLibrary();
+    player.append(toggle);
+    return () => {
+      library.disconnect();
+      stopCaption?.();
+      stopPreview?.();
+      stopProgress();
+      clearTimeout(timer);
+      document.removeEventListener("scroll", onScroll, true);
+      document.removeEventListener("visibilitychange", syncScroll);
+      toggle.remove();
+    };
+  }
+
+  function attachTooltip(container, progBar) {
+    const tooltip = document.createElement("div");
+    tooltip.className = "prog-tooltip";
+    progBar.append(tooltip);
+
+    const stopTiming = watchSlot(progBar, 'input[type="range"]', (range) => {
+      function updateTiming() {
+        const steps = Math.ceil((2000 * progBar.offsetWidth * devicePixelRatio) / Number(range.max));
+        progBar.style.setProperty(
+          "--progress-timing",
+          steps > 0 && steps < 30 ? `steps(${Math.max(8, steps)})` : "linear",
+        );
+      }
+
+      // The native range stores milliseconds. Its value property rounds to
+      // podcast seek steps, so read the unrounded attribute instead.
+      let last = Number(range.getAttribute("value"));
+      let time = performance.now();
+      let hovered = false;
+
+      function updateTooltip() {
+        const duration = Number(range.max);
+        const { formatTime } = Spicetify.Player;
+        tooltip.style.setProperty("--progress", duration > 0 ? `${(last * 100) / duration}%` : "0%");
+        tooltip.textContent = `${formatTime(last)} / ${formatTime(duration)}`;
+      }
+      function syncHover() {
+        hovered = !document.hidden && progBar.matches(":hover");
+        if (hovered) updateTooltip();
+      }
+      progBar.addEventListener("pointerenter", syncHover);
+      progBar.addEventListener("pointerleave", syncHover);
+      document.addEventListener("visibilitychange", syncHover);
+      syncHover();
+
+      function onTrackChange() {
+        progBar.toggleAttribute("data-glass-jump", true);
+      }
+      Spicetify.Player.addEventListener("songchange", onTrackChange);
+      const changes = new MutationObserver((records) => {
+        const durationChanged = records.some((record) => record.attributeName === "max");
+        if (durationChanged) updateTiming();
+        const now = performance.now();
+        const value = Number(range.getAttribute("value"));
+        // Allow normal playback up to 3x, but not a seek after a long pause.
+        const limit = Math.min(3500, (now - time) * 3 + 500);
+        const jump = durationChanged || value < last || value - last > limit;
+        progBar.toggleAttribute("data-glass-jump", jump);
+        last = value;
+        time = now;
+        if (hovered) updateTooltip();
+      });
+      const size = new ResizeObserver(updateTiming);
+      size.observe(progBar);
+      changes.observe(range, { attributeFilter: ["max", "value"] });
+      return () => {
+        size.disconnect();
+        changes.disconnect();
+        progBar.removeEventListener("pointerenter", syncHover);
+        progBar.removeEventListener("pointerleave", syncHover);
+        document.removeEventListener("visibilitychange", syncHover);
+        Spicetify.Player.removeEventListener("songchange", onTrackChange);
+        progBar.removeAttribute("data-glass-jump");
+      };
+    });
+
+    function syncVisibility() {
+      container.toggleAttribute("data-glass-hidden", document.hidden);
+    }
+    document.addEventListener("visibilitychange", syncVisibility);
+    syncVisibility();
+    return () => {
+      stopTiming();
+      document.removeEventListener("visibilitychange", syncVisibility);
+      tooltip.remove();
+    };
+  }
+
+  start();
+})();
