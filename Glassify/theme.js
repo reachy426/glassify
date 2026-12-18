@@ -48,7 +48,7 @@
 
   // Spotify can omit lang and split one lyric across several inline words.
   // Keep the original and translation in separate blocks, even in the same row.
-  // Script detection keeps Traditional Chinese on GenRyuMin without a lang tag.
+  // Detect the Chinese script when Spotify omits the language tag.
   const simplifiedOnly = new Set(
     "万与丑专业丛东丝丢两严丧个丰临为丽举么义乌乐乔习乡书买乱争于亏云亘亚产亩亲亵亸亿仅仆从仑仓仪们价众优会伛伞伟传伣伤伥伦伧伪伫体佣佥侠侣侥侦侧侨侩侪侬俣俦俨俩俪俫俭债倾偬偻偾偿傥傧储傩儿兑兖党兰关兴兹养" +
     "兽冁内冈册写军农冯冲决况冻净凄凉减凑凛几凤凫凭凯击凿刍刘则刚创删别刬刭刹刽刿剀剂剐剑剥剧劝办务劢动励劲劳势勋勚匀匦匮区医华协单卖占卢卤卧卫却厂厅历厉压厌厍厐厕厘厢厣厦厨厩厮县叁参叆叇双发变叙叠叶号叹叽" +
@@ -210,30 +210,20 @@
     return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
   }
 
-  function lyricBackground(element, scope) {
-    const style = getComputedStyle(element);
-    const names = scope === "cinema" ? ["--spice-main"] : ["--spice-main-elevated", "--spice-main"];
-    for (const name of names) {
-      const color = parseColor(style.getPropertyValue(name).trim());
-      if (color) return color;
-    }
-    return null;
-  }
-
-  function watchLyricContrast(root, scope) {
+  function watchLyricContrast(root) {
     const selector = '[style*="--lyrics-color-background"], [style*="--lyrics-color-active"]';
     let marked = new Set();
     function refresh() {
       const targets = new Set();
       if (root.matches(selector)) targets.add(root);
       for (const element of root.querySelectorAll(selector)) targets.add(element);
+      const background = targets.size && parseColor(getComputedStyle(document.documentElement).getPropertyValue("--spice-main"));
+      const lightBackground = background && luminance(background) > 0.5;
       for (const element of targets) {
-        const background = lyricBackground(element, scope);
         const colors = ["--lyrics-color-active", "--lyrics-color-inactive", "--lyrics-color-passed"]
           .map((name) => parseColor(element.style.getPropertyValue(name)))
           .filter(Boolean);
         const conflict = Boolean(background) && colors.some((color) => contrastRatio(color, background) < 3);
-        const lightBackground = Boolean(background) && luminance(background) > 0.5;
         element.toggleAttribute("data-glass-lyric-white", conflict && !lightBackground);
         element.toggleAttribute("data-glass-lyric-dark", conflict && lightBackground);
       }
@@ -247,6 +237,7 @@
 
     const observer = new MutationObserver(refresh);
     observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["style"] });
+    observer.observe(document.documentElement, { attributeFilter: ["data-glass-palette", "data-glass-light"] });
     refresh();
     return () => {
       observer.disconnect();
@@ -257,44 +248,65 @@
     };
   }
 
-  const appearanceKey = "glassify:appearance";
-  const modes = { system: "Follow System", light: "Nord Light", dark: "Glass Dark" };
-  const systemLight = matchMedia("(prefers-color-scheme: light)");
-  const saved = localStorage.getItem(appearanceKey);
-  let mode = Object.hasOwn(modes, saved) ? saved : "system";
+  // Spicetify exports color.ini with lowercase section names alongside colors.css.
+  const palettes = {
+    "grok day": "Grok Day", github: "GitHub", "nord light": "Nord Light",
+    "glass-dark": "Glass Dark", "solarized-dark": "Solarized Dark", urple: "Urple",
+    hardcore: "Hardcore", cyberpunk: "Cyberpunk", "adventure time": "Adventure Time",
+    "alien blood": "Alien Blood", "black metal": "Black Metal", c64: "C64", django: "Django",
+  };
 
-  function applyAppearance() {
-    const light = mode === "system" ? systemLight.matches : mode === "light";
-    document.documentElement.toggleAttribute("data-glass-light", light);
-  }
-
-  function syncAppearance() {
-    if (mode === "system") systemLight.addEventListener("change", applyAppearance);
-    else systemLight.removeEventListener("change", applyAppearance);
-    applyAppearance();
-  }
-  // Explicit CLI palettes take precedence without erasing the saved Glass-dark mode.
-  const scheme = globalThis.Spicetify?.Config?.color_scheme;
-  const fixedPalette = scheme && scheme.toLowerCase() !== "glass-dark";
-  if (fixedPalette) {
+  async function setupAppearance(api) {
+    const response = await fetch("/spicetify-config.json", { cache: "no-store" });
+    if (!response.ok) throw new Error(`Cannot load theme colors (${response.status})`);
+    const { schemes, scheme_name } = await response.json();
+    const base = (scheme_name || api.Config?.color_scheme || "Glass-dark").toLowerCase();
+    const key = base === "glass-dark" ? "glassify:appearance" : `glassify:appearance:${base}`;
+    const saved = localStorage.getItem(key);
+    const preference = saved === "light" ? "grok day" : saved === "dark" ? "glass-dark" : saved;
+    const fallback = base === "glass-dark" || !Object.hasOwn(palettes, base) ? "system" : base;
+    let mode = preference === "system" || Object.hasOwn(palettes, preference) ? preference : fallback;
+    const systemLight = matchMedia("(prefers-color-scheme: light)");
     const root = document.documentElement;
-    root.setAttribute("data-glass-palette", scheme);
-    const background = parseColor(getComputedStyle(root).getPropertyValue("--spice-main"));
-    root.toggleAttribute("data-glass-light", background && luminance(background) > 0.5);
-  } else {
-    syncAppearance();
-  }
+    const override = document.createElement("style");
+    document.head.append(override);
 
-  function registerAppearance(Menu) {
-    const options = Object.keys(modes);
-    const items = options.map((key) => new Menu.Item(modes[key], mode === key, () => {
-      if (key === mode) return;
-      mode = key;
-      localStorage.setItem(appearanceKey, mode);
-      syncAppearance();
-      items.forEach((item, index) => item.setState(options[index] === mode));
-    }));
-    new Menu.SubMenu("Appearance", items).register();
+    function applyAppearance() {
+      const name = mode === "system" ? (systemLight.matches ? "grok day" : "glass-dark") : mode;
+      const colors = schemes[name];
+      // Returning to the installed scheme restores colors.css, including local customizations.
+      override.textContent = name === base ? "" : ":root {" + Object.entries(colors).map(([token, hex]) => {
+        const value = parseInt(hex, 16);
+        const rgb = `${value >> 16},${(value >> 8) & 255},${value & 255}`;
+        return `--spice-${token}:#${hex.toLowerCase()};--spice-rgb-${token}:${rgb};`;
+      }).join("") + "}";
+      if (name === "glass-dark") root.removeAttribute("data-glass-palette");
+      else root.setAttribute("data-glass-palette", name);
+      root.toggleAttribute("data-glass-light", luminance(parseColor("#" + colors.main)) > 0.5);
+    }
+
+    function syncAppearance() {
+      if (mode === "system") systemLight.addEventListener("change", applyAppearance);
+      else systemLight.removeEventListener("change", applyAppearance);
+      applyAppearance();
+    }
+    syncAppearance();
+    if (!api.Menu) return;
+
+    const items = new Map();
+    for (const [name, label] of Object.entries({ system: "Follow System", ...palettes })) {
+      const item = new api.Menu.Item(label, mode === name, () => {
+        if (name === mode) return;
+        items.get(mode).setState(false);
+        mode = name;
+        localStorage.setItem(key, mode);
+        syncAppearance();
+        item.setState(true);
+      });
+      if (name === "system" || name === "nord light") item.divider = true;
+      items.set(name, item);
+    }
+    new api.Menu.SubMenu("Appearance", [...items.values()]).register();
   }
 
   function start(attempt = 0) {
@@ -314,7 +326,7 @@
       return;
     }
 
-    if (!fixedPalette && api.Menu) registerAppearance(api.Menu);
+    setupAppearance(api).catch((error) => console.warn("Glassify: appearance unavailable", error));
     watchCanvas();
     for (const selector of [
       '[data-testid="lyrics-container"]',
@@ -324,14 +336,13 @@
     ]) {
       watchSlot(document.body, selector, watchLyricLanguage);
     }
-    if (fixedPalette) {
-      for (const [selector, scope] of [
-        ["#lyrics-cinema", "cinema"],
-        ['[style*="--lyrics-color-messaging"]', "cinema"],
-        ['[data-testid="lyrics-npv-section"]', "sidebar"],
-      ]) {
-        watchSlot(document.body, selector, (root) => watchLyricContrast(root, scope));
-      }
+    for (const selector of [
+      '[data-testid="lyrics-container"]',
+      '[data-testid="lyrics-npv-section"]',
+      '#lyrics-cinema',
+      '[style*="--lyrics-color-messaging"]',
+    ]) {
+      watchSlot(document.body, selector, watchLyricContrast);
     }
     document.addEventListener(
       "click",

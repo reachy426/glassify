@@ -6,7 +6,7 @@ Glassify 是一款适用于 Spotify 桌面客户端的 [Spicetify](https://spice
 
 **原 `solarized` 用户：** 现在直接使用 `main`，无需单独下载配色分支。备份自定义修改后，用 `main` 的 `Glassify` 目录替换旧版的 `color.ini`、`user.css` 和 `theme.js` 三个文件。保留当前主题目录名和配色，运行 `spicetify apply`。若使用独立目录，请按[切换分支与配色](#切换分支与配色)选择新目录，再设置原配色。
 
-选择 Solarized Dark 或 Ghostty 配色后，歌词页与影院使用配色背景，侧栏歌词使用卡片底色。保留专辑取色；歌词对比度低于 3:1 时，深色背景改用白字，浅色背景改用主题文字色。
+歌词页、侧栏和全屏歌词固定使用主题主色，不随歌曲变化。Grok Day 的主色为 `#f5f5f5`。歌词文字保留专辑取色，对比度低于 3:1 时自动调整。中文界面和歌词优先使用对应地区的苹方字体。
 
 ## main 分支性能实测
 
@@ -106,30 +106,29 @@ spicetify config color_scheme
 
 执行所选命令后运行 `spicetify apply`。它会应用配置并重启 Spotify。不想中断播放可改用 `spicetify apply -n`，之后手动重启。只改配色不会切换分支；若出现 “Color scheme not found”，检查当前目录的 `color.ini`，再按上表恢复该分支的基础配色。
 
-#### main：深色、浅色、跟随系统
+#### main：直接在 Spotify 内切换全部配色
 
-`main` 使用 `Glass-dark` 时，点击 **头像 → Appearance** 可即时切换深色、浅色或跟随系统（默认）。系统浅色对应 Nord Light，深色对应 Glass Dark。选择保存在本机。
+打开 **头像 → Appearance**。菜单按以下顺序分组，勾选项为当前偏好。选择后界面、播放栏和歌词背景立即更新，重启后保留，无需终端或重新应用主题。
 
-下表另外 12 套配色优先于系统和已保存的外观，启用后不显示 Appearance 菜单。例如，终端选择 `"Nord Light"` 会固定浅色。要恢复菜单和之前的偏好，请在终端执行：
+- **Follow System**（默认）：跟随系统，浅色为 Grok Day，深色为 Glass Dark。
+- **浅色**：Grok Day、GitHub、Nord Light。
+- **深色**：Glass Dark、Solarized Dark、Urple、Hardcore、Cyberpunk、Adventure Time、Alien Blood、Black Metal、C64、Django。
 
-```sh
-spicetify config color_scheme Glass-dark
-spicetify apply
-```
+即使已通过终端设置其他基础配色，菜单也会一直显示。每套基础配色分别记住菜单选择。以下控制台命令适用于默认基础配色 `Glass-dark`。
 
 也可在终端运行一次 `spicetify enable-devtools`，然后在 **Spotify 桌面客户端** 按 macOS 的 `⌘⌥I` 或 Windows/Linux 的 `Ctrl+Shift+I`，进入 **Console**。以下是 JavaScript，不是终端命令；执行后会重新加载客户端，无需再运行 `spicetify apply`。
 
 | 外观 | Spotify 控制台命令（只运行一行） |
 | --- | --- |
 | Glass Dark（深色） | `localStorage.setItem("glassify:appearance", "dark"); location.reload();` |
-| Nord Light（浅色） | `localStorage.setItem("glassify:appearance", "light"); location.reload();` |
+| Grok Day（浅色） | `localStorage.setItem("glassify:appearance", "light"); location.reload();` |
 | Follow System（跟随系统） | `localStorage.setItem("glassify:appearance", "system"); location.reload();` |
 
 在 Console 运行 `localStorage.getItem("glassify:appearance") ?? "system"` 查看偏好；`document.documentElement.hasAttribute("data-glass-light")` 返回 `true` 表示当前为浅色。若没有 Appearance 菜单，确认选中的是 `main`，再运行 `spicetify config inject_theme_js 1` 和 `spicetify apply`。
 
 #### 三个分支通用：13 套配色
 
-`main`、`blurred` 和 `blur-all` 都包含 Glass Dark、Solarized Dark 和 11 套 Ghostty 配色。名称有空格时请保留引号。仅 `main` 的 `Glass-dark` 支持上述外观菜单。
+`main`、`blurred` 和 `blur-all` 都包含 Glass Dark、Solarized Dark 和 11 套 Ghostty 配色。名称有空格时请保留引号。`main` 用户可直接使用菜单；以下命令仅用于设置基础配色。
 
 | 配色 | 终端命令（选一条，然后执行 `spicetify apply`） | 背景 | 文字 | 强调色 | 顶栏播放键 |
 | --- | --- | --- | --- | --- | --- |
@@ -147,10 +146,10 @@ spicetify apply
 | C64 | `spicetify config color_scheme C64` | `#40318d` | `#f7f7f7` | `#bfce72` | `#67b6bd` |
 | Django | `spicetify config color_scheme Django` | `#0b2f20` | `#f8f8f8` | `#73da70` | `#ff943b` |
 
-例如，切到浅色 Nord Light：
+例如，切到浅色 Grok Day：
 
 ```sh
-spicetify config color_scheme "Nord Light"
+spicetify config color_scheme "Grok Day"
 spicetify apply
 ```
 

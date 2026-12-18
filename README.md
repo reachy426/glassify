@@ -6,7 +6,7 @@ Glassify is a [Spicetify](https://spicetify.app/) theme for Spotify desktop. On 
 
 **Moving from the retired `solarized` branch?** All its palettes now ship with `main`. Back up customizations, then replace `color.ini`, `user.css` and `theme.js` in your existing theme folder with the three files from `main`’s `Glassify` folder. Keep your folder name and scheme and run `spicetify apply`. For a separate folder, [switch branches](#switch-branches-and-colors) and reselect your scheme.
 
-With Solarized Dark or a Ghostty palette, lyrics and cinema use the page background and sidebar lyrics use the elevated surface. Album-derived lyric colors stay in place unless contrast drops below 3:1, when they switch to white on dark backgrounds or the palette text color on light backgrounds.
+Lyrics use the theme’s main background in the page, sidebar and fullscreen views, regardless of the track. Grok Day uses `#f5f5f5`. Album-derived lyric text colors stay in place unless contrast drops below 3:1. Chinese interface text and lyrics use the regional PingFang family when installed.
 
 ## Playback performance on `main`
 
@@ -105,30 +105,29 @@ The first two commands show the user data directory and active theme folder. `cu
 
 Run `spicetify apply` after your selection. This applies the configuration and restarts Spotify. To avoid interrupting playback, use `spicetify apply -n` instead and restart manually later. Changing the palette alone never switches branches. For “Color scheme not found”, check the active folder’s `color.ini` and restore the branch’s base scheme from the table.
 
-#### main: dark, light or follow the system
+#### main: switch all palettes in Spotify
 
-With `Glass-dark` on `main`, use **profile picture → Appearance** to choose Glass Dark, Nord Light or Follow System (default). Follow System switches between those two colors automatically. Your preference is saved locally.
+Open **profile picture → Appearance**. The check mark shows your selection. The interface, player and lyrics update immediately. Your choice survives restarts without a terminal command or reapplying the theme.
 
-The other 12 CLI palettes override the system and saved preference and hide the Appearance menu. For example, selecting `"Nord Light"` in Terminal pins that light palette. To restore the menu and your saved preference, run:
+- **Follow System** (default): Grok Day in light mode and Glass Dark in dark mode.
+- **Light**: Grok Day, GitHub, Nord Light.
+- **Dark**: Glass Dark, Solarized Dark, Urple, Hardcore, Cyberpunk, Adventure Time, Alien Blood, Black Metal, C64, Django.
 
-```sh
-spicetify config color_scheme Glass-dark
-spicetify apply
-```
+Appearance is available even if you selected a different base palette in Terminal. Each base remembers its own menu selection. The Console shortcuts below assume the default `Glass-dark` base.
 
 Alternatively, run `spicetify enable-devtools` once in Terminal. In **Spotify desktop**, press `Cmd+Option+I` on macOS or `Ctrl+Shift+I` on Windows/Linux and select **Console**. The following JavaScript commands reload the client. Do not run them in Terminal. No `spicetify apply` is needed.
 
 | Appearance | Spotify Console command (run one) |
 | --- | --- |
 | Glass Dark | `localStorage.setItem("glassify:appearance", "dark"); location.reload();` |
-| Nord Light | `localStorage.setItem("glassify:appearance", "light"); location.reload();` |
+| Grok Day | `localStorage.setItem("glassify:appearance", "light"); location.reload();` |
 | Follow System | `localStorage.setItem("glassify:appearance", "system"); location.reload();` |
 
 In Console, `localStorage.getItem("glassify:appearance") ?? "system"` shows your preference. `document.documentElement.hasAttribute("data-glass-light")` returns `true` when light mode is active. If Appearance is missing, check that you installed `main`, then run `spicetify config inject_theme_js 1` and `spicetify apply` in Terminal.
 
 #### All three branches: 13 color schemes
 
-`main`, `blurred` and `blur-all` include Glass Dark, Solarized Dark and 11 Ghostty palettes. Quote names containing spaces. Only `Glass-dark` on `main` enables the Appearance menu above.
+`main`, `blurred` and `blur-all` include Glass Dark, Solarized Dark and 11 Ghostty palettes. Quote names containing spaces. On `main`, these commands are optional and set the base palette.
 
 | Palette | Terminal command (choose one, then run `spicetify apply`) | Background | Text | Accent | Top-bar play |
 | --- | --- | --- | --- | --- | --- |
@@ -146,10 +145,10 @@ In Console, `localStorage.getItem("glassify:appearance") ?? "system"` shows your
 | C64 | `spicetify config color_scheme C64` | `#40318d` | `#f7f7f7` | `#bfce72` | `#67b6bd` |
 | Django | `spicetify config color_scheme Django` | `#0b2f20` | `#f8f8f8` | `#73da70` | `#ff943b` |
 
-For example, to switch to Nord Light:
+For example, to switch to Grok Day:
 
 ```sh
-spicetify config color_scheme "Nord Light"
+spicetify config color_scheme "Grok Day"
 spicetify apply
 ```
 

@@ -21,6 +21,9 @@ function schemeTokens(name) {
   return tokens;
 }
 
+const schemeNames = Array.from(readFileSync(join(theme, "color.ini"), "utf8").matchAll(/^\[(.+)\]$/gm), (match) => match[1]);
+const schemes = Object.fromEntries(schemeNames.map((name) => [name.toLowerCase(), schemeTokens(name)]));
+
 function schemeVars(name) {
   return Object.entries(schemeTokens(name))
     .map(([key, value]) => {
@@ -53,6 +56,7 @@ test.beforeEach(async ({ page }) => {
   await page.route("http://glassify.test/", (route) =>
     route.fulfill({ contentType: "text/html", body: `<!doctype html>${shell}` }),
   );
+  await page.route("http://glassify.test/spicetify-config.json", (route) => route.fulfill({ json: { schemes } }));
   await page.goto("http://glassify.test/");
   await page.addStyleTag({ content: "* { box-sizing: border-box } body { margin: 0 }" });
   await page.addStyleTag({ path: join(theme, "user.css") });
@@ -317,46 +321,117 @@ test("search hides hints and wraps suggestions in reading order only on wide win
   }
 });
 
+async function loadAppearance(page, base = "Glass-dark") {
+  await setScheme(page, base);
+  await page.evaluate(() => {
+    window.Spicetify.Menu = {
+      Item: class {
+        constructor(label, checked, choose) {
+          Object.assign(this, { label, checked, choose });
+        }
+        setState(checked) { this.checked = checked; }
+      },
+      SubMenu: class {
+        constructor(label, items) { this.label = label; this.items = items; }
+        register() { if (this.label === "Appearance") window.choices = this.items; }
+      },
+    };
+  });
+  await page.addStyleTag({ content: "body { background: var(--spice-main) }" });
+  await page.addStyleTag({ path: join(theme, "user.css") });
+  await page.addScriptTag({ path: join(theme, "theme.js") });
+  await page.waitForFunction(() => Boolean(window.choices));
+}
+
+function chooseAppearance(page, name) {
+  return page.evaluate((label) => window.choices.find((item) => item.label === label).choose(), name);
+}
+
 test("appearance follows live system changes unless a saved palette is selected", async ({ page }) => {
-  async function load() {
-    await setScheme(page, "Glass-dark");
-    await page.evaluate(() => {
-      window.Spicetify.Menu = {
-        Item: class {
-          constructor(label, checked, choose) {
-            Object.assign(this, { label, checked, choose });
-          }
-          setState(checked) { this.checked = checked; }
-        },
-        SubMenu: class {
-          constructor(label, items) { this.items = items; }
-          register() { window.choices = this.items; }
-        },
-      };
-    });
-    await page.addStyleTag({ content: "body { background: var(--spice-main) }" });
-    await page.addStyleTag({ path: join(theme, "user.css") });
-    await page.addScriptTag({ path: join(theme, "theme.js") });
-  }
-  const choose = (name) => page.evaluate((label) => window.choices.find((item) => item.label === label).choose(), name);
+  const choose = (name) => chooseAppearance(page, name);
   const background = (color) => expect(page.locator("body")).toHaveCSS("background-color", color);
-  const light = "rgb(229, 233, 240)", dark = "rgb(0, 0, 0)";
+  const light = "rgb(245, 245, 245)", dark = "rgb(0, 0, 0)";
   await page.emulateMedia({ colorScheme: "dark" });
-  await load();
+  await loadAppearance(page);
   await background(dark);
+  await page.evaluate(() => document.body.insertAdjacentHTML("beforeend", `
+    <div id="lyrics-cinema" style="background:red"><div id="line" style="--lyrics-color-background:red;--lyrics-color-active:white">歌詞</div></div>
+    <section data-testid="lyrics-container" style="--lyrics-color-background:red">歌词</section>
+    <aside data-testid="lyrics-npv-section" style="--lyrics-color-background:red">歌词</aside>`));
+  const line = page.locator("#line");
+  await expect(line).toHaveCSS("--lyrics-color-active", "white");
   await page.emulateMedia({ colorScheme: "light" });
   await background(light);
+  await expect(line).toHaveCSS("--lyrics-color-active", "#262626");
+  await line.evaluate((e) => e.style.setProperty("--lyrics-color-background", "blue"));
+  await expect(line).toHaveCSS("--lyrics-color-background", "#f5f5f5");
+  for (const selector of ["#lyrics-cinema", '[data-testid="lyrics-container"]', '[data-testid="lyrics-npv-section"]']) {
+    await expect(page.locator(selector)).toHaveCSS("background-color", light);
+  }
   await choose("Glass Dark");
   await background(dark);
+  await expect(line).toHaveCSS("--lyrics-color-background", "#000000");
+  await expect(line).toHaveCSS("--lyrics-color-active", "white");
   await page.reload();
-  await load();
+  await loadAppearance(page);
   await background(dark);
-  await choose("Nord Light");
+  await choose("Grok Day");
   await page.emulateMedia({ colorScheme: "dark" });
   await background(light);
   await choose("Follow System");
   await background(dark);
   expect(await page.evaluate(() => window.choices.filter((item) => item.checked).map((item) => item.label))).toEqual(["Follow System"]);
+});
+
+test("Appearance switches every palette and lyric surface without reloading, even with a CLI palette", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await loadAppearance(page, "Solarized-dark");
+  const selected = () => page.evaluate(() => window.choices.filter((item) => item.checked).map((item) => item.label));
+  expect(await selected()).toEqual(["Solarized Dark"]);
+  await page.evaluate(() => document.body.insertAdjacentHTML("beforeend", `
+    <div id="lyrics-cinema" style="--lyrics-color-background:red;--lyrics-color-active:#666666">歌詞</div>
+    <aside data-testid="lyrics-npv-section" style="--lyrics-color-background:blue">Lyrics</aside>`));
+  const cinema = page.locator("#lyrics-cinema");
+  const sidebar = page.locator('[data-testid="lyrics-npv-section"]');
+  for (const name of schemeNames) {
+    const label = name.replace("-dark", " Dark");
+    await chooseAppearance(page, label);
+    expect(await selected()).toEqual([label]);
+    const tokens = schemeTokens(name);
+    const expected = Object.entries(tokens).flatMap(([key, value]) => [
+      ["--spice-" + key, "#" + value],
+      ["--spice-rgb-" + key, value.match(/../g).map((pair) => parseInt(pair, 16)).join(",")],
+    ]);
+    const actual = await page.evaluate((keys) => {
+      const style = getComputedStyle(document.documentElement);
+      return keys.map((key) => [key, style.getPropertyValue(key).replaceAll(" ", "").toLowerCase()]);
+    }, expected.map(([key]) => key));
+    expect(actual, label).toEqual(expected);
+    await expect(cinema).toHaveCSS("--lyrics-color-background", "#" + tokens.main);
+    await expect(sidebar).toHaveCSS("--lyrics-color-background", "#" + tokens.main);
+    await expect(page.locator("html")).toHaveCSS("color-scheme", ["Grok Day", "GitHub", "Nord Light"].includes(name) ? "light" : "dark");
+  }
+  await chooseAppearance(page, "Glass Dark");
+  await expect(cinema).toHaveCSS("--lyrics-color-active", "#666666");
+  await chooseAppearance(page, "C64");
+  await expect(cinema).toHaveCSS("--lyrics-color-active", "#ffffff");
+  await page.reload();
+  await loadAppearance(page, "Solarized-dark");
+  expect(await selected()).toEqual(["C64"]);
+  await expect(page.locator("html")).toHaveCSS("--spice-main", "#40318d");
+  await chooseAppearance(page, "Follow System");
+  await expect(page.locator("html")).toHaveCSS("--spice-main", "#f5f5f5");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(page.locator("html")).toHaveCSS("--spice-main", "#000000");
+});
+
+test("previous light and dark choices still select the corresponding menu items", async ({ page }) => {
+  for (const [mode, label] of [["light", "Grok Day"], ["dark", "Glass Dark"]]) {
+    await page.evaluate((value) => localStorage.setItem("glassify:appearance", value), mode);
+    await page.reload();
+    await loadAppearance(page);
+    expect(await page.evaluate(() => window.choices.find((item) => item.checked).label)).toBe(label);
+  }
 });
 
 test("profile updates collapse when empty and stay compact when populated", async ({ page }) => {
@@ -412,6 +487,7 @@ test("lyrics use Solarized backgrounds and album colors with white fallback", as
     );
   });
   await page.addScriptTag({ path: join(theme, "theme.js") });
+  await expect(page.locator("html")).toHaveAttribute("data-glass-palette", "solarized-dark");
   const lyricVars = await page.locator("#cinema").evaluate((e) => {
     const style = getComputedStyle(e);
     return [
@@ -426,7 +502,7 @@ test("lyrics use Solarized backgrounds and album colors with white fallback", as
   await expect(page.locator("#cinema")).not.toHaveAttribute("data-glass-lyric-white");
   expect(
     await page.locator("#preview").evaluate((e) => getComputedStyle(e).getPropertyValue("--lyrics-color-background").trim()),
-  ).toBe("#073642");
+  ).toBe("#002b36");
   await expect(page.locator("#preview")).not.toHaveAttribute("data-glass-lyric-white");
   expect(
     await page.locator("#cinema-lyrics").evaluate((e) => getComputedStyle(e).getPropertyValue("--lyrics-color-background").trim()),
@@ -441,7 +517,7 @@ test("lyrics use Solarized backgrounds and album colors with white fallback", as
       style.getPropertyValue("--cinema-mode-bg-image").trim(),
     ];
   });
-  expect(cinemaArt).toEqual(["#002b36", "#002b36", "#073642", "linear-gradient(transparent, transparent)"]);
+  expect(cinemaArt).toEqual(["#002b36", "#002b36", "#002b36", "linear-gradient(transparent, transparent)"]);
 
   await page.locator("#cinema").evaluate((e) => {
     e.style.setProperty("--lyrics-color-active", "#002b36");
@@ -551,7 +627,7 @@ test("kana selects Japanese Han per lyric block, including reused lines and tran
       <div id="lyrics-cinema"><p>ついに時は来た</p></div>`);
   });
   const jp = /^"GenRyuMin2 JP",/;
-  const cn = /FZLanTingHeiS-EL-GB/;
+  const cn = /PingFang SC/;
   for (const selector of ["#han", "p[lang=ja]", "aside p", "#lyrics-cinema p"]) {
     await expect(page.locator(selector)).toHaveCSS("font-family", jp);
   }
@@ -604,6 +680,7 @@ test("interface and lyrics use Neue Montreal Bold and per-locale Chinese fonts",
         <div id="lyric-idle" class="MFEBmMwUCW5Qmg8VwGim tixQoLB1xUrPglVJ91J4">Hello 123</div>
         <div id="lyric-active" class="MFEBmMwUCW5Qmg8VwGim xp5WpqjB3u9hFHWKn2aE">Hello 123</div>
         <p id="lyric-hans">简体歌词</p>
+        <p id="lyric-hant-mo" lang="zh-MO">繁體歌詞</p>
         <p id="script-hant">這世界只有我們</p>
         <div id="script-lines"><span>這</span><span>樣</span></div>
       </section>
@@ -614,17 +691,20 @@ test("interface and lyrics use Neue Montreal Bold and per-locale Chinese fonts",
         <p lang="zh-HK" id="lyric-hant-hk">繁體歌詞</p>
       </section>`);
   });
-  await expect(page.locator("#ui-hans")).toHaveCSS("font-family", /FZLanTingHeiS-EL-GB.*GenRyuMin2 TC/);
+  await expect(page.locator("#ui-hans")).toHaveCSS("font-family", /PingFang SC.*PingFang TC/);
   await expect(page.locator("#ui-ja")).toHaveCSS("font-family", /Hiragino Sans/);
   await expect(page.locator("#lyric-latin")).toHaveCSS("font-family", /"Black OLED Lyrics", "Neue Montreal"/);
   await expect(page.locator("#lyric-idle")).toHaveCSS("font-weight", "400");
   await expect(page.locator("#lyric-active")).toHaveCSS("font-weight", "700");
-  await expect(page.locator("#lyric-hans")).toHaveCSS("font-family", /FZLanTingHeiS-EL-GB.*GenRyuMin2 TC/);
-  for (const id of ["#ui-hant", "#ui-hant-hk", "#ui-hant-mo", "#lyric-hant", "#lyric-hant-hk"]) {
-    await expect(page.locator(id)).toHaveCSS("font-family", /GenRyuMin2 TC.*FZLanTingHeiS-EL-GB/);
+  await expect(page.locator("#lyric-hans")).toHaveCSS("font-family", /PingFang SC.*PingFang TC/);
+  for (const id of ["#ui-hant", "#lyric-hant", "#script-hant", "#script-lines"]) {
+    await expect(page.locator(id)).toHaveCSS("font-family", /PingFang TC.*PingFang SC/);
   }
-  await expect(page.locator("#script-hant")).toHaveCSS("font-family", /GenRyuMin2 TC.*FZLanTingHeiS-EL-GB/);
-  await expect(page.locator("#script-lines")).toHaveCSS("font-family", /GenRyuMin2 TC.*FZLanTingHeiS-EL-GB/);
+  for (const region of ["HK", "MO"]) {
+    for (const type of ["ui", "lyric"]) {
+      await expect(page.locator(`#${type}-hant-${region.toLowerCase()}`)).toHaveCSS("font-family", new RegExp(`PingFang ${region}.*PingFang TC`));
+    }
+  }
 });
 
 test("fullscreen lyrics detect kana while regular lyrics remain mounted", async ({ page }) => {
