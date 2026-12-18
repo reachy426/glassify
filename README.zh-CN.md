@@ -1,6 +1,6 @@
 # Glassify
 
-[English](README.md) · 简体中文
+[English](README.md) · 简体中文 · [全部主题与配色安装指南](INSTALL.md)
 
 Glassify 是一款适用于 Spotify 桌面客户端的 [Spicetify](https://spicetify.app/) 主题。你可以展开资料库、折叠为封面栏，或让它完全隐藏。浮动播放栏始终居中，不会随侧栏宽度改变。
 
