@@ -4,21 +4,20 @@ English · [简体中文](README.zh-CN.md)
 
 Glassify is a [Spicetify](https://spicetify.app/) theme for Spotify desktop. **blurred** uses a continuous glass surface across the top bar and side rails. When Spotify loses focus, the glass clears and the page dims by 80%.
 
-## Playback performance on `main`
+## Playback performance on the glass branches
 
-These measurements cover `main` only, not the two glass branches. The full player used **25.5% CPU** during idle playback. The compact player used slightly less CPU while scrolling.
+| Branch | Idle playback | Unfocused | Recent searches | Scrolling | RSS range (MiB) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `blurred` | 40.8% | 15.0% | 45.3% | 108.1% | 1690–1918 |
+| `blur-all` | 43.7% | 20.3% | 44.7% | 107.3% | 1780–1997 |
 
-| Scenario | Previous run (full) | Full player | Compact player |
-| --- | ---: | ---: | ---: |
-| Idle playback | 32.6% | 25.5% | 27.9% |
-| Unfocused | 14.1% | 12.8% | 15.1% |
-| Recent searches | 32.4% | 27.5% | 28.0% |
-| Scrolling | 81.1% | 85.0% | 81.4% |
-| RSS (MiB) | 1775–2035 | 1315–1374 | 1282–1379 |
+**Compared with stock Spotify (separate run, full player):** `blurred` used 41.7% CPU during idle playback, 14.7 percentage points above stock (27.0%). While scrolling it used 120.6%, 16.6 points above stock (104.0%). These differences include Spicetify itself.
 
-**Setup:** Apple M5 Pro, macOS 27.3, Spotify 1.3.14.3042. Home was 1056 × 672 CSS pixels with the cover rail visible, the right panel collapsed and no video playing. Both player modes used the same track at zero volume, 30 recent searches and a scroll of 780 px down and back each second.
+**Design goal: ultra-fast scrolling.** On this Mac, `blurred` received 100–104 animation frame callbacks per second versus 107–111 for stock Spotify. These are browser callbacks, not displayed frames. This comparison used two passes for stock and three for the theme, separate from the table above. Each scenario ran for two seconds per pass; CPU values are medians of one-second samples.
 
-**Reading the table:** CPU includes Spotify and its helpers. 100% means one core. Each CPU value is the median of four one-second samples over two passes. RSS is the range of combined resident memory across scenarios and can count shared pages twice. Caches and system load vary between runs.
+**Setup:** Apple M5 Pro, macOS 27.3, Spotify 1.3.14.3042. Music played on Home in a 1056 × 672 CSS pixel window, with the cover rail, full player and collapsed right panel. No video was playing. Search showed 30 entries. Scrolling moved 780 px down and back each second.
+
+**How to read the numbers:** CPU is the median of four one-second samples per cell, collected in two passes in reverse order. It includes Spotify and its helpers, not just the theme. 100% means one CPU core. The RSS range shows the lowest and highest combined resident memory readings across scenarios; caches vary and shared pages can be counted twice. These short samples do not measure GPU use or battery life.
 
 ## Choose a branch
 
