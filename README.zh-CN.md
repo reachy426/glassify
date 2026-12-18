@@ -24,10 +24,10 @@ Glassify 是一款适用于 Spotify 桌面客户端的 [Spicetify](https://spice
 | 分支 | Spotify 在前台 | 切换到其他应用后 |
 | --- | --- | --- |
 | [blur-all](https://github.com/reachy426/glassify/tree/blur-all) | 顶栏、侧栏和播放栏使用玻璃效果 | 保留玻璃效果，页面不变暗 |
-| [blurred](https://github.com/reachy426/glassify/tree/blurred) | 顶栏、侧栏和播放栏使用玻璃效果 | 关闭玻璃效果，压暗主内容 |
+| [blurred](https://github.com/reachy426/glassify/tree/blurred) | 顶栏、侧栏和播放栏使用玻璃效果 | 关闭玻璃效果，仅深色配色压暗主内容 |
 | [main](https://github.com/reachy426/glassify/tree/main)（默认） | 仅完整播放栏保留玻璃效果。展开资料库时压暗主内容，播放栏自动收缩 | 关闭玻璃效果，压暗主内容 |
 
-**blurred**：顶栏与两侧窄栏共用一层连续玻璃。切换到其他应用后，玻璃消失，主内容压暗 80%。
+**blurred**：顶栏与两侧窄栏共用一层连续玻璃。切换到其他应用后，玻璃消失，仅深色配色压暗 80%。
 
 ![每周新发现：吸顶曲目表头和完整玻璃播放栏](Screenshots/playlist.png)
 
@@ -64,6 +64,8 @@ Glassify 是一款适用于 Spotify 桌面客户端的 [Spicetify](https://spice
 - 主页筛选按钮独立浮在内容上方。macOS 上的导航按钮与窗口控制按钮对齐。
 
 ## 安装
+
+默认使用 `Glass-dark`。另有 12 套配色可与玻璃效果搭配，见[全部配色与切换命令](https://github.com/reachy426/glassify/blob/main/INSTALL.md)。
 
 ### 手动安装
 
