@@ -4,6 +4,20 @@ English · [简体中文](README.zh-CN.md)
 
 Glassify is a [Spicetify](https://spicetify.app/) theme for Spotify desktop. **blurred** uses a continuous glass surface across the top bar and side rails. When Spotify loses focus, the glass clears and the page dims by 80%. Dark and light schemes are included.
 
+## Performance during playback
+
+On this Mac, `main` used about **25% less CPU while scrolling** than either glass branch. If you prefer glass, `blurred` came close to `main` when another app had focus. Choose `blur-all` to keep the glass visible instead.
+
+| Branch | Idle playback | Unfocused | Recent searches | Scrolling | RSS range (MiB) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `main` | 32.6% | 14.1% | 32.4% | 81.1% | 1775–2035 |
+| `blurred` | 40.8% | 15.0% | 45.3% | 108.1% | 1690–1918 |
+| `blur-all` | 43.7% | 20.3% | 44.7% | 107.3% | 1780–1997 |
+
+**Setup:** Apple M5 Pro, macOS 27.3, Spotify 1.3.14.3042. Music played on Home in a 1056 × 672 CSS pixel window, with the cover rail, full player and collapsed right panel. No video was playing. Search showed 30 entries. Scrolling moved 780 px down and back each second.
+
+**How to read the numbers:** CPU is the median of four one-second samples per cell, collected in two passes in reverse order. It includes Spotify and its helpers, not just the theme. 100% means one CPU core. The RSS range shows the lowest and highest combined resident memory readings across scenarios; caches vary and shared pages can be counted twice. These short samples do not measure GPU use or battery life.
+
 ## Choose a branch
 
 | Branch | Spotify focused | Spotify unfocused |
@@ -14,6 +28,11 @@ Glassify is a [Spicetify](https://spicetify.app/) theme for Spotify desktop. **b
 
 On **main**, the page dims by 15% with the cover rail, 25% with the full library and 50% when you switch apps. Hiding the library restores full brightness. Opening search darkens the background further. With the rail visible or the library hidden, scrolling reveals a gradient inside the top bar.
 
+![Discover Weekly with a pinned track header and full glass player](Screenshots/playlist.png)
+
+![Expanded library over Discover Weekly with compact playback controls](Screenshots/library.png)
+
+![Two columns of recent searches over a blurred window](Screenshots/search.png)
 
 ## What’s different
 
