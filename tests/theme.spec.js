@@ -465,8 +465,8 @@ test("kana selects Japanese Han per lyric block, including reused lines and tran
       <aside data-testid="lyrics-npv-section"><p>飛ばし読み</p></aside>
       <div id="lyrics-cinema"><p>ついに時は来た</p></div>`);
   });
-  const jp = /Black OLED Lyric JP/;
-  const cn = /Black OLED Lyric Han/;
+  const jp = /^"GenRyuMin2 JP",/;
+  const cn = /FZLanTingHeiS-EL-GB/;
   for (const selector of ["#han", "p[lang=ja]", "aside p", "#lyrics-cinema p"]) {
     await expect(page.locator(selector)).toHaveCSS("font-family", jp);
   }
@@ -475,6 +475,72 @@ test("kana selects Japanese Han per lyric block, including reused lines and tran
   await expect(page.locator("#original")).toHaveCSS("font-family", cn);
   await page.locator("#original").evaluate((line) => line.firstChild.data = "序章の序章");
   await expect(page.locator("#original")).toHaveCSS("font-family", jp);
+});
+
+test("Japanese lyrics keep one Mincho family across highlighted words and weights", async ({ page }) => {
+  await start(page);
+  await page.evaluate(() => {
+    document.body.lang = "zh-CN";
+    document.body.insertAdjacentHTML("beforeend", `
+      <section data-testid="lyrics-container">
+        <div id="idle">誰もが</div>
+        <div id="active" class="MFEBmMwUCW5Qmg8VwGim xp5WpqjB3u9hFHWKn2aE">
+          <span dir="auto">誰</span><span dir="auto">もが</span><span>、カナ ABC 12</span>
+        </div>
+        <p lang="ja-JP">東京</p>
+        <p id="translated">每个人</p>
+      </section>`);
+  });
+  for (const selector of ["#idle", "#active span:first-child", "#active span:nth-child(2)", "#active span:last-child", "p[lang=ja-JP]"]) {
+    await expect(page.locator(selector)).toHaveCSS("font-family", /^"GenRyuMin2 JP",/);
+  }
+  await expect(page.locator("#idle")).toHaveCSS("font-weight", "400");
+  await expect(page.locator("#active span").first()).toHaveCSS("font-weight", "700");
+  await expect(page.locator("#translated")).not.toHaveCSS("font-family", /GenRyuMin2 JP/);
+});
+
+test("interface and lyrics use Neue Montreal Bold and per-locale Chinese fonts", async ({ page }) => {
+  const css = readFileSync(join(theme, "user.css"), "utf8");
+  expect(css).toMatch(/font-family: "Black OLED Lyrics";\s+src: local\("NeueMontreal-Regular"\);\s+font-weight: 400;/);
+  expect(css).toMatch(/font-family: "Black OLED Lyrics";\s+src: local\("NeueMontreal-Bold"\);\s+font-weight: 700;/);
+  expect(css).not.toContain("ACaslonPro");
+  expect(css).not.toContain("FZLTKSK");
+
+  await start(page);
+  await page.evaluate(() => {
+    document.body.insertAdjacentHTML("beforeend", `
+      <div id="ui-hans" lang="zh-CN">界面简体 123</div>
+      <div id="ui-hant" lang="zh-TW">介面繁體 123</div>
+      <div id="ui-hant-hk" lang="zh-HK">介面繁體 123</div>
+      <div id="ui-hant-mo" lang="zh-MO">介面繁體 123</div>
+      <div id="ui-ja" lang="ja">日本語 123</div>
+      <section data-testid="lyrics-container" id="lyrics-cn">
+        <p id="lyric-latin">Hello 123</p>
+        <div id="lyric-idle" class="MFEBmMwUCW5Qmg8VwGim tixQoLB1xUrPglVJ91J4">Hello 123</div>
+        <div id="lyric-active" class="MFEBmMwUCW5Qmg8VwGim xp5WpqjB3u9hFHWKn2aE">Hello 123</div>
+        <p id="lyric-hans">简体歌词</p>
+        <p id="script-hant">這世界只有我們</p>
+        <div id="script-lines"><span>這</span><span>樣</span></div>
+      </section>
+      <section data-testid="lyrics-container" id="lyrics-tw" lang="zh-TW">
+        <p id="lyric-hant">繁體歌詞</p>
+      </section>
+      <section data-testid="lyrics-container" id="lyrics-mixed">
+        <p lang="zh-HK" id="lyric-hant-hk">繁體歌詞</p>
+      </section>
+`);
+  });
+  await expect(page.locator("#ui-hans")).toHaveCSS("font-family", /FZLanTingHeiS-EL-GB.*GenRyuMin2 TC/);
+  await expect(page.locator("#ui-ja")).toHaveCSS("font-family", /Hiragino Sans/);
+  await expect(page.locator("#lyric-latin")).toHaveCSS("font-family", /"Black OLED Lyrics", "Neue Montreal"/);
+  await expect(page.locator("#lyric-idle")).toHaveCSS("font-weight", "400");
+  await expect(page.locator("#lyric-active")).toHaveCSS("font-weight", "700");
+  await expect(page.locator("#lyric-hans")).toHaveCSS("font-family", /FZLanTingHeiS-EL-GB.*GenRyuMin2 TC/);
+  for (const id of ["#ui-hant", "#ui-hant-hk", "#ui-hant-mo", "#lyric-hant", "#lyric-hant-hk"]) {
+    await expect(page.locator(id)).toHaveCSS("font-family", /GenRyuMin2 TC.*FZLanTingHeiS-EL-GB/);
+  }
+  await expect(page.locator("#script-hant")).toHaveCSS("font-family", /GenRyuMin2 TC.*FZLanTingHeiS-EL-GB/);
+  await expect(page.locator("#script-lines")).toHaveCSS("font-family", /GenRyuMin2 TC.*FZLanTingHeiS-EL-GB/);
 });
 
 test("fullscreen lyrics detect kana while regular lyrics remain mounted", async ({ page }) => {
@@ -486,7 +552,7 @@ test("fullscreen lyrics detect kana while regular lyrics remain mounted", async 
       <div id="lyrics-cinema"></div>`);
   });
   await start(page);
-  const jp = /Black OLED Lyric JP/;
+  const jp = /^"GenRyuMin2 JP",/;
   await expect(page.locator("#regular p")).toHaveCSS("font-family", jp);
 
   await page.locator("#lyrics-cinema").evaluate((root) => {

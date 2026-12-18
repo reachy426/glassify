@@ -109,12 +109,70 @@ spicetify apply
 
 首次使用若提示需要备份，把第二条命令换成 `spicetify backup apply`。
 
-要切换其他内置配色，修改配色名后重新应用：
+### 切换分支与配色
+
+**先确认安装位置。** 在终端或 PowerShell 运行：
 
 ```sh
-spicetify config color_scheme Urple   # 或 "Grok Day"、Hardcore
+spicetify path userdata
+spicetify path -s folder
+spicetify config current_theme
+spicetify config color_scheme
+```
+
+第一条显示用户数据目录，第二条显示当前主题目录。`current_theme` 是 `Themes` 下的目录名，不是 Git 分支名。单独安装时沿用上面的 `Glassify`；要并存多个版本，把各 ZIP 内层的 `Glassify` 分别复制并改名为下表中的 `Glassify-main` 等。每个目录应直接包含 `color.ini`、`user.css` 和 `theme.js`。已有其他目录名时，替换命令中的目录名即可。
+
+| 分支下载 | 终端命令（按示例目录名，选一条） |
+| --- | --- |
+| [main](https://github.com/reachy426/glassify/archive/refs/heads/main.zip) | `spicetify config current_theme Glassify-main color_scheme Glass-dark inject_css 1 replace_colors 1 inject_theme_js 1` |
+| [solarized](https://github.com/reachy426/glassify/archive/refs/heads/solarized.zip) | `spicetify config current_theme Glassify-solarized color_scheme Solarized-dark inject_css 1 replace_colors 1 inject_theme_js 1` |
+| [blurred](https://github.com/reachy426/glassify/archive/refs/heads/blurred.zip) | `spicetify config current_theme Glassify-blurred color_scheme Glass-dark inject_css 1 replace_colors 1 inject_theme_js 1` |
+| [blur-all](https://github.com/reachy426/glassify/archive/refs/heads/blur-all.zip) | `spicetify config current_theme Glassify-blur-all color_scheme Glass-dark inject_css 1 replace_colors 1 inject_theme_js 1` |
+
+执行所选命令后运行 `spicetify apply`。它会应用配置并重启 Spotify。不想中断播放可改用 `spicetify apply -n`，之后手动重启。只改配色不会切换分支；若出现 “Color scheme not found”，检查当前目录的 `color.ini`，再按上表恢复该分支的基础配色。
+
+#### main：深色、浅色、跟随系统
+
+`main` 的 `color.ini` 只有 `Glass-dark`，三种模式都保留这个值。点击 **头像 → Appearance** 即时切换，默认跟随系统，选择保存在本机。这里的 **Nord Light** 不是终端配色名。
+
+也可在终端运行一次 `spicetify enable-devtools`，然后在 **Spotify 桌面客户端** 按 macOS 的 `⌘⌥I` 或 Windows/Linux 的 `Ctrl+Shift+I`，进入 **Console**。以下是 JavaScript，不是终端命令；执行后会重新加载客户端，无需再运行 `spicetify apply`。
+
+| 外观 | Spotify 控制台命令（只运行一行） |
+| --- | --- |
+| Glass Dark（深色） | `localStorage.setItem("glassify:appearance", "dark"); location.reload();` |
+| Nord Light（浅色） | `localStorage.setItem("glassify:appearance", "light"); location.reload();` |
+| Follow System（跟随系统） | `localStorage.setItem("glassify:appearance", "system"); location.reload();` |
+
+在 Console 运行 `localStorage.getItem("glassify:appearance") ?? "system"` 查看偏好；`document.documentElement.hasAttribute("data-glass-light")` 返回 `true` 表示当前为浅色。若没有 Appearance 菜单，确认选中的是 `main`，再运行 `spicetify config inject_theme_js 1` 和 `spicetify apply`。
+
+#### solarized、blurred、blur-all：固定配色
+
+这三个分支共享 12 套配色。`solarized` 默认为 `Solarized-dark`；`blurred` 和 `blur-all` 另有默认的 `Glass-dark`。保留含空格名称的引号。
+
+| 配色 | 终端命令（选一条，然后执行 `spicetify apply`） |
+| --- | --- |
+| Glass-dark（仅两个玻璃分支） | `spicetify config color_scheme Glass-dark` |
+| Grok Day（浅色） | `spicetify config color_scheme "Grok Day"` |
+| GitHub（浅色） | `spicetify config color_scheme GitHub` |
+| Nord Light（浅色） | `spicetify config color_scheme "Nord Light"` |
+| Solarized-dark | `spicetify config color_scheme Solarized-dark` |
+| Urple | `spicetify config color_scheme Urple` |
+| Hardcore | `spicetify config color_scheme Hardcore` |
+| Cyberpunk | `spicetify config color_scheme Cyberpunk` |
+| Adventure Time | `spicetify config color_scheme "Adventure Time"` |
+| Alien Blood | `spicetify config color_scheme "Alien Blood"` |
+| Black Metal | `spicetify config color_scheme "Black Metal"` |
+| C64 | `spicetify config color_scheme C64` |
+| Django | `spicetify config color_scheme Django` |
+
+例如，切到浅色 Nord Light：
+
+```sh
+spicetify config color_scheme "Nord Light"
 spicetify apply
 ```
+
+**日文歌词字体：** 在系统中安装源流明朝 `GenRyuMin2 JP` 常规和粗体后重启 Spotify。主题不附带字体。标记为日文或含假名的歌词整句使用 JP 字族，当前句加粗；未安装时回退到系统字体。
 
 ### AI 安装提示词
 

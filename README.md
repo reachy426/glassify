@@ -108,12 +108,70 @@ spicetify apply
 
 If Spicetify asks for a first backup, replace the second command with `spicetify backup apply`.
 
-To use another bundled palette, change the scheme and apply again:
+### Switch branches and colors
+
+**Check your installation first.** Run in Terminal or PowerShell:
 
 ```sh
-spicetify config color_scheme Urple   # or "Grok Day", Hardcore
+spicetify path userdata
+spicetify path -s folder
+spicetify config current_theme
+spicetify config color_scheme
+```
+
+The first two commands show the user data directory and active theme folder. `current_theme` is the folder name under `Themes`, not a Git branch. For a single installation, keep `Glassify` as above. To keep versions side by side, copy the inner `Glassify` folder from each ZIP and rename it to match the table, e.g. `Glassify-main`. Each folder must directly contain `color.ini`, `user.css` and `theme.js`. Substitute your actual folder names if different.
+
+| Branch download | Terminal command (example folder names; choose one) |
+| --- | --- |
+| [main](https://github.com/reachy426/glassify/archive/refs/heads/main.zip) | `spicetify config current_theme Glassify-main color_scheme Glass-dark inject_css 1 replace_colors 1 inject_theme_js 1` |
+| [solarized](https://github.com/reachy426/glassify/archive/refs/heads/solarized.zip) | `spicetify config current_theme Glassify-solarized color_scheme Solarized-dark inject_css 1 replace_colors 1 inject_theme_js 1` |
+| [blurred](https://github.com/reachy426/glassify/archive/refs/heads/blurred.zip) | `spicetify config current_theme Glassify-blurred color_scheme Glass-dark inject_css 1 replace_colors 1 inject_theme_js 1` |
+| [blur-all](https://github.com/reachy426/glassify/archive/refs/heads/blur-all.zip) | `spicetify config current_theme Glassify-blur-all color_scheme Glass-dark inject_css 1 replace_colors 1 inject_theme_js 1` |
+
+Run `spicetify apply` after your selection. This applies the configuration and restarts Spotify. To avoid interrupting playback, use `spicetify apply -n` instead and restart manually later. Changing the palette alone never switches branches. For “Color scheme not found”, check the active folder’s `color.ini` and restore the branch’s base scheme from the table.
+
+#### main: dark, light or follow the system
+
+Keep `Glass-dark` for all three modes. It is the only entry in `main`’s `color.ini`. Use **profile picture → Appearance** for an instant change. The default is **Follow System** and your choice is saved locally. **Nord Light** here is not a CLI scheme name.
+
+Alternatively, run `spicetify enable-devtools` once in Terminal. In **Spotify desktop**, press `Cmd+Option+I` on macOS or `Ctrl+Shift+I` on Windows/Linux and select **Console**. The following JavaScript commands reload the client. Do not run them in Terminal. No `spicetify apply` is needed.
+
+| Appearance | Spotify Console command (run one) |
+| --- | --- |
+| Glass Dark | `localStorage.setItem("glassify:appearance", "dark"); location.reload();` |
+| Nord Light | `localStorage.setItem("glassify:appearance", "light"); location.reload();` |
+| Follow System | `localStorage.setItem("glassify:appearance", "system"); location.reload();` |
+
+In Console, `localStorage.getItem("glassify:appearance") ?? "system"` shows your preference. `document.documentElement.hasAttribute("data-glass-light")` returns `true` when light mode is active. If Appearance is missing, check that you installed `main`, then run `spicetify config inject_theme_js 1` and `spicetify apply` in Terminal.
+
+#### solarized, blurred and blur-all: fixed palettes
+
+All three branches share 12 palettes. `solarized` defaults to `Solarized-dark`. Both `blurred` and `blur-all` also include their default `Glass-dark`. Keep the quotes around names with spaces.
+
+| Palette | Terminal command (choose one, then run `spicetify apply`) |
+| --- | --- |
+| Glass-dark (glass branches only) | `spicetify config color_scheme Glass-dark` |
+| Grok Day (light) | `spicetify config color_scheme "Grok Day"` |
+| GitHub (light) | `spicetify config color_scheme GitHub` |
+| Nord Light (light) | `spicetify config color_scheme "Nord Light"` |
+| Solarized-dark | `spicetify config color_scheme Solarized-dark` |
+| Urple | `spicetify config color_scheme Urple` |
+| Hardcore | `spicetify config color_scheme Hardcore` |
+| Cyberpunk | `spicetify config color_scheme Cyberpunk` |
+| Adventure Time | `spicetify config color_scheme "Adventure Time"` |
+| Alien Blood | `spicetify config color_scheme "Alien Blood"` |
+| Black Metal | `spicetify config color_scheme "Black Metal"` |
+| C64 | `spicetify config color_scheme C64` |
+| Django | `spicetify config color_scheme Django` |
+
+For example, to switch to Nord Light:
+
+```sh
+spicetify config color_scheme "Nord Light"
 spicetify apply
 ```
+
+**Japanese lyrics:** Install the regular and bold faces of `GenRyuMin2 JP` locally and restart Spotify. Fonts are not bundled. Lines tagged Japanese or containing kana use the JP family throughout, with bold for the current line. Missing fonts fall back to system fonts.
 
 ### AI installation prompt
 
