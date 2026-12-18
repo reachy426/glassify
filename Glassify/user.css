@@ -310,12 +310,8 @@ body {
   background: linear-gradient(to right, rgba(var(--spice-rgb-shadow), 0.4), rgba(var(--spice-rgb-shadow), 0.28) 55%, transparent);
 }
 
-:root[data-glass-light] .Root__top-container[data-library-open] {
-  --content-dim: 50%;
-
-  > .Root__nav-bar::before {
-    background: linear-gradient(to right, var(--spice-main), color-mix(in srgb, var(--spice-main) 95%, transparent) 75%, color-mix(in srgb, var(--spice-main) 85%, transparent));
-  }
+:root[data-glass-light] .Root__top-container[data-library-open] > .Root__nav-bar::before {
+  background: linear-gradient(to right, var(--spice-main), color-mix(in srgb, var(--spice-main) 95%, transparent) 75%, color-mix(in srgb, var(--spice-main) 85%, transparent));
 }
 
 :root[data-glass-inactive] .Root__top-container {
@@ -329,8 +325,8 @@ body {
 
 :root:not([data-glass-inactive]) .Root__top-container:has(.main-topBar-searchBar[aria-expanded="true"])
   :is(.Root__main-view, .Root__right-sidebar, .Root__nav-bar)::after,
-:root[data-glass-inactive] .Root__main-view::after,
-.Root__top-container:has(> .Root__nav-bar:not([hidden])) .Root__main-view::after {
+:root:not([data-glass-light])[data-glass-inactive] .Root__main-view::after,
+:root:not([data-glass-light]) .Root__top-container:has(> .Root__nav-bar:not([hidden])) .Root__main-view::after {
   content: "";
   position: absolute;
   inset: 0;

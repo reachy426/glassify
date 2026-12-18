@@ -4,7 +4,7 @@ English · [简体中文](README.zh-CN.md)
 
 Glassify is a [Spicetify](https://spicetify.app/) theme for Spotify desktop. On the **main** branch, only the floating player uses glass while Spotify is focused. The top bar, sidebars and pinned headers stay transparent without blurring the page.
 
-This branch keeps the same layout and behavior as `main` and adds selectable palettes: **Solarized Dark** (default), plus Ghostty's **Urple**, **Grok Day** and **Hardcore** schemes. Main backgrounds, fullscreen lyrics, overlays, glass borders and accents all follow the selected scheme.
+This branch keeps the layout and behavior of `main` and offers **Solarized Dark** (default) and 11 palettes adapted from Ghostty. Main backgrounds, fullscreen lyrics, overlays, glass borders and accents all follow the selected scheme.
 
 ## Playback performance on `main`
 
@@ -33,13 +33,13 @@ These measurements were recorded on `main`, not on the two glass branches. The `
 | [blur-all](https://github.com/reachy426/glassify/tree/blur-all) | Glass navigation, sidebars and player | Glass stays on; no dimming |
 | [blurred](https://github.com/reachy426/glassify/tree/blurred) | Glass navigation, sidebars and player | Glass turns off and the main content dims |
 | [main](https://github.com/reachy426/glassify/tree/main) (default) | Only the full player uses glass. Expanding Your Library dims the page and switches to compact controls | Glass turns off and the main content dims |
-| [solarized](https://github.com/reachy426/glassify/tree/solarized) | Same behavior as `main`, with Solarized Dark, Urple, Grok Day and Hardcore palettes | Same as `main`, dimmed with the selected palette |
+| [solarized](https://github.com/reachy426/glassify/tree/solarized) | Solarized Dark and Ghostty palettes. Light schemes stay at full brightness | Only dark schemes dim |
 
 On **main**, the page dims by 15% with the cover rail, 25% with the full library and 50% when you switch apps. Hiding the library restores full brightness. Opening search darkens the background further. With the rail visible or the library hidden, scrolling reveals a gradient inside the top bar.
 
 ### Color schemes on `solarized`
 
-The branch ships four schemes in `color.ini`. Switch schemes with `spicetify config color_scheme <name>` (quote names containing spaces), then run `spicetify apply`.
+Choose a scheme from `color.ini` with `spicetify config color_scheme <name>` (quote names containing spaces), then run `spicetify apply`.
 
 | Scheme | Source | Background | Primary text | Accent | Top-bar play |
 | --- | --- | --- | --- | --- | --- |
@@ -47,10 +47,18 @@ The branch ships four schemes in `color.ini`. Switch schemes with `spicetify con
 | `Urple` | Ghostty Urple | `#1b1b23` | `#877a9b` | `#a063eb` | `#867aed` |
 | `Grok Day` | Ghostty Grok Day (light) | `#f5f5f5` | `#262626` | `#2f64d2` | `#7d4bc6` |
 | `Hardcore` | Ghostty Hardcore | `#121212` | `#ccccc6` | `#66d9ef` | `#f92672` |
+| `GitHub` | Ghostty GitHub (light) | `#f4f4f4` | `#3e3e3e` | `#003e8a` | `#970b16` |
+| `Nord Light` | Ghostty Nord Light (light) | `#e5e9f0` | `#414858` | `#4c566a` | `#416c80` |
+| `Cyberpunk` | Ghostty Cyberpunk | `#332a57` | `#e5e5e5` | `#00bfff` | `#21f6bc` |
+| `Adventure Time` | Ghostty Adventure Time | `#1f1d45` | `#f8dcc0` | `#c8faf4` | `#efbf38` |
+| `Alien Blood` | Ghostty Alien Blood | `#0f1610` | `#73fa91` | `#18e000` | `#00e0c4` |
+| `Black Metal` | Ghostty Black Metal | `#000000` | `#c1c1c1` | `#aaaaaa` | `#dd9999` |
+| `C64` | Ghostty C64 | `#40318d` | `#f7f7f7` | `#bfce72` | `#67b6bd` |
+| `Django` | Ghostty Django | `#0b2f20` | `#f8f8f8` | `#73da70` | `#ff943b` |
 
 - Each scheme sets its own main background, elevated surfaces, cards, player, text, borders and accents; the CSS follows those variables.
 - Fullscreen lyrics and cinema backdrops use the scheme background; the right-sidebar lyrics card uses its elevated surface. Lyric text keeps Spotify's album-derived colors and falls back to white on dark schemes (or the scheme's primary text color on light schemes like Grok Day) when contrast is below 3:1.
-- The cover rail dims the page by 25%, the full library by 35% (50% on light schemes), and an unfocused window by 60%. Search uses the scheme background at 90% opacity. The main view and right sidebar fade into that same color as you scroll.
+- Light schemes never dim the page. On dark schemes, the cover rail dims it by 25%, the full library by 35%, and an unfocused window by 60%. Search uses the scheme background at 90% opacity. The main view and right sidebar fade into that same color as you scroll.
 - On Solarized Dark, accents use base colors: blue `#268bd2`, cyan `#2aa198`, green `#859900` and red `#dc322f`.
 - Album artwork, covers and the compact player’s artwork-derived preview accent stay dynamic.
 

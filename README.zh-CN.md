@@ -4,7 +4,7 @@
 
 Glassify 是一款适用于 Spotify 桌面客户端的 [Spicetify](https://spicetify.app/) 主题。你可以展开资料库、折叠为封面栏，或让它完全隐藏。浮动播放栏始终居中，不会随侧栏宽度改变。
 
-本分支保留 `main` 的布局和交互，并提供可选配色：**Solarized Dark**（默认）以及 Ghostty 的 **Urple**、**Grok Day**、**Hardcore**。主背景、全屏歌词、遮罩、玻璃描边和强调色都会跟随所选配色。
+本分支保留 `main` 的布局和交互，提供 **Solarized Dark**（默认）和 11 套从 Ghostty 适配的配色。主背景、全屏歌词、遮罩、玻璃描边和强调色都会跟随所选配色。
 
 ## main 分支性能实测
 
@@ -33,13 +33,13 @@ Glassify 是一款适用于 Spotify 桌面客户端的 [Spicetify](https://spice
 | [blur-all](https://github.com/reachy426/glassify/tree/blur-all) | 顶栏、侧栏和播放栏使用玻璃效果 | 保留玻璃效果，页面不变暗 |
 | [blurred](https://github.com/reachy426/glassify/tree/blurred) | 顶栏、侧栏和播放栏使用玻璃效果 | 关闭玻璃效果，压暗主内容 |
 | [main](https://github.com/reachy426/glassify/tree/main)（默认） | 仅完整播放栏保留玻璃效果。展开资料库时压暗主内容，播放栏自动收缩 | 关闭玻璃效果，压暗主内容 |
-| [solarized](https://github.com/reachy426/glassify/tree/solarized) | 与 `main` 相同，内置 Solarized Dark、Urple、Grok Day 和 Hardcore 配色 | 与 `main` 相同，使用当前配色压暗 |
+| [solarized](https://github.com/reachy426/glassify/tree/solarized) | 内置 Solarized Dark 和 Ghostty 配色，浅色配色不压暗页面 | 仅深色配色压暗页面 |
 
 **main**：顶栏和侧栏透明，艺人页的背景图可以直接延伸到窗口顶部。
 
 ### `solarized` 的内置配色
 
-分支在 `color.ini` 中提供四套配色。使用 `spicetify config color_scheme <名称>` 切换（名称含空格时加引号），再执行 `spicetify apply`。
+从 `color.ini` 中选择配色，使用 `spicetify config color_scheme <名称>` 切换（名称含空格时加引号），再执行 `spicetify apply`。
 
 | 配色 | 来源 | 背景 | 主文字 | 强调色 | 顶栏播放键 |
 | --- | --- | --- | --- | --- | --- |
@@ -47,10 +47,18 @@ Glassify 是一款适用于 Spotify 桌面客户端的 [Spicetify](https://spice
 | `Urple` | Ghostty Urple | `#1b1b23` | `#877a9b` | `#a063eb` | `#867aed` |
 | `Grok Day` | Ghostty Grok Day（浅色） | `#f5f5f5` | `#262626` | `#2f64d2` | `#7d4bc6` |
 | `Hardcore` | Ghostty Hardcore | `#121212` | `#ccccc6` | `#66d9ef` | `#f92672` |
+| `GitHub` | Ghostty GitHub（浅色） | `#f4f4f4` | `#3e3e3e` | `#003e8a` | `#970b16` |
+| `Nord Light` | Ghostty Nord Light（浅色） | `#e5e9f0` | `#414858` | `#4c566a` | `#416c80` |
+| `Cyberpunk` | Ghostty Cyberpunk | `#332a57` | `#e5e5e5` | `#00bfff` | `#21f6bc` |
+| `Adventure Time` | Ghostty Adventure Time | `#1f1d45` | `#f8dcc0` | `#c8faf4` | `#efbf38` |
+| `Alien Blood` | Ghostty Alien Blood | `#0f1610` | `#73fa91` | `#18e000` | `#00e0c4` |
+| `Black Metal` | Ghostty Black Metal | `#000000` | `#c1c1c1` | `#aaaaaa` | `#dd9999` |
+| `C64` | Ghostty C64 | `#40318d` | `#f7f7f7` | `#bfce72` | `#67b6bd` |
+| `Django` | Ghostty Django | `#0b2f20` | `#f8f8f8` | `#73da70` | `#ff943b` |
 
 - 每套配色都定义了独立的背景、浮层、卡片、播放栏、文字、描边和强调色，CSS 会跟随这些变量切换。
 - 全屏歌词与影院模式底色跟随当前配色背景，右栏歌词卡片跟随当前配色的浮层颜色。歌词字体保留专辑取色；对比度低于 3:1 时，深色配色回退白色，浅色配色（如 Grok Day）回退到当前配色主文字色。
-- 封面栏显示时页面压暗 25%，完整资料库展开时压暗 35%（浅色配色为 50%），窗口失焦时压暗 60%。搜索展开时使用 90% 不透明的主题主背景色。主区域和右栏滚动时，顶部渐变也使用这个颜色。
+- 浅色配色不压暗页面。深色配色在封面栏显示时压暗 25%，完整资料库展开时压暗 35%，窗口失焦时压暗 60%。搜索展开时使用 90% 不透明的主题主背景色。主区域和右栏滚动时，顶部渐变也使用这个颜色。
 - 在 Solarized Dark 下，强调色分别使用蓝色 `#268bd2`、青色 `#2aa198`、绿色 `#859900` 和红色 `#dc322f`。
 - 专辑封面、歌单封面和收缩播放栏的专辑取色微光保持动态。
 

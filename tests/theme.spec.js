@@ -436,6 +436,14 @@ test("bundled Ghostty schemes keep their palette colors", () => {
     Urple: { main: "1b1b23", accent: "a063eb", "header-play": "867aed", "button-active": "37a415" },
     "Grok Day": { main: "f5f5f5", text: "262626", accent: "2f64d2", "header-play": "7d4bc6" },
     Hardcore: { main: "121212", accent: "66d9ef", "header-play": "f92672", "button-active": "a6e22e" },
+    "GitHub": { main: "f4f4f4", text: "3e3e3e", accent: "003e8a", "header-play": "970b16" },
+    "Nord Light": { main: "e5e9f0", text: "414858", accent: "4c566a", "header-play": "416c80" },
+    "Cyberpunk": { main: "332a57", text: "e5e5e5", accent: "00bfff", "header-play": "21f6bc" },
+    "Adventure Time": { main: "1f1d45", text: "f8dcc0", accent: "c8faf4", "header-play": "efbf38" },
+    "Alien Blood": { main: "0f1610", text: "73fa91", accent: "18e000", "header-play": "00e0c4" },
+    "Black Metal": { main: "000000", text: "c1c1c1", accent: "aaaaaa", "header-play": "dd9999" },
+    "C64": { main: "40318d", text: "f7f7f7", accent: "bfce72", "header-play": "67b6bd" },
+    "Django": { main: "0b2f20", text: "f8f8f8", accent: "73da70", "header-play": "ff943b" },
   };
   for (const [name, colors] of Object.entries(expected)) {
     const tokens = schemeTokens(name);
