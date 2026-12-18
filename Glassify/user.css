@@ -673,6 +673,15 @@ body {
   margin-block: calc(-1 * var(--main-gap));
 }
 
+/* Square the Canvas and Spotify's corner mask, keeping both clipping boundaries. */
+.Root__right-sidebar [data-npv-root]:has([data-canvas-surface]) {
+  &::after,
+  [data-canvas-surface],
+  [data-canvas-surface] video {
+    border-radius: 0 !important;
+  }
+}
+
 .Root__right-sidebar [data-npv-root] > div:first-child:has(.main-trackInfo-overlay) {
   top: var(--nav-clearance);
   animation: none;
