@@ -10,10 +10,8 @@
   --glass-filter: blur(15px) saturate(1.2);
   --glass-edge: 1px solid rgba(var(--spice-rgb-text), 0.16);
   --glass-shadow:
-    hsl(var(--shadow-color) / 0.35) 0px 2.5px 2.1px -5px,
+    rgba(var(--spice-rgb-shadow), 0.35) 0px 2.5px 2.1px -5px,
     rgba(var(--spice-rgb-shadow), 0.35) 0px 8px 16px -8px;
-
-  --shadow-color: 192deg 100% 8%;
 }
 
 /* Typography ported from the Black OLED theme. */
@@ -1148,11 +1146,17 @@ input {
   --lyrics-color-background: var(--spice-main-elevated) !important;
 }
 
-/* Album-derived lyric colors fall back to white when they cannot contrast. */
+/* Album-derived lyric colors fall back when they cannot contrast. */
 [data-glass-lyric-white] {
   --lyrics-color-active: #ffffff !important;
   --lyrics-color-inactive: #ffffff !important;
   --lyrics-color-passed: #ffffff !important;
+}
+
+[data-glass-lyric-dark] {
+  --lyrics-color-active: var(--spice-text-light) !important;
+  --lyrics-color-inactive: var(--spice-text-light) !important;
+  --lyrics-color-passed: var(--spice-text-light) !important;
 }
 
 /* Keep sampled cinema/canvas colors inside the Solarized palette. */
@@ -1322,6 +1326,11 @@ li > div:where(:not([data-npv-root] [data-encore-id="listRow"]))::after {
   border-radius: 12px !important;
   border: 1px solid rgba(var(--spice-rgb-text), 0.18) !important;
   overflow: visible !important;
+}
+
+/* Spotify's account-switcher tray forces the profile menu to 320px wide. */
+#context-menu * {
+  --account-switcher-tray-width: 220px !important;
 }
 
 .main-yourLibraryX-libraryRootlist,

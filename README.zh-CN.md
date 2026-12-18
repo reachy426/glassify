@@ -4,7 +4,7 @@
 
 Glassify 是一款适用于 Spotify 桌面客户端的 [Spicetify](https://spicetify.app/) 主题。你可以展开资料库、折叠为封面栏，或让它完全隐藏。浮动播放栏始终居中，不会随侧栏宽度改变。
 
-本分支引入 **Solarized Dark** 配色。布局和交互与 `main` 相同，但主背景、全屏歌词、遮罩、玻璃描边和强调色均改为 Solarized 色板。
+本分支保留 `main` 的布局和交互，并提供可选配色：**Solarized Dark**（默认）以及 Ghostty 的 **Urple**、**Grok Day**、**Hardcore**。主背景、全屏歌词、遮罩、玻璃描边和强调色都会跟随所选配色。
 
 ## main 分支性能实测
 
@@ -33,17 +33,25 @@ Glassify 是一款适用于 Spotify 桌面客户端的 [Spicetify](https://spice
 | [blur-all](https://github.com/reachy426/glassify/tree/blur-all) | 顶栏、侧栏和播放栏使用玻璃效果 | 保留玻璃效果，页面不变暗 |
 | [blurred](https://github.com/reachy426/glassify/tree/blurred) | 顶栏、侧栏和播放栏使用玻璃效果 | 关闭玻璃效果，压暗主内容 |
 | [main](https://github.com/reachy426/glassify/tree/main)（默认） | 仅完整播放栏保留玻璃效果。展开资料库时压暗主内容，播放栏自动收缩 | 关闭玻璃效果，压暗主内容 |
-| [solarized](https://github.com/reachy426/glassify/tree/solarized) | 与 `main` 相同，使用 Solarized Dark 配色 | 与 `main` 相同，压暗颜色改为 Solarized 深青 |
+| [solarized](https://github.com/reachy426/glassify/tree/solarized) | 与 `main` 相同，内置 Solarized Dark、Urple、Grok Day 和 Hardcore 配色 | 与 `main` 相同，使用当前配色压暗 |
 
 **main**：顶栏和侧栏透明，艺人页的背景图可以直接延伸到窗口顶部。
 
-### `solarized` 的 Solarized 配色
+### `solarized` 的内置配色
 
-- 主背景：**base03** `#002b36`；浮层、卡片和播放栏：**base02** `#073642`。
-- 主文字：**base1** `#93a1a1`；次要文字：**base0** `#839496`；描边和禁用控件：**base01** `#586e75`。
-- 全屏歌词与影院模式底色使用 base03，右栏歌词卡片底色使用 base02。歌词字体保留专辑取色；当文字颜色与 Solarized 底色的对比度低于 3:1 时改用白色。
-- 遮罩、渐变、玻璃描边、播放栏阴影和提示框改用 Solarized 色调，不再使用纯黑或纯白。页面压暗比 `main` 加强 10 个百分点：封面栏 25%、完整资料库 35%、窗口失焦 60%、搜索展开 90%。
-- 进度条与焦点强调色使用 Solarized 蓝 `#268bd2`，顶栏播放键使用青色 `#2aa198`，激活与正向状态使用绿色 `#859900`，错误提示使用红色 `#dc322f`。
+分支在 `color.ini` 中提供四套配色。使用 `spicetify config color_scheme <名称>` 切换（名称含空格时加引号），再执行 `spicetify apply`。
+
+| 配色 | 来源 | 背景 | 主文字 | 强调色 | 顶栏播放键 |
+| --- | --- | --- | --- | --- | --- |
+| `Solarized-dark`（默认） | Solarized Dark | `#002b36` | `#93a1a1` | `#268bd2` | `#2aa198` |
+| `Urple` | Ghostty Urple | `#1b1b23` | `#877a9b` | `#a063eb` | `#867aed` |
+| `Grok Day` | Ghostty Grok Day（浅色） | `#f5f5f5` | `#262626` | `#2f64d2` | `#7d4bc6` |
+| `Hardcore` | Ghostty Hardcore | `#121212` | `#ccccc6` | `#66d9ef` | `#f92672` |
+
+- 每套配色都定义了独立的背景、浮层、卡片、播放栏、文字、描边和强调色，CSS 会跟随这些变量切换。
+- 全屏歌词与影院模式底色跟随当前配色背景，右栏歌词卡片跟随当前配色的浮层颜色。歌词字体保留专辑取色；对比度低于 3:1 时，深色配色回退白色，浅色配色（如 Grok Day）回退到当前配色主文字色。
+- 遮罩、渐变、玻璃描边、播放栏阴影和提示框使用当前配色的阴影与文字颜色。页面压暗比 `main` 加强 10 个百分点：封面栏 25%、完整资料库 35%、窗口失焦 60%、搜索展开 90%。
+- 在 Solarized Dark 下，强调色分别使用蓝色 `#268bd2`、青色 `#2aa198`、绿色 `#859900` 和红色 `#dc322f`。
 - 专辑封面、歌单封面和收缩播放栏的专辑取色微光保持动态。
 
 ![鱼韵艺人页，右侧显示《怪獣》歌词，底部为完整玻璃播放栏](Screenshots/sakanaction.png)
@@ -92,6 +100,13 @@ spicetify apply
 ```
 
 首次使用若提示需要备份，把第二条命令换成 `spicetify backup apply`。
+
+要切换其他内置配色，修改配色名后重新应用：
+
+```sh
+spicetify config color_scheme Urple   # 或 "Grok Day"、Hardcore
+spicetify apply
+```
 
 ### AI 安装提示词
 

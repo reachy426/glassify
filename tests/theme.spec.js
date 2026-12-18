@@ -3,6 +3,29 @@ const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 
 const theme = join(__dirname, "../Glassify");
+
+function schemeTokens(name = "Solarized-dark") {
+  const tokens = {};
+  let active = false;
+  for (const raw of readFileSync(join(theme, "color.ini"), "utf8").split(/\r?\n/)) {
+    const line = raw.trim();
+    const header = line.match(/^\[(.+)\]$/);
+    if (header) {
+      active = header[1] === name;
+      continue;
+    }
+    if (!active) continue;
+    const entry = line.match(/^([\w-]+)\s*=\s*([a-f\d]{6})$/i);
+    if (entry) tokens[entry[1]] = entry[2].toLowerCase();
+  }
+  return tokens;
+}
+
+function schemeVars(name) {
+  return Object.entries(schemeTokens(name))
+    .map(([key, value]) => `--spice-${key}:#${value};`)
+    .join("");
+}
 const playback =
   '<div class="playback-bar"><div class="progress-bar"><div class="x-progressBar-fillColor"></div></div><input type="range" max="240000" value="1000"></div>';
 const controls = `<div class="main-nowPlayingBar-nowPlayingBar" style="height:60px"><div class="main-nowPlayingBar-center">${playback}</div></div>`;
@@ -285,12 +308,7 @@ test("search hides hints and wraps suggestions in reading order only on wide win
 });
 
 test("search results center on the window and do not cover playback", async ({ page }) => {
-  const colors = readFileSync(join(theme, "color.ini"), "utf8");
-  const vars = Array.from(
-    colors.matchAll(/^([\w-]+)\s*=\s*([a-f\d]{6})/gim),
-    (m) => `--spice-${m[1]}:#${m[2]};`,
-  ).join("");
-  await page.addStyleTag({ content: `:root{${vars}}` });
+  await page.addStyleTag({ content: `:root{${schemeVars()}}` });
   await start(page);
   await page
     .locator(".Root__globalNav")
@@ -318,12 +336,7 @@ test("search results center on the window and do not cover playback", async ({ p
 });
 
 test("lyrics use Solarized backgrounds and album colors with white fallback", async ({ page }) => {
-  const colors = readFileSync(join(theme, "color.ini"), "utf8");
-  const vars = Array.from(
-    colors.matchAll(/^([\w-]+)\s*=\s*([a-f\d]{6})/gim),
-    (m) => `--spice-${m[1]}:#${m[2]};`,
-  ).join("");
-  await page.addStyleTag({ content: `:root{${vars}}` });
+  await page.addStyleTag({ content: `:root{${schemeVars()}}` });
   await page.evaluate(() => {
     document.body.insertAdjacentHTML(
       "beforeend",
@@ -391,6 +404,44 @@ test("lyrics use Solarized backgrounds and album colors with white fallback", as
     e.style.setProperty("--lyrics-color-active", "#002b36");
   });
   await expect(page.locator("#cinema-lyrics")).toHaveAttribute("data-glass-lyric-white", "");
+
+  await page.addStyleTag({ content: ":root{--spice-main:#f5f5f5;--spice-text-light:#262626}" });
+  await page.locator("#cinema").evaluate((e) => {
+    e.style.setProperty("--lyrics-color-active", "#f5f5f5");
+  });
+  await expect(page.locator("#cinema")).toHaveAttribute("data-glass-lyric-dark", "");
+  await expect(page.locator("#cinema")).not.toHaveAttribute("data-glass-lyric-white");
+  await expect(page.locator("#cinema")).toHaveCSS("--lyrics-color-active", "#262626");
+});
+
+test("profile menu account tray is narrowed to fit its content", async ({ page }) => {
+  await page.evaluate(() => {
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      '<div id="context-menu"><div id="account-tray" style="--account-switcher-tray-width:320px;width:var(--account-switcher-tray-width);height:8px"></div></div>',
+    );
+  });
+  await expect(page.locator("#account-tray")).toHaveCSS("width", "220px");
+});
+
+test("bundled Ghostty schemes keep their palette colors", () => {
+  const keys = [
+    "main", "sidebar", "player", "card", "shadow", "main-elevated", "highlight",
+    "highlight-elevated", "notification", "notification-error", "text", "subtext",
+    "text-light", "sidebar-text", "accent", "accent_inactive", "button", "button-text",
+    "button-active", "button-disabled", "header-play", "selected-row", "tab-active",
+    "misc", "border", "subdued",
+  ];
+  const expected = {
+    Urple: { main: "1b1b23", accent: "a063eb", "header-play": "867aed", "button-active": "37a415" },
+    "Grok Day": { main: "f5f5f5", text: "262626", accent: "2f64d2", "header-play": "7d4bc6" },
+    Hardcore: { main: "121212", accent: "66d9ef", "header-play": "f92672", "button-active": "a6e22e" },
+  };
+  for (const [name, colors] of Object.entries(expected)) {
+    const tokens = schemeTokens(name);
+    for (const key of keys) expect(tokens[key], `${name} ${key}`).toMatch(/^[a-f\d]{6}$/);
+    for (const [key, value] of Object.entries(colors)) expect(tokens[key], `${name} ${key}`).toBe(value);
+  }
 });
 
 test("kana selects Japanese Han per lyric block, including reused lines and translations", async ({ page }) => {

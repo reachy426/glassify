@@ -140,10 +140,14 @@
           .map((name) => parseColor(element.style.getPropertyValue(name)))
           .filter(Boolean);
         const conflict = Boolean(background) && colors.some((color) => contrastRatio(color, background) < 3);
-        element.toggleAttribute("data-glass-lyric-white", conflict);
+        const lightBackground = Boolean(background) && luminance(background) > 0.5;
+        element.toggleAttribute("data-glass-lyric-white", conflict && !lightBackground);
+        element.toggleAttribute("data-glass-lyric-dark", conflict && lightBackground);
       }
       for (const element of marked) {
-        if (!targets.has(element)) element.removeAttribute("data-glass-lyric-white");
+        if (targets.has(element)) continue;
+        element.removeAttribute("data-glass-lyric-white");
+        element.removeAttribute("data-glass-lyric-dark");
       }
       marked = targets;
     }
@@ -153,7 +157,10 @@
     refresh();
     return () => {
       observer.disconnect();
-      for (const element of marked) element.removeAttribute("data-glass-lyric-white");
+      for (const element of marked) {
+        element.removeAttribute("data-glass-lyric-white");
+        element.removeAttribute("data-glass-lyric-dark");
+      }
     };
   }
 

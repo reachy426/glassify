@@ -4,7 +4,7 @@ English · [简体中文](README.zh-CN.md)
 
 Glassify is a [Spicetify](https://spicetify.app/) theme for Spotify desktop. On the **main** branch, only the floating player uses glass while Spotify is focused. The top bar, sidebars and pinned headers stay transparent without blurring the page.
 
-This branch introduces the **Solarized Dark** palette. It keeps the same layout and behavior as `main`, but changes the main background, fullscreen lyrics, overlays, glass borders and accents to Solarized colors.
+This branch keeps the same layout and behavior as `main` and adds selectable palettes: **Solarized Dark** (default), plus Ghostty's **Urple**, **Grok Day** and **Hardcore** schemes. Main backgrounds, fullscreen lyrics, overlays, glass borders and accents all follow the selected scheme.
 
 ## Playback performance on `main`
 
@@ -33,17 +33,25 @@ These measurements were recorded on `main`, not on the two glass branches. The `
 | [blur-all](https://github.com/reachy426/glassify/tree/blur-all) | Glass navigation, sidebars and player | Glass stays on; no dimming |
 | [blurred](https://github.com/reachy426/glassify/tree/blurred) | Glass navigation, sidebars and player | Glass turns off and the main content dims |
 | [main](https://github.com/reachy426/glassify/tree/main) (default) | Only the full player uses glass. Expanding Your Library dims the page and switches to compact controls | Glass turns off and the main content dims |
-| [solarized](https://github.com/reachy426/glassify/tree/solarized) | Same behavior as `main`, with the Solarized Dark palette | Same as `main`, with Solarized-tinted dimming |
+| [solarized](https://github.com/reachy426/glassify/tree/solarized) | Same behavior as `main`, with Solarized Dark, Urple, Grok Day and Hardcore palettes | Same as `main`, dimmed with the selected palette |
 
 On **main**, the page dims by 15% with the cover rail, 25% with the full library and 50% when you switch apps. Hiding the library restores full brightness. Opening search darkens the background further. With the rail visible or the library hidden, scrolling reveals a gradient inside the top bar.
 
-### Solarized colors on `solarized`
+### Color schemes on `solarized`
 
-- Main background: **base03** `#002b36`; elevated surfaces, cards and the player: **base02** `#073642`.
-- Primary text: **base1** `#93a1a1`; secondary text: **base0** `#839496`; borders and inactive controls: **base01** `#586e75`.
-- Fullscreen lyrics and cinema backdrops use base03; the right-sidebar lyrics card uses base02. Lyric text keeps Spotify's album-derived colors and falls back to white when a color has less than 3:1 contrast with the Solarized background.
-- Dimming overlays, gradients, glass borders, player shadows and tooltips use Solarized tints instead of pure black and white. Page dimming is 10 percentage points stronger than `main`: 25% with the cover rail, 35% with the full library, 60% when unfocused and 90% with search open.
-- Progress and focus accents use Solarized blue `#268bd2`, the top-bar play button uses cyan `#2aa198`, active/positive states use green `#859900` and errors use red `#dc322f`.
+The branch ships four schemes in `color.ini`. Switch schemes with `spicetify config color_scheme <name>` (quote names containing spaces), then run `spicetify apply`.
+
+| Scheme | Source | Background | Primary text | Accent | Top-bar play |
+| --- | --- | --- | --- | --- | --- |
+| `Solarized-dark` (default) | Solarized Dark | `#002b36` | `#93a1a1` | `#268bd2` | `#2aa198` |
+| `Urple` | Ghostty Urple | `#1b1b23` | `#877a9b` | `#a063eb` | `#867aed` |
+| `Grok Day` | Ghostty Grok Day (light) | `#f5f5f5` | `#262626` | `#2f64d2` | `#7d4bc6` |
+| `Hardcore` | Ghostty Hardcore | `#121212` | `#ccccc6` | `#66d9ef` | `#f92672` |
+
+- Each scheme sets its own main background, elevated surfaces, cards, player, text, borders and accents; the CSS follows those variables.
+- Fullscreen lyrics and cinema backdrops use the scheme background; the right-sidebar lyrics card uses its elevated surface. Lyric text keeps Spotify's album-derived colors and falls back to white on dark schemes (or the scheme's primary text color on light schemes like Grok Day) when contrast is below 3:1.
+- Dimming overlays, gradients, glass borders, player shadows and tooltips use the scheme's shadow and text colors. Page dimming is 10 percentage points stronger than `main`: 25% with the cover rail, 35% with the full library, 60% when unfocused and 90% with search open.
+- On Solarized Dark, accents use base colors: blue `#268bd2`, cyan `#2aa198`, green `#859900` and red `#dc322f`.
 - Album artwork, covers and the compact player’s artwork-derived preview accent stay dynamic.
 
 ![Sakanaction with transparent navigation, lyrics and the full player](Screenshots/sakanaction.png)
@@ -91,6 +99,13 @@ spicetify apply
 ```
 
 If Spicetify asks for a first backup, replace the second command with `spicetify backup apply`.
+
+To use another bundled palette, change the scheme and apply again:
+
+```sh
+spicetify config color_scheme Urple   # or "Grok Day", Hardcore
+spicetify apply
+```
 
 ### AI installation prompt
 
