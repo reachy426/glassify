@@ -313,7 +313,7 @@ test("search results center on the window and do not cover playback", async ({ p
     return [style.backgroundColor, style.opacity];
   });
   expect(dim).toBe("rgb(0, 31, 40)");
-  expect(dimOpacity).toBe("0.15");
+  expect(dimOpacity).toBe("0.25");
   await expect(page.locator(".main-topBar-searchBar")).toHaveCSS("color", "rgb(147, 161, 161)");
 });
 
@@ -333,7 +333,8 @@ test("lyrics use Solarized backgrounds and album colors with white fallback", as
         </section>
       </div>
       <section id="preview" data-testid="lyrics-npv-section" style="--lyrics-color-background:black;--lyrics-color-active:#ffaa33;--lyrics-color-inactive:#ffcc66"></section>
-      <div id="cinema-art" style="--cinema-mode-bg-color-from:black;--cinema-mode-bg-color-to:black"></div>`,
+      <div id="cinema-lyrics" style="--lyrics-color-background:black;--lyrics-color-active:#ffaa33;--lyrics-color-messaging:#ffaa33"></div>
+      <div id="cinema-art" style="--background-base:black;--cinema-mode-bg-color-from:black;--cinema-mode-bg-color-to:black;--cinema-mode-bg-image:url(foo.png)"></div>`,
     );
   });
   await start(page);
@@ -353,14 +354,20 @@ test("lyrics use Solarized backgrounds and album colors with white fallback", as
     await page.locator("#preview").evaluate((e) => getComputedStyle(e).getPropertyValue("--lyrics-color-background").trim()),
   ).toBe("#073642");
   await expect(page.locator("#preview")).not.toHaveAttribute("data-glass-lyric-white");
+  expect(
+    await page.locator("#cinema-lyrics").evaluate((e) => getComputedStyle(e).getPropertyValue("--lyrics-color-background").trim()),
+  ).toBe("#002b36");
+  await expect(page.locator("#cinema-lyrics")).not.toHaveAttribute("data-glass-lyric-white");
   const cinemaArt = await page.locator("#cinema-art").evaluate((e) => {
     const style = getComputedStyle(e);
     return [
+      style.getPropertyValue("--background-base").trim(),
       style.getPropertyValue("--cinema-mode-bg-color-from").trim(),
       style.getPropertyValue("--cinema-mode-bg-color-to").trim(),
+      style.getPropertyValue("--cinema-mode-bg-image").trim(),
     ];
   });
-  expect(cinemaArt).toEqual(["#002b36", "#073642"]);
+  expect(cinemaArt).toEqual(["#002b36", "#002b36", "#073642", "linear-gradient(transparent, transparent)"]);
 
   await page.locator("#cinema").evaluate((e) => {
     e.style.setProperty("--lyrics-color-active", "#002b36");
@@ -379,6 +386,11 @@ test("lyrics use Solarized backgrounds and album colors with white fallback", as
   });
   await expect(page.locator("#cinema")).not.toHaveAttribute("data-glass-lyric-white");
   await expect(page.locator("#cinema")).toHaveCSS("--lyrics-color-active", "#ffaa33");
+
+  await page.locator("#cinema-lyrics").evaluate((e) => {
+    e.style.setProperty("--lyrics-color-active", "#002b36");
+  });
+  await expect(page.locator("#cinema-lyrics")).toHaveAttribute("data-glass-lyric-white", "");
 });
 
 test("kana selects Japanese Han per lyric block, including reused lines and translations", async ({ page }) => {

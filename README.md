@@ -42,7 +42,7 @@ On **main**, the page dims by 15% with the cover rail, 25% with the full library
 - Main background: **base03** `#002b36`; elevated surfaces, cards and the player: **base02** `#073642`.
 - Primary text: **base1** `#93a1a1`; secondary text: **base0** `#839496`; borders and inactive controls: **base01** `#586e75`.
 - Fullscreen lyrics and cinema backdrops use base03; the right-sidebar lyrics card uses base02. Lyric text keeps Spotify's album-derived colors and falls back to white when a color has less than 3:1 contrast with the Solarized background.
-- Dimming overlays, gradients, glass borders, player shadows and tooltips use Solarized tints instead of pure black and white.
+- Dimming overlays, gradients, glass borders, player shadows and tooltips use Solarized tints instead of pure black and white. Page dimming is 10 percentage points stronger than `main`: 25% with the cover rail, 35% with the full library, 60% when unfocused and 90% with search open.
 - Progress and focus accents use Solarized blue `#268bd2`, the top-bar play button uses cyan `#2aa198`, active/positive states use green `#859900` and errors use red `#dc322f`.
 - Album artwork, covers and the compact player’s artwork-derived preview accent stay dynamic.
 

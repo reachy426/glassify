@@ -286,11 +286,11 @@ body {
 }
 
 .Root__top-container:where(:has(> .Root__nav-bar:not([hidden]))) {
-  --content-dim: 15%;
+  --content-dim: 25%;
 }
 
 .Root__top-container[data-library-open] {
-  --content-dim: 25%;
+  --content-dim: 35%;
 }
 
 .Root__top-container[data-library-open] > .Root__nav-bar::before {
@@ -303,11 +303,11 @@ body {
 }
 
 :root[data-glass-inactive] .Root__top-container {
-  --content-dim: 50%;
+  --content-dim: 60%;
 }
 
 :root:not([data-glass-inactive]) .Root__top-container:has(.main-topBar-searchBar[aria-expanded="true"]) {
-  --content-dim: 80%;
+  --content-dim: 90%;
 }
 
 :root:not([data-glass-inactive]) .Root__top-container:has(.main-topBar-searchBar[aria-expanded="true"])
@@ -1138,8 +1138,8 @@ input {
   background-color: var(--spice-main);
 }
 
-:is(#lyrics-cinema, .Root__lyrics-cinema, .over-cinema-scroll)[style*="--lyrics-color-background"],
-:is(#lyrics-cinema, .Root__lyrics-cinema, .over-cinema-scroll) :where([style*="--lyrics-color-background"]) {
+/* All lyric views share the Solarized page color, wherever Spotify mounts them. */
+:where([style*="--lyrics-color-background"]) {
   --lyrics-color-background: var(--spice-main) !important;
 }
 
@@ -1156,9 +1156,14 @@ input {
 }
 
 /* Keep sampled cinema/canvas colors inside the Solarized palette. */
-:where([style*="--cinema-mode-bg-color-from"]) {
+:where([style*="--cinema-mode-bg-color-from"], [style*="--cinema-mode-bg-image"]) {
   --cinema-mode-bg-color-from: var(--spice-main) !important;
   --cinema-mode-bg-color-to: var(--spice-main-elevated) !important;
+  --background-base: var(--spice-main) !important;
+}
+
+:where([style*="--cinema-mode-bg-image"]) {
+  --cinema-mode-bg-image: linear-gradient(transparent, transparent) !important;
 }
 
 ::selection {

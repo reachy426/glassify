@@ -185,6 +185,7 @@
     }
     for (const [selector, scope] of [
       ["#lyrics-cinema", "cinema"],
+      ['[style*="--lyrics-color-messaging"]', "cinema"],
       ['[data-testid="lyrics-npv-section"]', "sidebar"],
     ]) {
       watchSlot(document.body, selector, (root) => watchLyricContrast(root, scope));
