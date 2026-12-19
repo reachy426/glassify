@@ -39,101 +39,17 @@
   }
 }
 
-/* Typography ported from the Black OLED theme. */
+/* macOS hides New York from Chromium's local() lookup. See INSTALL.md. */
 @font-face {
-  font-family: "Black OLED Lyrics";
-  src: local("NeueMontreal-Regular");
-  font-weight: 400;
-  unicode-range: U+0020-007E, U+00A0-024F, U+0300-036F, U+1E00-1EFF, U+2010-2027;
-}
-
-@font-face {
-  font-family: "Black OLED Lyrics";
-  src: local("NeueMontreal-Bold");
-  font-weight: 700;
-  unicode-range: U+0020-007E, U+00A0-024F, U+0300-036F, U+1E00-1EFF, U+2010-2027;
-}
-
-@font-face {
-  font-family: "Black OLED Lyric Kana";
-  src: local("GenRyuMin2JP-R");
-  font-weight: 100 900;
-  unicode-range: U+3040-30FF, U+31F0-31FF, U+FF65-FF9F, U+1B000-1B16F;
-}
-
-@font-face {
-  font-family: "Black OLED Lyrics";
-  src: local("NanumMyeongjo");
-  font-weight: 100 900;
-  unicode-range: U+1100-11FF, U+3130-318F, U+A960-A97F, U+AC00-D7FF, U+FFA0-FFDC;
-}
-
-@font-face {
-  font-family: "Black OLED Lyrics";
-  src: local("Sathu");
-  font-weight: 100 900;
-  size-adjust: 91%;
-  unicode-range: U+0E00-0E7F;
-}
-
-@font-face {
-  font-family: "Black OLED UI Kana";
-  src: local("HiraginoSans-W3");
-  unicode-range: U+3040-30FF, U+31F0-31FF, U+FF65-FF9F, U+1B000-1B16F;
-}
-
-@font-face {
-  font-family: "Black OLED UI Kana";
-  src: local("HiraginoSans-W6");
-  font-weight: 700;
-  unicode-range: U+3040-30FF, U+31F0-31FF, U+FF65-FF9F, U+1B000-1B16F;
-}
-
-@font-face {
-  font-family: "Black OLED UI Hangul";
-  src: local("AppleSDGothicNeo-Regular");
-  unicode-range: U+1100-11FF, U+3130-318F, U+A960-A97F, U+AC00-D7FF, U+FFA0-FFDC;
-}
-
-@font-face {
-  font-family: "Black OLED UI Hangul";
-  src: local("AppleSDGothicNeo-Bold");
-  font-weight: 700;
-  unicode-range: U+1100-11FF, U+3130-318F, U+A960-A97F, U+AC00-D7FF, U+FFA0-FFDC;
-}
-
-@font-face {
-  font-family: "Black OLED UI Thai";
-  src: local("SukhumvitSet-Text");
-  unicode-range: U+0E00-0E7F;
-}
-
-@font-face {
-  font-family: "Black OLED UI Thai";
-  src: local("SukhumvitSet-Bold");
-  font-weight: 700;
-  unicode-range: U+0E00-0E7F;
-}
-
-@font-face {
-  font-family: "Black OLED Sharp S";
-  src: local("InterDisplay-Regular");
-  unicode-range: U+1E9E;
-}
-
-@font-face {
-  font-family: "Black OLED Sharp S";
-  src: local("InterDisplay-Bold");
-  font-weight: 700;
-  unicode-range: U+1E9E;
+  font-family: "Glassify New York";
+  src: url("./GlassifyNewYork.ttf") format("truetype");
+  font-weight: 400 1000;
+  font-display: swap;
 }
 
 :root {
-  --blackout-script-fonts: "Black OLED UI Kana", "Black OLED UI Hangul", "Black OLED UI Thai";
-  --blackout-latin-font: "Neue Montreal", "PP Neue Montreal", "Black OLED Sharp S", "Helvetica Neue";
-  --blackout-ja: "Hiragino Sans";
-  --blackout-ko: "Apple SD Gothic Neo";
-  --blackout-th: "Sukhumvit Set";
+  --glass-serif: "Glassify New York", "New York", Georgia;
+  --glass-mono: "SF Mono", Menlo, monospace;
   --blackout-hans: "PingFang SC";
   --blackout-hant: "PingFang TC";
   --blackout-hk: "PingFang HK", var(--blackout-hant);
@@ -149,32 +65,45 @@ html {
 
 /* Resolve the interface stack at language boundaries. */
 :where(body, body [lang]) {
-  --blackout-language-font: initial;
   --blackout-chinese-font: var(--blackout-hans), var(--blackout-hant);
-  --blackout-font: var(--blackout-language-font,) var(--blackout-script-fonts), var(--blackout-latin-font), var(--blackout-chinese-font), "Sarasa UI SC", system-ui, sans-serif;
+  --blackout-font: system-ui, var(--blackout-chinese-font), sans-serif;
   --encore-body-font-stack: var(--blackout-font);
   --encore-title-font-stack: var(--blackout-font);
   --encore-variable-font-stack: var(--blackout-font);
   font-family: var(--blackout-font);
 
-  &:lang(ja) { --blackout-language-font: var(--blackout-ja),; }
-  &:lang(ko) { --blackout-language-font: var(--blackout-ko),; }
-  &:lang(th) { --blackout-language-font: var(--blackout-th),; }
+  &:lang(ja) { --blackout-font: system-ui, "Hiragino Sans", sans-serif; }
   &:is(:lang(zh-Hant), :lang(zh-TW)) { --blackout-chinese-font: var(--blackout-hant), var(--blackout-hans); }
   &:is(:lang(zh-HK), :lang(zh-Hant-HK)) { --blackout-chinese-font: var(--blackout-hk), var(--blackout-hans); }
   &:is(:lang(zh-MO), :lang(zh-Hant-MO)) { --blackout-chinese-font: var(--blackout-mo), var(--blackout-hans); }
+}
+
+:where(button, input, select, textarea) {
+  font-family: var(--blackout-font);
+}
+
+:is([data-testid="album-page"], [data-testid="playlist-page"])
+  :is([data-testid="entityTitle"], [data-testid="entity-header"] h1),
+:is([data-testid="album-page"], [data-testid="playlist-page"]) [data-testid="entityTitle"] :is(h1, span, button) {
+  font-family: "New York Large", var(--glass-serif), var(--blackout-chinese-font), serif;
+  font-variation-settings: "opsz" 32;
+}
+
+:is(.main-trackList-number, .main-trackList-rowDuration, .main-trackList-talkSegmentDuration,
+    .main-playbackBarRemainingTime-container, .playback-bar__progress-time-elapsed,
+    [data-testid="playback-position"], [data-testid="playback-duration"], .playback-bar .prog-tooltip) {
+  &, & span {
+    font-family: var(--glass-mono) !important;
+    font-variant-numeric: tabular-nums;
+  }
 }
 
 /* Resolve shared Han glyphs again at each translation boundary. */
 :where([data-testid="lyrics-container"], [data-testid="lyrics-npv-section"], #lyrics-cinema,
   [style*="--lyrics-color-background:"][style*="--lyrics-color-active:"],
   #transcript-panel, video:has(track[kind="subtitles"])) {
-  /* Chromium exposes macOS San Francisco through BlinkMacSystemFont, not local("SF Pro"). */
-  &:not(#transcript-panel, video) {
-    --blackout-lyric-face: BlinkMacSystemFont, "Black OLED Lyrics";
-  }
   &, & :where([lang], [data-glass-lyric-ja], [data-glass-lyric-hant], [data-glass-lyric-hans]) {
-    --blackout-lyrics: var(--blackout-lyric-face, "Black OLED Lyrics"), var(--blackout-latin-font), "Black OLED Lyric Kana", var(--blackout-chinese-font);
+    --blackout-lyrics: system-ui, "Songti SC", "Songti TC", var(--blackout-chinese-font), sans-serif;
     &:is(:lang(ja), [data-glass-lyric-ja]) {
       /* Match the whole line at one weight, not separate Han and kana faces. */
       --blackout-lyrics: "GenRyuMin2 JP", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP";

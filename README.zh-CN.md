@@ -64,7 +64,7 @@ Glassify 是一款适用于 Spotify 桌面客户端的 [Spicetify](https://spice
 
 ### 全屏歌词
 
-当前句高亮显示。歌词页、侧栏和全屏歌词固定使用主题主色，不随歌曲变化。Grok Day 的主色为 `#f5f5f5`。歌词文字保留专辑取色，对比度低于 3:1 时自动调整。中文界面和歌词优先使用对应地区的苹方字体。
+当前句高亮显示。歌词页、侧栏和全屏歌词固定使用主题主色，不随歌曲变化。Grok Day 的主色为 `#f5f5f5`。歌词文字保留专辑取色，对比度低于 3:1 时自动调整。macOS 界面使用 SF Pro 和苹方，曲目序号和时间使用 SF Mono，中文歌词使用宋体 SC。英文歌词使用 SF Pro。可为专辑和歌单大标题[在本机启用 New York](INSTALL.md#new-york)。
 
 ![全屏歌词使用深绿色背景，当前句以白色高亮显示](Screenshots/fullscreen-lyrics.png)
 

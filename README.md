@@ -60,7 +60,7 @@ Click the dot above Play to cycle through three modes. Opening the full library 
 
 ### Fullscreen lyrics
 
-The current line stands out against a fixed background. The lyrics page, sidebar and fullscreen view all use the selected palette’s main color, even when the song changes. Grok Day uses `#f5f5f5`. Lyrics keep their album-derived text colors unless contrast falls below 3:1. Chinese interface text and lyrics use the regional PingFang family when installed.
+The current line stands out against a fixed background. The lyrics page, sidebar and fullscreen view all use the selected palette’s main color, even when the song changes. Grok Day uses `#f5f5f5`. Lyrics keep their album-derived text colors unless contrast falls below 3:1. On macOS the interface uses SF Pro and PingFang, track numbers and times use SF Mono, and Chinese lyrics use Songti SC. English lyrics use SF Pro. [Enable New York locally](INSTALL.md#new-york) for album and playlist headings.
 
 ![Fullscreen lyrics with the current line highlighted in white against a dark green background](Screenshots/fullscreen-lyrics.png)
 

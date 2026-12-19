@@ -818,7 +818,7 @@ test("kana selects Japanese Han per lyric block, including reused lines and tran
       <div id="lyrics-cinema"><p>ついに時は来た</p></div>`);
   });
   const jp = /^"GenRyuMin2 JP",/;
-  const cn = /PingFang SC/;
+  const cn = /Songti SC/;
   for (const selector of ["#han", "p[lang=ja]", "aside p", "#lyrics-cinema p"]) {
     await expect(page.locator(selector)).toHaveCSS("font-family", jp);
   }
@@ -851,7 +851,31 @@ test("Japanese lyrics keep one Mincho family across highlighted words and weight
   await expect(page.locator("#translated")).not.toHaveCSS("font-family", /GenRyuMin2 JP/);
 });
 
-test("English lyrics use San Francisco on macOS without changing the interface or regional fonts", async ({ page }) => {
+test("album and playlist headings, track numbers and times have distinct typefaces", async ({ page }) => {
+  await start(page);
+  await page.evaluate(() => {
+    for (const type of ["album", "playlist", "artist"]) {
+      document.body.insertAdjacentHTML("beforeend", `<section data-testid="${type}-page">
+        <div data-testid="entity-header"><span data-testid="entityTitle"><h1 id="${type}">Title</h1></span></div>
+      </section>`);
+    }
+    document.body.insertAdjacentHTML("beforeend", `<div class="main-trackList-number">12</div>
+      <div class="main-trackList-rowTitle">Song</div><div class="main-trackList-rowDuration">3:20</div>
+      <span data-testid="playback-position">0:15</span><span data-testid="playback-duration">3:20</span>`);
+  });
+  for (const selector of ["#album", "#playlist"]) {
+    await expect(page.locator(selector)).toHaveCSS("font-variation-settings", '"opsz" 32');
+    await expect(page.locator(selector)).toHaveCSS("font-family", /New York Large/);
+  }
+  for (const selector of ["#artist", ".main-trackList-rowTitle"]) {
+    await expect(page.locator(selector)).toHaveCSS("font-family", /^system-ui/);
+  }
+  for (const selector of [".main-trackList-number", ".main-trackList-rowDuration", "[data-testid=playback-position]", "[data-testid=playback-duration]"]) {
+    await expect(page.locator(selector)).toHaveCSS("font-family", /^"SF Mono"/);
+  }
+});
+
+test("system interface and lyrics with Songti for Chinese lyrics", async ({ page }) => {
   await start(page);
   await page.evaluate(() => {
     document.body.insertAdjacentHTML("beforeend", `
@@ -878,24 +902,11 @@ test("English lyrics use San Francisco on macOS without changing the interface o
   });
   await expect(page.locator("#ui-hans")).toHaveCSS("font-family", /PingFang SC.*PingFang TC/);
   await expect(page.locator("#ui-ja")).toHaveCSS("font-family", /Hiragino Sans/);
-  await expect(page.locator("#ui-hans")).toHaveCSS("font-family", /Neue Montreal/);
-  await expect(page.locator("#lyric-latin")).toHaveCSS("font-family", /"Black OLED Lyrics", "Neue Montreal"/);
+  await expect(page.locator("#ui-hans")).toHaveCSS("font-family", /^system-ui/);
+  await expect(page.locator("#lyric-latin")).toHaveCSS("font-family", /^system-ui, "Songti SC"/);
   await expect(page.locator("#lyric-idle")).toHaveCSS("font-weight", "400");
   await expect(page.locator("#lyric-active")).toHaveCSS("font-weight", "700");
-  if (process.platform === "darwin") {
-    await page.evaluate(() => document.fonts.ready);
-    const client = await page.context().newCDPSession(page);
-    await client.send("DOM.enable");
-    await client.send("CSS.enable");
-    const { root } = await client.send("DOM.getDocument");
-    for (const selector of ["#lyric-idle", "#lyric-active"]) {
-      const { nodeId } = await client.send("DOM.querySelector", { nodeId: root.nodeId, selector });
-      const { fonts } = await client.send("CSS.getPlatformFontsForNode", { nodeId });
-      expect(fonts.map((font) => font.postScriptName)).toEqual([expect.stringMatching(/^\.?SF(NS|Pro)/)]);
-    }
-    await client.detach();
-  }
-  await expect(page.locator("#lyric-hans")).toHaveCSS("font-family", /PingFang SC.*PingFang TC/);
+  await expect(page.locator("#lyric-hans")).toHaveCSS("font-family", /Songti SC.*PingFang SC/);
   for (const id of ["#ui-hant", "#lyric-hant", "#script-hant", "#script-lines"]) {
     await expect(page.locator(id)).toHaveCSS("font-family", /PingFang TC.*PingFang SC/);
   }

@@ -31,6 +31,22 @@ spicetify config current_theme Glassify color_scheme Glass-dark inject_css 1 rep
 spicetify apply
 ```
 
+### New York
+
+**main · macOS** — Chromium cannot select Apple's hidden New York family by name. To use the system font locally for album and playlist headings, run the following after selecting the theme. Without it, Latin text falls back to Georgia. Do not distribute the font with the theme.
+
+**main · macOS** — Chromium 无法按名称直接调用系统内置的 New York。选定主题后运行以下命令，仅在本机为专辑和歌单大标题启用。未启用时英文大标题回退到 Georgia。请勿打包分发苹果字体。
+
+```sh
+assets="$(spicetify path -s folder)/assets"
+mkdir -p "$assets"
+cp /System/Library/Fonts/NewYork.ttf "$assets/GlassifyNewYork.ttf"
+spicetify config overwrite_assets 1
+spicetify apply
+```
+
+### Solarized Dark
+
 **Solarized Dark on main:** Use the same ZIP as above. To migrate, replace all three files with those from **main**, keeping the installed folder name. Substitute that name for `Glassify` below.
 
 **在 main 上使用 Solarized Dark**：原独立分支已合并。请用 **main** 的三个文件替换旧文件，保留目录名，并将下面的 `Glassify` 换成实际目录名。
