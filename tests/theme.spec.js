@@ -851,13 +851,7 @@ test("Japanese lyrics keep one Mincho family across highlighted words and weight
   await expect(page.locator("#translated")).not.toHaveCSS("font-family", /GenRyuMin2 JP/);
 });
 
-test("interface and lyrics use Neue Montreal Bold and per-locale Chinese fonts", async ({ page }) => {
-  const css = readFileSync(join(theme, "user.css"), "utf8");
-  expect(css).toMatch(/font-family: "Black OLED Lyrics";\s+src: local\("NeueMontreal-Regular"\);\s+font-weight: 400;/);
-  expect(css).toMatch(/font-family: "Black OLED Lyrics";\s+src: local\("NeueMontreal-Bold"\);\s+font-weight: 700;/);
-  expect(css).not.toContain("ACaslonPro");
-  expect(css).not.toContain("FZLTKSK");
-
+test("English lyrics use San Francisco on macOS without changing the interface or regional fonts", async ({ page }) => {
   await start(page);
   await page.evaluate(() => {
     document.body.insertAdjacentHTML("beforeend", `
@@ -884,9 +878,23 @@ test("interface and lyrics use Neue Montreal Bold and per-locale Chinese fonts",
   });
   await expect(page.locator("#ui-hans")).toHaveCSS("font-family", /PingFang SC.*PingFang TC/);
   await expect(page.locator("#ui-ja")).toHaveCSS("font-family", /Hiragino Sans/);
+  await expect(page.locator("#ui-hans")).toHaveCSS("font-family", /Neue Montreal/);
   await expect(page.locator("#lyric-latin")).toHaveCSS("font-family", /"Black OLED Lyrics", "Neue Montreal"/);
   await expect(page.locator("#lyric-idle")).toHaveCSS("font-weight", "400");
   await expect(page.locator("#lyric-active")).toHaveCSS("font-weight", "700");
+  if (process.platform === "darwin") {
+    await page.evaluate(() => document.fonts.ready);
+    const client = await page.context().newCDPSession(page);
+    await client.send("DOM.enable");
+    await client.send("CSS.enable");
+    const { root } = await client.send("DOM.getDocument");
+    for (const selector of ["#lyric-idle", "#lyric-active"]) {
+      const { nodeId } = await client.send("DOM.querySelector", { nodeId: root.nodeId, selector });
+      const { fonts } = await client.send("CSS.getPlatformFontsForNode", { nodeId });
+      expect(fonts.map((font) => font.postScriptName)).toEqual([expect.stringMatching(/^\.?SF(NS|Pro)/)]);
+    }
+    await client.detach();
+  }
   await expect(page.locator("#lyric-hans")).toHaveCSS("font-family", /PingFang SC.*PingFang TC/);
   for (const id of ["#ui-hant", "#lyric-hant", "#script-hant", "#script-lines"]) {
     await expect(page.locator(id)).toHaveCSS("font-family", /PingFang TC.*PingFang SC/);

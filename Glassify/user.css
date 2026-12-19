@@ -169,8 +169,12 @@ html {
 :where([data-testid="lyrics-container"], [data-testid="lyrics-npv-section"], #lyrics-cinema,
   [style*="--lyrics-color-background:"][style*="--lyrics-color-active:"],
   #transcript-panel, video:has(track[kind="subtitles"])) {
+  /* Chromium exposes macOS San Francisco through BlinkMacSystemFont, not local("SF Pro"). */
+  &:not(#transcript-panel, video) {
+    --blackout-lyric-face: BlinkMacSystemFont, "Black OLED Lyrics";
+  }
   &, & :where([lang], [data-glass-lyric-ja], [data-glass-lyric-hant], [data-glass-lyric-hans]) {
-    --blackout-lyrics: "Black OLED Lyrics", var(--blackout-latin-font), "Black OLED Lyric Kana", var(--blackout-chinese-font);
+    --blackout-lyrics: var(--blackout-lyric-face, "Black OLED Lyrics"), var(--blackout-latin-font), "Black OLED Lyric Kana", var(--blackout-chinese-font);
     &:is(:lang(ja), [data-glass-lyric-ja]) {
       /* Match the whole line at one weight, not separate Han and kana faces. */
       --blackout-lyrics: "GenRyuMin2 JP", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP";
