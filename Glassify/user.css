@@ -125,6 +125,11 @@ html {
   }
   & .MFEBmMwUCW5Qmg8VwGim.xp5WpqjB3u9hFHWKn2aE {
     font-weight: 700;
+    color: var(--glass-lyric-accent, var(--lyrics-color-active)) !important;
+
+    & .D1vLEbYvPMSQij_CFIgh {
+      color: inherit;
+    }
   }
 }
 

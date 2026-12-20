@@ -23,7 +23,8 @@ Select a section under **Appearance → Fonts**, then a font. **Reset to Default
 - **Interface / Lyrics** have independent settings for English, Simplified Chinese, Traditional Chinese and Japanese. For a consistent regional family, try Sarasa UI SC, TC and J.
 - **Album & Playlist Titles / Times & Track Numbers** control headings and numeric labels separately.
 - The interface defaults to Spotify’s fonts. Language overrides follow Spotify’s language tags. Untagged titles inherit the interface language rather than triggering text detection.
-- Lyrics still detect kana and distinguish Simplified and Traditional Chinese. The default first choices are Songti SC for Chinese, GenRyuMin2 JP for Japanese and the system UI font for English. Lyrics use the palette background on the lyrics page, in the sidebar and in fullscreen. Song-derived text colors are adjusted below 3:1 contrast.
+- Lyrics still detect kana and distinguish Simplified and Traditional Chinese. The default first choices are Songti SC for Chinese, GenRyuMin2 JP for Japanese and the system UI font for English.
+- The current line uses Spotify’s original lyrics background color as an accent. Glassify adjusts its brightness below 3:1 contrast. The lyrics page, sidebar and fullscreen view keep the selected palette background.
 
 Fonts must be installed locally. If a selection looks unchanged, check the family name and weight, then restart Spotify. See [adding a font](INSTALL.md#add-fonts-and-palettes) or [using New York on macOS](INSTALL.md#new-york).
 

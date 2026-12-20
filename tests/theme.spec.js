@@ -781,6 +781,34 @@ test("search results center on the window and do not cover playback", async ({ p
   await expect(page.locator(".main-topBar-searchBar")).toHaveCSS("color", "rgb(240, 240, 240)");
 });
 
+test("only the current lyric uses the track background across views and song changes", async ({ page }) => {
+  await loadAppearance(page);
+  await chooseAppearance(page, "GitHub Light Default");
+  await page.evaluate(() => {
+    for (const attr of ['data-testid="lyrics-container"', 'data-testid="lyrics-npv-section"', 'id="lyrics-cinema"']) {
+      document.body.insertAdjacentHTML("beforeend", `<section ${attr} class="surface"
+          style="--lyrics-color-background:#ab3412;--lyrics-color-active:white;--lyrics-color-inactive:#353535">
+        <p class="MFEBmMwUCW5Qmg8VwGim xp5WpqjB3u9hFHWKn2aE"><span class="D1vLEbYvPMSQij_CFIgh">Now</span></p>
+        <p class="MFEBmMwUCW5Qmg8VwGim" style="color:var(--lyrics-color-inactive)">Next</p>
+      </section>`);
+    }
+  });
+  const surfaces = await page.locator(".surface").all();
+  for (const surface of surfaces) {
+    await expect(surface).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await expect(surface.locator("span")).toHaveCSS("color", "rgb(171, 52, 18)");
+    await expect(surface.locator("p").last()).toHaveCSS("color", "rgb(31, 35, 40)");
+  }
+  const line = surfaces[0].locator("p").first();
+  await surfaces[0].evaluate((e) => e.style.setProperty("--lyrics-color-background", "#ffe080"));
+  await expect(line).not.toHaveCSS("color", "rgb(255, 224, 128)");
+  await chooseAppearance(page, "Glass Dark");
+  await expect(line).toHaveCSS("color", "rgb(255, 224, 128)");
+  await expect(surfaces[0]).toHaveCSS("background-color", "rgb(0, 0, 0)");
+  await surfaces[0].evaluate((e) => e.style.removeProperty("--lyrics-color-background"));
+  await expect(line).toHaveCSS("color", "rgb(255, 255, 255)");
+});
+
 test("lyrics use Solarized backgrounds and album colors with white fallback", async ({ page }) => {
   await setScheme(page, "Solarized-dark");
   await page.evaluate(() => {
