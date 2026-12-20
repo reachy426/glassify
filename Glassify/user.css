@@ -49,11 +49,11 @@
 
 :root {
   --glass-serif: "Glassify New York", "New York", Georgia;
-  --glass-mono: "SF Mono", Menlo, monospace;
-  --blackout-hans: "PingFang SC";
-  --blackout-hant: "PingFang TC";
-  --blackout-hk: "PingFang HK", var(--blackout-hant);
-  --blackout-mo: "PingFang MO", var(--blackout-hant);
+  --glass-mono: var(--glass-font-mono, "SF Mono"), Menlo, monospace;
+  --blackout-hans: var(--glass-font-ui-hans, "PingFang SC");
+  --blackout-hant: var(--glass-font-ui-hant, "PingFang TC");
+  --blackout-hk: var(--glass-font-ui-hant, "PingFang HK"), "PingFang TC";
+  --blackout-mo: var(--glass-font-ui-hant, "PingFang MO"), "PingFang TC";
 }
 
 /* Capture Spotify's own stacks before the interface overrides on body. */
@@ -63,33 +63,38 @@ html {
   --blackout-stock-variable: var(--encore-variable-font-stack, var(--blackout-stock-title));
 }
 
-/* Resolve the interface stack at language boundaries. */
-:where(body, body [lang]) {
+/* Leave Spotify's own font rules untouched until a section has an override. */
+:where(:root[data-glass-ui-font]) :where(body, body [lang], [data-glass-ui-ja]) {
   --blackout-chinese-font: var(--blackout-hans), var(--blackout-hant);
-  --blackout-font: system-ui, var(--blackout-chinese-font), sans-serif;
+  --blackout-font: var(--glass-font-ui, var(--blackout-stock-body)), var(--blackout-chinese-font), sans-serif;
   --encore-body-font-stack: var(--blackout-font);
   --encore-title-font-stack: var(--blackout-font);
   --encore-variable-font-stack: var(--blackout-font);
   font-family: var(--blackout-font);
 
-  &:lang(ja) { --blackout-font: system-ui, "Hiragino Sans", sans-serif; }
+  &:is(:lang(ja), [data-glass-ui-ja]) {
+    --blackout-font: var(--glass-font-ui-ja, "Hiragino Sans"), "Hiragino Sans", sans-serif;
+    --encore-text-font-family: var(--blackout-font);
+  }
   &:is(:lang(zh-Hant), :lang(zh-TW)) { --blackout-chinese-font: var(--blackout-hant), var(--blackout-hans); }
   &:is(:lang(zh-HK), :lang(zh-Hant-HK)) { --blackout-chinese-font: var(--blackout-hk), var(--blackout-hans); }
   &:is(:lang(zh-MO), :lang(zh-Hant-MO)) { --blackout-chinese-font: var(--blackout-mo), var(--blackout-hans); }
 }
 
-:where(button, input, select, textarea) {
+:where(:root[data-glass-ui-font]) :where(button, input, select, textarea) {
   font-family: var(--blackout-font);
 }
 
-:is([data-testid="album-page"], [data-testid="playlist-page"])
-  :is([data-testid="entityTitle"], [data-testid="entity-header"] h1),
-:is([data-testid="album-page"], [data-testid="playlist-page"]) [data-testid="entityTitle"] :is(h1, span, button) {
-  font-family: "New York Large", var(--glass-serif), var(--blackout-chinese-font), serif;
+:root[data-glass-title-font] :is([data-testid="album-page"], [data-testid="playlist-page"])
+  :is([data-testid="entityTitle"], [data-testid="entity-header"] h1, [data-testid="entityTitle"] :is(h1, span, button)) {
+  font-family: var(--glass-font-title), var(--blackout-chinese-font, sans-serif);
+  &:is(:lang(ja), [data-glass-ui-ja], [data-glass-ui-ja] *) {
+    font-family: var(--blackout-font, var(--blackout-stock-title));
+  }
   font-variation-settings: "opsz" 32;
 }
 
-:is(.main-trackList-number, .main-trackList-rowDuration, .main-trackList-talkSegmentDuration,
+:root[data-glass-mono-font] :is(.main-trackList-number, .main-trackList-rowDuration, .main-trackList-talkSegmentDuration,
     .main-playbackBarRemainingTime-container, .playback-bar__progress-time-elapsed,
     [data-testid="playback-position"], [data-testid="playback-duration"], .playback-bar .prog-tooltip) {
   &, & span {
@@ -102,21 +107,21 @@ html {
 :where([data-testid="lyrics-container"], [data-testid="lyrics-npv-section"], #lyrics-cinema,
   [style*="--lyrics-color-background:"][style*="--lyrics-color-active:"],
   #transcript-panel, video:has(track[kind="subtitles"])) {
-  &, & :where([lang], [data-glass-lyric-ja], [data-glass-lyric-hant], [data-glass-lyric-hans]) {
-    --blackout-lyrics: system-ui, "Songti SC", "Songti TC", var(--blackout-chinese-font), sans-serif;
-    &:is(:lang(ja), [data-glass-lyric-ja]) {
+  &, & :where([lang], [data-glass-lyric-script]) {
+    --lyric-chinese: var(--glass-font-lyrics-hans, "Songti SC"), "Songti TC", "PingFang SC", "PingFang TC";
+    &:is(:lang(zh-Hant), :lang(zh-TW), :lang(zh-HK), :lang(zh-MO), [data-glass-lyric-script="hant"]):not([data-glass-lyric-script="hans"]) {
+      --lyric-chinese: var(--glass-font-lyrics-hant, "Songti SC"), "Songti TC", "PingFang TC", "PingFang SC";
+    }
+    --blackout-lyrics: var(--glass-font-lyrics, system-ui), var(--lyric-chinese), sans-serif;
+    &:is(:lang(ja), [data-glass-lyric-script="ja"]):not([data-glass-lyric-script="hans"], [data-glass-lyric-script="hant"]) {
       /* Match the whole line at one weight, not separate Han and kana faces. */
-      --blackout-lyrics: "GenRyuMin2 JP", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP";
-      font-family: var(--encore-body-font-stack);
+      --blackout-lyrics: var(--glass-font-lyrics-ja, "GenRyuMin2 JP"), "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP";
     }
-    &[data-glass-lyric-hant]:not(:lang(zh-HK), :lang(zh-Hant-HK), :lang(zh-MO), :lang(zh-Hant-MO)) {
-      --blackout-chinese-font: var(--blackout-hant), var(--blackout-hans);
-    }
-    &:is([data-glass-lyric-hans]) { --blackout-chinese-font: var(--blackout-hans), var(--blackout-hant); }
     --encore-body-font-stack: var(--blackout-lyrics), var(--blackout-stock-body);
     --encore-title-font-stack: var(--blackout-lyrics), var(--blackout-stock-title);
     --encore-variable-font-stack: var(--blackout-lyrics), var(--blackout-stock-variable);
-    font-family: var(--encore-text-font-family, var(--encore-body-font-stack));
+    --encore-text-font-family: var(--encore-body-font-stack);
+    font-family: var(--encore-body-font-stack);
   }
   & .MFEBmMwUCW5Qmg8VwGim.xp5WpqjB3u9hFHWKn2aE {
     font-weight: 700;
@@ -127,11 +132,13 @@ video::cue {
   font-family: var(--encore-body-font-stack);
 }
 
-body {
+:root[data-glass-ui-font] body {
   --glue-font-family: var(--blackout-font);
   --info-font-family: var(--blackout-font);
   font-family: var(--blackout-font);
-  letter-spacing: normal;
+}
+
+body {
   border-radius: var(--corner-radius-xl) !important;
   color: var(--spice-text-light) !important;
 }
@@ -297,11 +304,11 @@ body {
   background: linear-gradient(to right, var(--spice-main), color-mix(in srgb, var(--spice-main) 95%, transparent) 75%, color-mix(in srgb, var(--spice-main) 85%, transparent));
 }
 
-:root:not([data-glass-inactive]) .Root__top-container:has(.main-topBar-searchBar[aria-expanded="true"]) {
+:root:not([data-glass-effect], [data-glass-inactive]) .Root__top-container:has(.main-topBar-searchBar[aria-expanded="true"]) {
   --search-backdrop: color-mix(in srgb, var(--spice-main) 90%, transparent);
 }
 
-:root:not([data-glass-inactive]) .Root__top-container:has(.main-topBar-searchBar[aria-expanded="true"])
+:root:not([data-glass-effect], [data-glass-inactive]) .Root__top-container:has(.main-topBar-searchBar[aria-expanded="true"])
   :is(.Root__main-view, .Root__right-sidebar, .Root__nav-bar)::after,
 :root[data-glass-inactive] .Root__main-view::after,
 .Root__top-container:has(> .Root__nav-bar:not([hidden])) .Root__main-view::after {
@@ -311,6 +318,65 @@ body {
   z-index: 9999;
   background: var(--search-backdrop, rgba(var(--spice-rgb-shadow, 0, 0, 0), var(--content-dim)));
   pointer-events: none;
+}
+
+/* One clipped layer behind the navigation, never a filter on the Canvas video. */
+:root[data-glass-effect]:not([data-glass-inactive]) {
+  --glass-opacity: 40%;
+  &[data-glass-light] { --glass-opacity: 80%; }
+
+  .global-nav .Root__top-container:not(:has(.over-cinema-scroll))::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    background: color-mix(in srgb, var(--spice-player) var(--glass-opacity), transparent);
+    backdrop-filter: var(--glass-filter);
+    --left: calc(var(--library-width, 0px) + var(--main-gap));
+    --right: calc(100% - var(--peek-width, 0px));
+    --bar: var(--nav-clearance);
+    --lr: min(var(--corner-radius), var(--left));
+    --rr: min(var(--corner-radius), var(--peek-width, 0px));
+    clip-path: polygon(0 0, 100% 0, 100% 100%, var(--right) 100%,
+      var(--right) var(--bar), var(--left) var(--bar), var(--left) 100%, 0 100%);
+    clip-path: shape(from 0 0, hline to 100%, vline to 100%, hline to var(--right),
+      vline to calc(var(--bar) + var(--rr)),
+      arc to calc(var(--right) - var(--rr)) var(--bar) of var(--rr) ccw,
+      hline to calc(var(--left) + var(--lr)),
+      arc to var(--left) calc(var(--bar) + var(--lr)) of var(--lr) ccw,
+      vline to 100%, hline to 0, close);
+  }
+
+  .global-nav .Root__top-container:not(:has(> .Root__nav-bar:not([hidden])))::before {
+    --left: 0px;
+  }
+
+  .Root__top-container:has(.main-topBar-searchBar[aria-expanded="true"])::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 9;
+    pointer-events: none;
+    background: color-mix(in srgb, var(--spice-main) 90%, transparent);
+    backdrop-filter: var(--glass-filter);
+  }
+
+  .Root__globalNav :is(.main-globalNav-historyButtons button, .main-globalNav-navLink,
+    .main-topBar-topbarContentRight button, .main-userWidget-box),
+  .Root__main-view [data-encore-id="chip"][aria-checked="false"] > span {
+    background-color: rgba(var(--spice-rgb-text), 0.08) !important;
+    box-shadow: inset 0 0 0 1px rgba(var(--spice-rgb-text), 0.14) !important;
+  }
+
+  .Root__main-view [data-encore-id="chip"][aria-checked="false"] > span {
+    backdrop-filter: var(--glass-filter);
+  }
+
+  .main-trackList-trackListHeader, .Root__main-view .main-topBar-background, .main-contextMenu-menu {
+    background-color: color-mix(in srgb, var(--spice-player) max(46%, var(--glass-opacity)), transparent) !important;
+    backdrop-filter: blur(18px);
+  }
 }
 
 .Root__right-sidebar > .LayoutResizer__inline-start {
@@ -1456,7 +1522,6 @@ li > div:where(:not([data-npv-root] [data-encore-id="listRow"]))::after {
   background-color: var(--spice-main) !important;
   border-radius: 12px !important;
   border: 1px solid rgba(var(--spice-rgb-text), 0.1) !important;
-  overflow: visible !important;
 }
 
 .main-yourLibraryX-libraryRootlist,

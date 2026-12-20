@@ -64,7 +64,7 @@ Glassify 是一款适用于 Spotify 桌面客户端的 [Spicetify](https://spice
 
 ### 全屏歌词
 
-当前句高亮显示。歌词页、侧栏和全屏歌词固定使用主题主色，不随歌曲变化。Grok Day 的主色为 `#f5f5f5`。歌词文字保留专辑取色，对比度低于 3:1 时自动调整。macOS 界面使用 SF Pro 和苹方，曲目序号和时间使用 SF Mono，中文歌词使用宋体 SC。英文歌词使用 SF Pro。可为专辑和歌单大标题[在本机启用 New York](INSTALL.md#new-york)。
+当前句高亮显示。歌词页、侧栏和全屏歌词固定使用主题主色，不随歌曲变化。Grok Day 的主色为 `#f5f5f5`。歌词文字保留专辑取色，对比度低于 3:1 时自动调整。界面、标题、曲目序号和时间默认使用 Spotify 原生字体，中文歌词使用宋体 SC。英文歌词使用 SF Pro。可为专辑和歌单大标题[在本机启用 New York](INSTALL.md#new-york)。
 
 ![全屏歌词使用深绿色背景，当前句以白色高亮显示](Screenshots/fullscreen-lyrics.png)
 
@@ -114,7 +114,11 @@ spicetify config color_scheme
 
 #### main：直接在 Spotify 内切换全部配色
 
-打开 **头像 → Appearance**。菜单按以下顺序分组，勾选项为当前偏好。选择后界面、播放栏和歌词背景立即更新，重启后保留，无需终端或重新应用主题。
+**头像 → Appearance → Effects** 独立切换玻璃效果。**Standard** 保留原来的播放栏玻璃；**Blur** 在窗口聚焦时为导航、侧栏、搜索和菜单增加模糊；**Blur All** 在失焦后也保留模糊，后台渲染开销更高。
+
+打开 **头像 → Appearance → Themes**。菜单按以下顺序分组，勾选项为当前偏好。选择后界面、播放栏和歌词背景立即更新，重启后保留，无需终端或重新应用主题。
+
+打开 **头像 → Appearance → Fonts → 使用区域 → 字体名**，可分别设置界面（英文、简体、繁体、日文）、专辑与歌单英文大标题、时间与序号，以及歌词（英文、简体、繁体、日文）。切换配色不影响字体，**Reset to Default** 只重置当前区域。字体需在本机安装；[New York 启用方法](INSTALL.md#new-york)。
 
 - **Follow System**（默认）：跟随系统，浅色为 Grok Day，深色为 Glass Dark。
 - **浅色**：Grok Day、GitHub、Nord Light。
@@ -160,6 +164,8 @@ spicetify config color_scheme
 spicetify config color_scheme "Grok Day"
 spicetify apply
 ```
+
+**日文界面字体：** 标记为日文或含假名的标题、控件整段使用 **Interface · Japanese**。没有语言标记的纯汉字标题跟随界面语言。
 
 **日文歌词字体：** 在系统中安装源流明朝 `GenRyuMin2 JP` 常规和粗体后重启 Spotify。主题不附带字体。标记为日文或含假名的歌词整句使用 JP 字族，当前句加粗；未安装时回退到系统字体。
 

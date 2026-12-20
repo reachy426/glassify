@@ -2,7 +2,7 @@
 
 English · [简体中文](README.zh-CN.md) · [Install all themes and color schemes](INSTALL.md)
 
-Glassify is a [Spicetify](https://spicetify.app/) theme for Spotify desktop. On the **main** branch, only the floating player uses glass while Spotify is focused. The top bar, sidebars and pinned headers stay transparent without blurring the page.
+Glassify is a [Spicetify](https://spicetify.app/) theme for Spotify desktop. In **Standard** mode on **main**, only the floating player uses glass while Spotify is focused. The top bar, sidebars and pinned headers stay transparent without blurring the page.
 
 ![Liked Songs in Grok Day with compact playback controls and a Canvas video filling the right panel](Screenshots/grok-day-liked-songs.png)
 
@@ -60,7 +60,7 @@ Click the dot above Play to cycle through three modes. Opening the full library 
 
 ### Fullscreen lyrics
 
-The current line stands out against a fixed background. The lyrics page, sidebar and fullscreen view all use the selected palette’s main color, even when the song changes. Grok Day uses `#f5f5f5`. Lyrics keep their album-derived text colors unless contrast falls below 3:1. On macOS the interface uses SF Pro and PingFang, track numbers and times use SF Mono, and Chinese lyrics use Songti SC. English lyrics use SF Pro. [Enable New York locally](INSTALL.md#new-york) for album and playlist headings.
+The current line stands out against a fixed background. The lyrics page, sidebar and fullscreen view all use the selected palette’s main color, even when the song changes. Grok Day uses `#f5f5f5`. Lyrics keep their album-derived text colors unless contrast falls below 3:1. The interface, headings, times and track numbers use Spotify's native fonts by default. Chinese lyrics use Songti SC. English lyrics use SF Pro. [Enable New York locally](INSTALL.md#new-york) for album and playlist headings.
 
 ![Fullscreen lyrics with the current line highlighted in white against a dark green background](Screenshots/fullscreen-lyrics.png)
 
@@ -113,7 +113,11 @@ Run `spicetify apply` after your selection. This applies the configuration and r
 
 #### main: switch all palettes in Spotify
 
-Open **profile picture → Appearance**. The check mark shows your selection. The interface, player and lyrics update immediately. Your choice survives restarts without a terminal command or reapplying the theme.
+**Profile picture → Appearance → Effects** changes glass independently of the palette. **Standard** keeps the original player-only glass. **Blur** adds glass to navigation, rails, search and menus while focused. **Blur All** keeps it when Spotify loses focus, at a higher background rendering cost.
+
+Open **profile picture → Appearance → Themes**. The check mark shows your selection. The interface, player and lyrics update immediately. Your choice survives restarts without a terminal command or reapplying the theme.
+
+Use **profile picture → Appearance → Fonts → section → font** for the interface and lyrics (English, Simplified Chinese, Traditional Chinese and Japanese), album and playlist headings, or times and indices. Selections persist across palettes. **Reset to Default** resets only that section. Fonts must be installed locally; see [New York setup](INSTALL.md#new-york).
 
 - **Follow System** (default): Grok Day in light mode and Glass Dark in dark mode.
 - **Light**: Grok Day, GitHub, Nord Light.
@@ -159,6 +163,8 @@ For example, to switch to Grok Day:
 spicetify config color_scheme "Grok Day"
 spicetify apply
 ```
+
+**Japanese interface:** Labels tagged Japanese or containing kana use **Interface · Japanese** for the entire label. Untagged kanji-only titles follow the interface language.
 
 **Japanese lyrics:** Install the regular and bold faces of `GenRyuMin2 JP` locally and restart Spotify. Fonts are not bundled. Lines tagged Japanese or containing kana use the JP family throughout, with bold for the current line. Missing fonts fall back to system fonts.
 

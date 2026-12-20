@@ -1,6 +1,7 @@
 (() => {
   function syncWindowFocus() {
-    document.documentElement.toggleAttribute("data-glass-inactive", !document.hasFocus());
+    const root = document.documentElement;
+    root.toggleAttribute("data-glass-inactive", root.dataset.glassEffect !== "blur-all" && !document.hasFocus());
   }
   window.addEventListener("focus", syncWindowFocus);
   window.addEventListener("blur", syncWindowFocus);
@@ -55,7 +56,7 @@
     "后吓吕吗吣吨听启吴呐呒呓呕呖呗员呙呛呜咏咙咛咝咤响哑哒哓哔哕哗哙哜哝哟唛唝唠唡唢唤啧啬啭啮啰啴啸喂喷喽喾嗫嗳嘘嘤嘱噜嚣团园囱围囵国图圆圣圹场坂坏块坚坛坜坝坞坟坠垄垅垆垒垦垩垫垭垯垱垲垴埘埙埚埯堑堕塆墙" +
     "壮声壳壶壸处备复够头夸夹夺奁奂奋奖奥妆妇妈妩妪妫姗姹娄娅娆娇娈娱娲娴婳婴婵婶媪媭嫒嫔嫱嬷孙学孪宁宝实宠审宪宫宽宾寝对寻导寿将尔尘尝尧尴尸尽层屃屉届属屡屦屿岁岂岖岗岘岙岚岛岭岽岿峃峄峡峣峤峥峦崂崃崄崭嵘" +
     "嵚嵝巅巩巯币帅师帏帐帘帜带帧帮帱帻帼幂干并广庄庆庐庑库应庙庞废庼廪开异弃弑张弥弪弯弹强归当录彟彦彷彻征径徕忆忏忧忾怀态怂怃怄怅怆怜总怼怿恋恒恳恶恸恹恺恻恼恽悦悫悬悭悮悯惊惧惨惩惫惬惭惮惯愠愤愦愿慑慭懑" +
-    "懒懔戆戋戏戗战戬戯户扑执扩扪扫扬扰抚抛抟抠抡抢护报担拟拢拣拥拦拧拨择挂挚挛挜挝挞挟挠挡挢挣挤挥挦挽捝捞损捡换捣据掳掴掷掸掺掼揽揾揿搀搁搂搅携摄摅摆摇摈摊撄撑撵撷撸撺擞攒敌敛敩数斋斓斗斩断无旧时旷旸昙昵" +
+    "懒懔戆戋戏戗战戬戯户扑执扩扪扫扬扰抚抛抟抠抡抢护报担拟拢拣拥拦拧拨择挂挚挛挜挝挞挟挠挡挢挣挤挥挦捝捞损捡换捣据掳掴掷掸掺掼揽揾揿搀搁搂搅携摄摅摆摇摈摊撄撑撵撷撸撺擞攒敌敛敩数斋斓斗斩断无旧时旷旸昙昵" +
     "昼昽显晋晒晓晔晕晖暂暧术朴机杀杂权杆杠条来杨杩杰极构枞枢枣枥枧枨枪枫枭柜柠柽栀栅标栈栉栊栋栌栎栏树栖样栾桠桡桢档桤桥桦桧桨桩梦梼梾梿检棁棂棱椁椟椠椤椭楼榄榅榇榈榉槚槛槟槠横樯樱橥橱橹橼檩欢欤欧歼殁殇残" +
     "殒殓殚殡殴毁毂毕毙毡毵氇气氢氩氲汇汉汤汹沉沟没沣沤沥沦沧沨沩沪泄泞泪泶泷泸泺泻泼泽泾洁洒洼浃浅浆浇浈浉浊测浍济浏浐浑浒浓浔浕涂涌涛涝涞涟涠涡涢涣涤润涧涨涩淀渊渌渍渎渐渑渔渖渗温湾湿溁溃溅溆溇滗滚滞滟滠" +
     "满滢滤滥滦滨滩滪漓漤潆潇潋潍潜潴澛澜濑濒灏灭灯灵灾灿炀炉炖炜炝点炼炽烁烂烃烛烟烦烧烨烩烫烬热焕焖焘煴爱爷牍牦牵牺犊状犷犸犹狈狝狞独狭狮狯狰狱狲猃猎猕猡猪猫猬献獭玑玙玚玛玮环现玱玺珐珑珰珲琎琏琐琼瑶瑷璎" +
@@ -110,13 +111,59 @@
     "鴨鴯鴰鴴鴷鴻鴿鵁鵂鵃鵏鵐鵑鵒鵓鵜鵝鵟鵠鵡鵪鵬鵮鵯鵲鵷鵾鶄鶇鶉鶊鶓鶖鶘鶚鶠鶡鶥鶩鶪鶬鶯鶱鶲鶴鶹鶺鶻鶼鷀鷁鷂鷄鷈鷊鷓鷖鷗鷙鷚鷟鷥鷦鷫鷭鷯鷲鷳鷸鷹鷺鷽鷿鸂鸇鸌鸏鸑鸕鸘鸚鸛鸝鸞鹵鹹鹺鹼鹽麗麤麥麩麯麴麵麼麽黃黌" +
     "點黨黲黴黶黷黽黿鼇鼈鼉鼕鼴齊齋齎齏齒齔齕齗齘齙齜齟齠齡齣齦齧齩齪齬齮齯齲齶齷齼龍龎龐龑龔龕龜",
   );
+  const kana = /[\p{Script=Hiragana}\p{Script=Katakana}]/u;
+  const lyricRoots = ['[data-testid="lyrics-container"]', '[data-testid="lyrics-npv-section"]', '#lyrics-cinema'];
+  const lyricColors = '[style*="--lyrics-color-background:"][style*="--lyrics-color-active:"]';
+
+  function watchJapaneseUI() {
+    const excluded = [...lyricRoots, lyricColors, "#transcript-panel", "script", "style", "svg"].join(",");
+    // A title can contain separate highlighted spans for kana, kanji and Latin text.
+    const label = '.main-trackList-rowTitle, .glass-track-caption, [data-testid="entityTitle"], ' +
+      '[data-testid="context-item-link"], [data-testid="now-playing-widget-v2-byline"], ' +
+      'a, button, h1, h2, h3, h4, p';
+    const marked = "[data-glass-ui-ja]";
+    const pending = new Set();
+    function scan(node) {
+      if (node.nodeType === Node.TEXT_NODE) {
+        if (!kana.test(node.data)) return;
+        const parent = node.parentElement;
+        if (!parent || parent.closest(excluded)) return;
+        const owner = parent.closest(label) || parent;
+        if (owner !== document.body) pending.add(owner);
+      } else if (node.nodeType === Node.ELEMENT_NODE) {
+        const text = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+        while (text.nextNode()) scan(text.currentNode);
+      }
+    }
+    function update() {
+      for (const element of pending) {
+        element.toggleAttribute("data-glass-ui-ja", kana.test(element.textContent));
+      }
+      pending.clear();
+    }
+    const observer = new MutationObserver((records) => {
+      for (const { target, addedNodes, removedNodes } of records) {
+        const text = target.nodeType === Node.TEXT_NODE;
+        if (text || removedNodes.length) {
+          const owner = (text ? target.parentElement : target)?.closest(marked);
+          if (owner) pending.add(owner);
+        }
+        if (text) scan(target);
+        else for (const node of addedNodes) scan(node);
+      }
+      update();
+    });
+    scan(document.body);
+    update();
+    observer.observe(document.body, { subtree: true, childList: true, characterData: true });
+  }
+
   function watchLyricLanguage(root) {
-    const kana = /[\p{Script=Hiragana}\p{Script=Katakana}]/u;
-    let marked = new Set();
+    let marked = new Map();
     function refresh() {
-      const japanese = new Set();
-      const hant = new Set();
-      const hans = new Set();
+      const active = new Map();
+      let balance = 0;
+      const ambiguous = [];
       const blocks = new Set();
       const nodes = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
       while (nodes.nextNode()) {
@@ -132,8 +179,8 @@
       }
       for (const line of blocks) {
         const content = line.textContent || "";
-        if (kana.test(content)) {
-          japanese.add(line);
+        if (kana.test(content) || (line.matches(":lang(ja)") && root.contains(line.closest("[lang]")))) {
+          active.set(line, "ja");
           continue;
         }
         let simplified = 0;
@@ -142,33 +189,35 @@
           if (traditionalOnly.has(char)) traditional += 1;
           else if (simplifiedOnly.has(char)) simplified += 1;
         }
-        if (traditional > simplified) hant.add(line);
-        else if (simplified > traditional) hans.add(line);
+        if (traditional !== simplified) {
+          const sign = Math.sign(traditional - simplified);
+          balance += sign;
+          active.set(line, sign > 0 ? "hant" : "hans");
+        } else if (/\p{Script=Han}/u.test(content)) ambiguous.push(line);
       }
-      const active = new Set([...japanese, ...hant, ...hans]);
-      for (const line of marked) {
-        if (!japanese.has(line)) line.removeAttribute("data-glass-lyric-ja");
-        if (!hant.has(line)) line.removeAttribute("data-glass-lyric-hant");
-        if (!hans.has(line)) line.removeAttribute("data-glass-lyric-hans");
+      // Shared Han and ties follow this lyric block, not the Spotify interface locale.
+      if (balance) {
+        for (const line of ambiguous) {
+          const language = line.closest("[lang]");
+          if (language && root.contains(language) && language.matches(":lang(zh), :lang(ja)")) continue;
+          active.set(line, balance > 0 ? "hant" : "hans");
+        }
       }
-      for (const line of active) {
-        line.toggleAttribute("data-glass-lyric-ja", japanese.has(line));
-        line.toggleAttribute("data-glass-lyric-hant", hant.has(line));
-        line.toggleAttribute("data-glass-lyric-hans", hans.has(line));
+      for (const line of marked.keys()) {
+        if (!active.has(line)) line.removeAttribute("data-glass-lyric-script");
+      }
+      for (const [line, script] of active) {
+        if (marked.get(line) !== script) line.dataset.glassLyricScript = script;
       }
       marked = active;
     }
 
     const observer = new MutationObserver(refresh);
-    observer.observe(root, { childList: true, characterData: true, subtree: true });
+    observer.observe(root, { childList: true, characterData: true, subtree: true, attributeFilter: ["lang"] });
     refresh();
     return () => {
       observer.disconnect();
-      for (const line of marked) {
-        line.removeAttribute("data-glass-lyric-ja");
-        line.removeAttribute("data-glass-lyric-hant");
-        line.removeAttribute("data-glass-lyric-hans");
-      }
+      for (const line of marked.keys()) line.removeAttribute("data-glass-lyric-script");
     };
   }
 
@@ -266,6 +315,143 @@
     "django": ["Django", "0b2f20 0b2f20 123d29 123d29 000000 123d29 1a4730 245032 123d29 fd6209 f8f8f8 cfffd1 f8f8f8 73da70 336442 73da70 0b2f20 9df39f 336442 ff943b f8f8f8 1a4730 1a4730 cfffd1 336442 9fbcaa"],
   };
 
+  function createFontsMenu(Menu) {
+    const families = (names) => Object.fromEntries(names.map((name) => [name, `"${name}"`]));
+    const latin = {
+      "SF Pro": "system-ui",
+      "Neue Montreal": '"Neue Montreal", "PP Neue Montreal"',
+      "New York": "var(--glass-serif)",
+      "SF Mono": '"SF Mono", Menlo',
+      ...families(["Big Caslon", "Inter Display", "Helvetica Neue", "Georgia", "Menlo"]),
+    };
+    // Named faces, not family matches: otherwise Spotify's weight wins over the chosen cut.
+    const faces = new Map();
+    function face(label, postscript) {
+      const alias = `Glassify ${label}`;
+      faces.set(label, [alias, postscript]);
+      return `"${alias}"`;
+    }
+    for (const cut of ["Regular", "Italic", "Semibold", "Semibold Italic", "Bold", "Bold Italic"]) {
+      const label = `Adobe Caslon Pro ${cut}`;
+      latin[label] = face(label, `ACaslonPro-${cut.replace(" ", "")}`);
+    }
+
+    const han = {
+      ...families(["Microsoft YaHei UI", "Microsoft YaHei", "STKaiti"]),
+      "BabelStone Han": '"BabelStone Han", "BabelStone Han PUA"',
+    };
+    const hans = {
+      ...families(["PingFang SC", "Songti SC", "Kaiti SC", "Kai", "Xingkai SC", "Yuppy SC", "Sarasa UI SC"]),
+      ...han,
+    };
+    const hant = {
+      ...families(["PingFang TC", "PingFang HK", "PingFang MO", "Songti TC", "Kaiti TC", "BiauKaiTC",
+        "BiauKaiHK", "Xingkai TC", "Yuppy TC", "Sarasa UI TC"]),
+      "TW-Kai": '"TW-Kai", "TW-Kai-Ext-B", "TW-Kai-Plus"',
+      ...han,
+    };
+    const japanese = families(["Hiragino Sans", "Hiragino Mincho ProN", "YuMincho", "Noto Serif CJK JP"]);
+    for (const [region, fonts] of [["JP", japanese], ["PJP", japanese], ["TC", hant], ["TW", hant]]) {
+      const family = `GenRyuMin2 ${region}`;
+      fonts[family] = `"${family}"`;
+      for (const [code, weight] of Object.entries({
+        EL: "ExtraLight", L: "Light", R: "Regular", M: "Medium", SB: "Semibold", B: "Bold", H: "Heavy", X: "ExtraHeavy",
+      })) {
+        const label = `${family} ${weight}`;
+        fonts[label] = face(label, `GenRyuMin2${region}-${code}`);
+      }
+    }
+    // GB faces lack traditional characters. Only share the full GBK families.
+    const gbk = families([
+      "FZYaSong-B-GBK", "FZYaSong-DB-GBK", "FZYaSong-H-GBK", "FZYaSong-M-GBK",
+      "FZJiChuXiangSuS-R-GB", "FZLanTingYuan-H-GBK", "FZLanTingKanHei-R-GBK", "FZLanTingKanSongK",
+      "FZLanTingHei-B-GBK", "FZLanTingHei-DB-GBK", "FZLanTingHei-EB-GBK", "FZLanTingHei-L-GBK",
+      "FZLanTingHei-M-GBK", "FZLanTingHei-R-GBK", "FZLanTingHeiS-DB1-GBK",
+      "FZZhunYuan-M02", "FZCuYuan-M03", "FZZongYi-M05",
+    ]);
+    Object.assign(hans, gbk, families([
+      "FZGongYHS-R-GB", "FZHei-B01S", "FZLangKuFangTiS", "FZLiYaHeiS", "FZShangKuS", "FZShangKuS-R-GB",
+      ...["B", "EL", "H", "HC", "HN", "R", "RC", "RN", "UL"].map((cut) => `FZLanTingHeiS-${cut}-GB`),
+    ]));
+    Object.assign(hant, gbk);
+    for (const [region, fonts] of [["SC", hans], ["TC", hant]]) {
+      for (const [cut, code] of [["Light", "XH"], ["Demibold", "ZH"], ["Heavy", "TH"]]) {
+        const label = `Lantinghei ${region} ${cut}`;
+        fonts[label] = face(label, `FZLT${code}${region === "SC" ? "K--GBK1-0" : "B--B51-0"}`);
+      }
+    }
+
+    const previousNames = {
+      "苹方 SC": "PingFang SC", "苹方 TC": "PingFang TC", "苹方 HK": "PingFang HK", "苹方 MO": "PingFang MO",
+      "宋体 SC": "Songti SC", "宋体 TC": "Songti TC", "方正兰亭纤黑": "FZLanTingHeiS-EL-GB",
+      "方正兰亭刊宋": "FZLanTingKanSongK", "源流明朝 TC": "GenRyuMin2 TC", "源流明朝 JP": "GenRyuMin2 JP",
+      "Yu Mincho": "YuMincho",
+    };
+    const groups = [
+      ["ui", "Interface · English", latin],
+      ["ui-hans", "Interface · Simplified Chinese", hans],
+      ["ui-hant", "Interface · Traditional Chinese", hant],
+      ["ui-ja", "Interface · Japanese", japanese],
+      ["title", "Album & Playlist Titles", latin],
+      ["mono", "Times & Track Numbers", latin],
+      ["lyrics", "Lyrics · English", latin],
+      ["lyrics-hans", "Lyrics · Simplified Chinese", hans],
+      ["lyrics-hant", "Lyrics · Traditional Chinese", hant],
+      ["lyrics-ja", "Lyrics · Japanese", japanese],
+    ];
+    const uiOverrides = new Set();
+    const menus = groups.map(([id, label, fonts]) => {
+      const key = `glassify:font:${id}`;
+      const property = `--glass-font-${id}`;
+      const stored = localStorage.getItem(key);
+      const saved = previousNames[stored] ?? stored;
+      const selected = Object.hasOwn(fonts, saved) ? saved : "";
+      const style = document.documentElement.style;
+      function apply(name) {
+        if (id.startsWith("ui")) {
+          if (name) uiOverrides.add(id);
+          else uiOverrides.delete(id);
+          document.documentElement.toggleAttribute("data-glass-ui-font", uiOverrides.size > 0);
+        } else if (id === "title" || id === "mono") {
+          document.documentElement.toggleAttribute(`data-glass-${id}-font`, Boolean(name));
+        }
+        if (faces.has(name)) {
+          const [alias, postscript] = faces.get(name);
+          document.fonts.add(new FontFace(alias, `local("${postscript}")`, { weight: "100 900" }));
+          faces.delete(name);
+        }
+        if (name) style.setProperty(property, fonts[name]);
+        else style.removeProperty(property);
+      }
+      if (selected) apply(selected);
+      let current;
+      const items = ["", ...Object.keys(fonts)].map((name) => {
+        const item = new Menu.Item(name || "Reset to Default", selected === name, () => {
+          if (current === item) return;
+          apply(name);
+          if (name) localStorage.setItem(key, name);
+          else localStorage.removeItem(key);
+          current.setState(false);
+          item.setState(true);
+          current = item;
+        });
+        if (selected === name) current = item;
+        if (!name) item.divider = true;
+        return item;
+      });
+      // Spicetify recursively renders every descendant on profile open. Let React
+      // construct the leaf elements only when Spotify mounts this submenu.
+      if (typeof Menu.Item.prototype._render === "function") {
+        const Options = ({ context }) => items.map((item) => item._render(context));
+        return new Menu.SubMenu(label, [{
+          _render: (context) => Spicetify.React.createElement(Options, { key: id, context }),
+        }]);
+      }
+      return new Menu.SubMenu(label, items);
+    });
+    return new Menu.SubMenu("Fonts", menus);
+  }
+
   function setupAppearance() {
     const base = (globalThis.Spicetify?.Config?.color_scheme || "Glass-dark").toLowerCase();
     const key = base === "glass-dark" ? "glassify:appearance" : `glassify:appearance:${base}`;
@@ -305,6 +491,17 @@
     }
     syncAppearance();
 
+    const effects = new Map([["standard", "Standard"], ["blur", "Blur"], ["blur-all", "Blur All"]]);
+    const effectKey = "glassify:effect";
+    const storedEffect = localStorage.getItem(effectKey);
+    let effect = effects.has(storedEffect) ? storedEffect : "standard";
+    function applyEffect() {
+      if (effect === "standard") delete root.dataset.glassEffect;
+      else root.dataset.glassEffect = effect;
+      syncWindowFocus();
+    }
+    applyEffect();
+
     function registerMenu(attempt = 0) {
       const Menu = globalThis.Spicetify?.Menu;
       if (!Menu) {
@@ -325,7 +522,23 @@
         if (name === "system" || name === "nord light") item.divider = true;
         items.set(name, item);
       }
-      new Menu.SubMenu("Appearance", [...items.values()]).register();
+      const effectItems = new Map();
+      for (const [name, label] of effects) {
+        const item = new Menu.Item(label, effect === name, () => {
+          if (effect === name) return;
+          effectItems.get(effect).setState(false);
+          effect = name;
+          applyEffect();
+          localStorage.setItem(effectKey, name);
+          item.setState(true);
+        });
+        effectItems.set(name, item);
+      }
+      new Menu.SubMenu("Appearance", [
+        new Menu.SubMenu("Themes", [...items.values()]),
+        new Menu.SubMenu("Effects", [...effectItems.values()]),
+        createFontsMenu(Menu),
+      ]).register();
     }
     registerMenu();
   }
@@ -348,22 +561,21 @@
     }
 
     watchCanvas();
-    for (const selector of [
-      '[data-testid="lyrics-container"]',
-      '[data-testid="lyrics-npv-section"]',
-      '#lyrics-cinema',
-      '[style*="--lyrics-color-background:"][style*="--lyrics-color-active:"]',
-    ]) {
-      watchSlot(document.body, selector, watchLyricLanguage);
+    watchJapaneseUI();
+    for (const selector of lyricRoots) {
+      watchSlot(document.body, selector, (root) => {
+        const stopLanguage = watchLyricLanguage(root);
+        const stopContrast = watchLyricContrast(root);
+        return () => {
+          stopLanguage();
+          stopContrast();
+        };
+      });
     }
-    for (const selector of [
-      '[data-testid="lyrics-container"]',
-      '[data-testid="lyrics-npv-section"]',
-      '#lyrics-cinema',
-      '[style*="--lyrics-color-messaging"]',
-    ]) {
-      watchSlot(document.body, selector, watchLyricContrast);
-    }
+    watchSlot(document.body, lyricColors, (root) => {
+      if (!root.closest(lyricRoots.join(","))) return watchLyricLanguage(root);
+    });
+    watchSlot(document.body, '[style*="--lyrics-color-messaging"]', watchLyricContrast);
     document.addEventListener(
       "click",
       (event) => {

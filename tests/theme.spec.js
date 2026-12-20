@@ -501,7 +501,12 @@ async function installMenu(page) {
       },
       SubMenu: class {
         constructor(label, items) { this.label = label; this.items = items; }
-        register() { if (this.label === "Appearance") window.choices = this.items; }
+        register() {
+          if (this.label !== "Appearance") return;
+          window.choices = this.items.find((menu) => menu.label === "Themes").items;
+          window.effects = this.items.find((menu) => menu.label === "Effects").items;
+          window.fontsMenu = this.items.find((menu) => menu.label === "Fonts").items;
+        }
       },
     };
   });
@@ -518,6 +523,85 @@ async function loadAppearance(page, base = "Glass-dark") {
 function chooseAppearance(page, name) {
   return page.evaluate((label) => window.choices.find((item) => item.label === label).choose(), name);
 }
+
+test("Effects keeps blur independent of themes, focus and Canvas sizing", async ({ page }) => {
+  await loadAppearance(page);
+  await page.evaluate(() => {
+    document.body.classList.add("global-nav");
+    document.querySelector(".Root__globalNav").innerHTML = '<input class="main-topBar-searchBar" aria-expanded="true">';
+    document.querySelector(".Root__top-container").insertAdjacentHTML("beforeend",
+      '<aside class="Root__right-sidebar"><div data-npv-root><div data-canvas-surface><video></video></div></div></aside>');
+  });
+  const choose = (label) => page.evaluate((label) => window.effects.find((item) => item.label === label).choose(), label);
+  const filters = () => page.locator(".Root__top-container").evaluate((root) =>
+    ["::before", "::after"].map((pseudo) => getComputedStyle(root, pseudo).backdropFilter));
+  const blurred = [expect.stringContaining("blur("), expect.stringContaining("blur(")];
+  const plain = ["none", "none"];
+  const video = page.locator("video");
+  const bounds = await video.boundingBox();
+  expect(await filters()).toEqual(plain);
+  await choose("Blur");
+  expect(await filters()).toEqual(blurred);
+  await page.evaluate(() => {
+    Object.defineProperty(document, "hasFocus", { value: () => false });
+    window.dispatchEvent(new Event("blur"));
+  });
+  expect(await filters()).toEqual(plain);
+  await choose("Blur All");
+  await chooseAppearance(page, "Grok Day");
+  expect(await filters()).toEqual(blurred);
+  expect(await video.boundingBox()).toEqual(bounds);
+  await expect(video).toHaveCSS("border-radius", "0px");
+  await page.reload();
+  await loadAppearance(page);
+  expect(await page.evaluate(() => window.effects.filter((item) => item.checked).map((item) => item.label))).toEqual(["Blur All"]);
+  await choose("Standard");
+  expect(await filters()).toEqual(plain);
+  await expect(page.locator("html")).toHaveAttribute("data-glass-palette", "grok day");
+});
+
+test("profile fonts switch independently, survive palette changes and reload, and reset per section", async ({ page }) => {
+  const cases = [
+    ["Interface · English", "Neue Montreal", "#english", "Neue Montreal"],
+    ["Interface · Simplified Chinese", "Microsoft YaHei UI", "#sc", "Microsoft YaHei UI"],
+    ["Interface · Traditional Chinese", "GenRyuMin2 TC", "#tc", "GenRyuMin2 TC"],
+    ["Interface · Japanese", "GenRyuMin2 PJP", "#ui-jp", "GenRyuMin2 PJP"],
+    ["Album & Playlist Titles", "Big Caslon", "h1", "Big Caslon"],
+    ["Times & Track Numbers", "Menlo", ".main-trackList-number", "Menlo"],
+    ["Lyrics · English", "Georgia", "#latin", "Georgia"],
+    ["Lyrics · Simplified Chinese", "Yuppy SC", "#hans", "Yuppy SC"],
+    ["Lyrics · Traditional Chinese", "Kaiti TC", "#hant", "Kaiti TC"],
+    ["Lyrics · Japanese", "Hiragino Sans", "#jp", "Hiragino Sans"],
+  ];
+  async function load() {
+    await loadAppearance(page);
+    await page.evaluate(() => document.body.insertAdjacentHTML("beforeend", `
+      <button id="english">Home</button><span id="sc" lang="zh-CN">音乐</span><span id="tc" lang="zh-TW">音樂</span>
+      <button id="ui-jp" lang="ja-JP">ライブラリ</button>
+      <section data-testid="album-page"><div data-testid="entity-header"><h1>Album</h1></div></section>
+      <span class="main-trackList-number">05</span><section data-testid="lyrics-container">
+      <p id="latin">Hello</p><p id="hans">这首歌</p><p id="hant">這首歌</p><p id="jp">この世界</p></section>`));
+  }
+  const choose = (group, font) => page.evaluate(([group, font]) => {
+    const items = window.fontsMenu.find((menu) => menu.label === group).items;
+    items.find((item) => item.label === font).choose();
+    return items.filter((item) => item.checked).map((item) => item.label);
+  }, [group, font]);
+  await load();
+  for (const [group, font] of cases) expect(await choose(group, font)).toEqual([font]);
+  await chooseAppearance(page, "Grok Day");
+  for (const [, , selector, family] of cases) {
+    await expect(page.locator(selector)).toHaveCSS("font-family", new RegExp(family));
+  }
+  await page.reload();
+  await load();
+  await expect(page.locator("#latin")).toHaveCSS("font-family", /^Georgia,/);
+  expect(await choose("Lyrics · English", "Reset to Default")).toEqual(["Reset to Default"]);
+  await expect(page.locator("#latin")).toHaveCSS("font-family", /^system-ui,/);
+  await expect(page.locator("#english")).toHaveCSS("font-family", /^"Neue Montreal"/);
+  await expect(page.locator("#ui-jp")).toHaveCSS("font-family", /GenRyuMin2 PJP/);
+  await expect(page.locator("#jp")).toHaveCSS("font-family", /^"Hiragino Sans"/);
+});
 
 test("Appearance works without the config endpoint or player, even when colors.css loads last", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
@@ -829,6 +913,63 @@ test("kana selects Japanese Han per lyric block, including reused lines and tran
   await expect(page.locator("#original")).toHaveCSS("font-family", jp);
 });
 
+test("Japanese UI uses one face across split labels, reused rows and mixed album titles", async ({ page }) => {
+  await page.evaluate(() => {
+    document.body.lang = "zh-CN";
+    localStorage.setItem("glassify:font:ui-ja", "GenRyuMin2 PJP");
+    localStorage.setItem("glassify:font:mono", "SF Mono");
+    localStorage.setItem("glassify:font:lyrics-ja", "Hiragino Mincho ProN");
+    document.body.insertAdjacentHTML("beforeend", `
+      <section data-testid="album-page"><div data-testid="entityTitle"><h1>東京の夜 2026</h1></div></section>
+      <div class="main-trackList-rowTitle"><span dir="auto">世界</span><span dir="auto" id="kana">の</span><span>終焉 ABC</span></div>
+      <span class="main-trackList-rowDuration">3:40</span>
+      <button lang="ja">東京 ABC</button><span lang="zh-TW">音樂</span>
+      <section data-testid="lyrics-container"><p>東京の夜</p></section>`);
+  });
+  await loadAppearance(page);
+  const jp = /^"GenRyuMin2 PJP",/;
+  for (const selector of ["h1", "button[lang=ja]", ".main-trackList-rowTitle span:first-child", "#kana"]) {
+    await expect(page.locator(selector)).toHaveCSS("font-family", jp);
+  }
+  await expect(page.locator(".main-trackList-rowDuration")).toHaveCSS("font-family", /^"SF Mono"/);
+  await expect(page.locator("span[lang=zh-TW]")).toHaveCSS("font-family", /PingFang TC/);
+  await expect(page.locator("section p")).toHaveCSS("font-family", /^"Hiragino Mincho ProN"/);
+  const title = page.locator(".main-trackList-rowTitle");
+  await title.evaluate((el) => el.textContent = "English");
+  await expect(title).toHaveCSS("font-family", /^system-ui/);
+  await title.evaluate((el) => el.firstChild.data = "カナと漢字");
+  await expect(title).toHaveCSS("font-family", jp);
+  await title.evaluate((el) => el.firstChild.data = "简体歌名");
+  await expect(title).toHaveCSS("font-family", /^system-ui/);
+});
+
+test("traditional lyrics keep shared Han and split words together across lyric surfaces", async ({ page }) => {
+  await page.evaluate(() => {
+    localStorage.setItem("glassify:font:lyrics-hans", "PingFang SC");
+    localStorage.setItem("glassify:font:lyrics-hant", "GenRyuMin2 TC");
+    document.body.lang = "zh-CN";
+    for (const attr of ['data-testid="lyrics-container"', 'data-testid="lyrics-npv-section"', 'id="lyrics-cinema"']) {
+      document.body.insertAdjacentHTML("beforeend", `<section ${attr}>
+        <div>別再說是誰的錯</div><div>讓一切成灰</div>
+        <div><span>一切難以</span><span>挽回</span></div>
+        <div class="neutral">一切成灰</div><div lang="zh-CN">一切成灰</div>
+        <div>这首歌</div></section>`);
+    }
+  });
+  await loadAppearance(page);
+  for (const root of ["[data-testid=lyrics-container]", "[data-testid=lyrics-npv-section]", "#lyrics-cinema"]) {
+    const section = page.locator(root);
+    for (const line of await section.locator("div:nth-child(-n+4), span").all()) {
+      await expect(line).toHaveCSS("font-family", /^system-ui, "GenRyuMin2 TC"/);
+    }
+    for (const line of await section.locator("div:nth-child(n+5)").all()) {
+      await expect(line).toHaveCSS("font-family", /^system-ui, "PingFang SC"/);
+    }
+    await section.evaluate((node) => node.innerHTML = "<div>让一切成灰</div><div>一切成灰</div>");
+    await expect(section.locator("div").last()).toHaveCSS("font-family", /^system-ui, "PingFang SC"/);
+  }
+});
+
 test("Japanese lyrics keep one Mincho family across highlighted words and weights", async ({ page }) => {
   await start(page);
   await page.evaluate(() => {
@@ -851,8 +992,17 @@ test("Japanese lyrics keep one Mincho family across highlighted words and weight
   await expect(page.locator("#translated")).not.toHaveCSS("font-family", /GenRyuMin2 JP/);
 });
 
-test("album and playlist headings, track numbers and times have distinct typefaces", async ({ page }) => {
-  await start(page);
+test("reset restores Spotify's own interface, heading and time styles without changing lyrics", async ({ page }) => {
+  await page.addStyleTag({ content: `body { font-family: SpotifyMixUI }
+    h1 { font-family: SpotifyMixUITitle } .main-trackList-number { font-family: SpotifyMixUI }` });
+  await page.evaluate(() => {
+    localStorage.setItem("glassify:font:ui", "SF Pro");
+    localStorage.setItem("glassify:font:title", "New York");
+    localStorage.setItem("glassify:font:mono", "SF Mono");
+    localStorage.setItem("glassify:font:lyrics", "Georgia");
+    document.body.insertAdjacentHTML("beforeend", `<div data-testid="lyrics-container"><p>Lyrics</p></div>`);
+  });
+  await loadAppearance(page);
   await page.evaluate(() => {
     for (const type of ["album", "playlist", "artist"]) {
       document.body.insertAdjacentHTML("beforeend", `<section data-testid="${type}-page">
@@ -865,18 +1015,27 @@ test("album and playlist headings, track numbers and times have distinct typefac
   });
   for (const selector of ["#album", "#playlist"]) {
     await expect(page.locator(selector)).toHaveCSS("font-variation-settings", '"opsz" 32');
-    await expect(page.locator(selector)).toHaveCSS("font-family", /New York Large/);
+    await expect(page.locator(selector)).toHaveCSS("font-family", /Glassify New York/);
   }
-  for (const selector of ["#artist", ".main-trackList-rowTitle"]) {
-    await expect(page.locator(selector)).toHaveCSS("font-family", /^system-ui/);
-  }
+  await expect(page.locator("#artist")).toHaveCSS("font-family", "SpotifyMixUITitle");
+  await expect(page.locator(".main-trackList-rowTitle")).toHaveCSS("font-family", /^system-ui/);
   for (const selector of [".main-trackList-number", ".main-trackList-rowDuration", "[data-testid=playback-position]", "[data-testid=playback-duration]"]) {
     await expect(page.locator(selector)).toHaveCSS("font-family", /^"SF Mono"/);
   }
+  await page.evaluate(() => {
+    for (const menu of window.fontsMenu.filter((group) => !group.label.startsWith("Lyrics"))) {
+      menu.items.find((item) => item.label === "Reset to Default").choose();
+    }
+  });
+  await expect(page.locator("#album")).toHaveCSS("font-family", "SpotifyMixUITitle");
+  await expect(page.locator(".main-trackList-number")).toHaveCSS("font-family", "SpotifyMixUI");
+  await expect(page.locator(".main-trackList-rowTitle")).toHaveCSS("font-family", "SpotifyMixUI");
+  await expect(page.locator("[data-testid=lyrics-container] p")).toHaveCSS("font-family", /^Georgia,/);
 });
 
 test("system interface and lyrics with Songti for Chinese lyrics", async ({ page }) => {
-  await start(page);
+  await page.evaluate(() => localStorage.setItem("glassify:font:ui", "SF Pro"));
+  await loadAppearance(page);
   await page.evaluate(() => {
     document.body.insertAdjacentHTML("beforeend", `
       <div id="ui-hans" lang="zh-CN">界面简体 123</div>
@@ -911,9 +1070,8 @@ test("system interface and lyrics with Songti for Chinese lyrics", async ({ page
     await expect(page.locator(id)).toHaveCSS("font-family", /PingFang TC.*PingFang SC/);
   }
   for (const region of ["HK", "MO"]) {
-    for (const type of ["ui", "lyric"]) {
-      await expect(page.locator(`#${type}-hant-${region.toLowerCase()}`)).toHaveCSS("font-family", new RegExp(`PingFang ${region}.*PingFang TC`));
-    }
+    await expect(page.locator(`#ui-hant-${region.toLowerCase()}`)).toHaveCSS("font-family", new RegExp(`PingFang ${region}.*PingFang TC`));
+    await expect(page.locator(`#lyric-hant-${region.toLowerCase()}`)).toHaveCSS("font-family", /Songti SC.*PingFang TC/);
   }
 });
 

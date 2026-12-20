@@ -61,9 +61,9 @@ If prompted for an initial backup, run `spicetify backup apply` instead of `spic
 
 ## 3. Switch palettes · 切换配色
 
-**main**: Open **profile picture → Appearance**. Choose **Follow System** (Grok Day in light mode, Glass Dark in dark mode) or any of the 13 palettes. Changes are immediate, including lyrics, and persist across restarts. No terminal command is needed after installation.
+**main**: Open **profile picture → Appearance → Themes**. Choose **Follow System** (Grok Day in light mode, Glass Dark in dark mode) or any of the 13 palettes. Changes are immediate, including lyrics, and persist across restarts. No terminal command is needed after installation.
 
-**main**：打开 **头像 → Appearance**，选择跟随系统（浅色 Grok Day，深色 Glass Dark），或直接选择下表任意配色及 Glass Dark。界面和歌词立即切换，重启后保留，无需再执行终端命令。
+**main**：打开 **头像 → Appearance → Themes**，选择跟随系统（浅色 Grok Day，深色 Glass Dark），或直接选择下表任意配色及 Glass Dark。界面和歌词立即切换，重启后保留，无需再执行终端命令。
 
 For commands, run `spicetify enable-devtools` in Terminal, then open **Spotify → DevTools → Console** (macOS: `Cmd+Option+I`; Windows/Linux: `Ctrl+Shift+I`). Run one line below to save the preference and reload Spotify. No `spicetify apply` needed.
 
@@ -94,9 +94,9 @@ The CLI selects the base palette. On **main**, Appearance stays available with e
 | C64 | `spicetify config color_scheme C64` |
 | Django | `spicetify config color_scheme Django` |
 
-Run `spicetify config color_scheme Glass-dark` followed by `spicetify apply` to return to the default base. On **main**, select **Follow System** in Appearance to resume automatic switching.
+Run `spicetify config color_scheme Glass-dark` followed by `spicetify apply` to return to the default base. On **main**, select **Appearance → Themes → Follow System** to resume automatic switching.
 
-执行上述命令恢复默认基础配色。在 **main** 的 Appearance 中选择 **Follow System** 即可恢复跟随系统。
+执行上述命令恢复默认基础配色。在 **main** 中选择 **Appearance → Themes → Follow System** 即可恢复跟随系统。
 
 **Switching branches?** Back up any customizations, replace all three files with those from the new ZIP, then repeat step 2. Changing `color_scheme` alone does not switch branches.  
 **切换分支时**，先备份自定义修改，再用新版本的三个文件替换旧文件，重新执行第 2 步。只改 `color_scheme` 不会切换分支。
