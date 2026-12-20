@@ -52,4 +52,4 @@ spicetify apply
 
 ## 致谢与许可
 
-基于 [twinni6glass](https://github.com/john-json/twinni6glass) 与 [Dribbblish](https://github.com/spicetify/spicetify-themes/tree/master/Dribbblish)。配色参考 [Ghostty](https://ghostty.org/docs/features/theme)。原版展示使用了 [No Controls](https://github.com/ohitstom/spicetify-extensions)。原创部分采用 [MIT 许可证](LICENSE)，第三方素材保留原许可。
+基于 [twinni6glass](https://github.com/john-json/twinni6glass) 与 [Dribbblish](https://github.com/spicetify/spicetify-themes/tree/master/Dribbblish)。配色参考 [Ghostty](https://ghostty.org/docs/features/theme)。原版展示使用了 [No Controls](https://github.com/ohitstom/spicetify-extensions)。原创部分采用 [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)，第三方素材保留原许可。

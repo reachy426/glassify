@@ -52,4 +52,4 @@ Click the dot above Play to cycle through Fixed, Auto-hide and Compact. Click th
 
 ## Credits and license
 
-Based on [twinni6glass](https://github.com/john-json/twinni6glass) and [Dribbblish](https://github.com/spicetify/spicetify-themes/tree/master/Dribbblish). Palettes adapted from [Ghostty](https://ghostty.org/docs/features/theme). The original showcase used [No Controls](https://github.com/ohitstom/spicetify-extensions). Original contributions are [MIT licensed](LICENSE). Third-party assets retain their own licenses.
+Based on [twinni6glass](https://github.com/john-json/twinni6glass) and [Dribbblish](https://github.com/spicetify/spicetify-themes/tree/master/Dribbblish). Palettes adapted from [Ghostty](https://ghostty.org/docs/features/theme). The original showcase used [No Controls](https://github.com/ohitstom/spicetify-extensions). Original contributions are licensed under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE). Third-party assets retain their own licenses.
