@@ -143,16 +143,20 @@ html {
 :is(#lyrics-cinema, .over-cinema-scroll, [style*="--cinema-mode-bg-color-from"]) .MFEBmMwUCW5Qmg8VwGim {
   &.NToFVceZLenbhmfcDb3s {
     font-weight: 400;
-    opacity: 0.35;
+    opacity: 0.15;
+
+    &:nth-last-child(n + 3 of .NToFVceZLenbhmfcDb3s:not(.JraMqx9ZQax6C3ZIaMn2)) {
+      font-weight: 250;
+    }
 
     &:nth-last-child(1 of .NToFVceZLenbhmfcDb3s:not(.JraMqx9ZQax6C3ZIaMn2)) {
-      opacity: 0.5;
+      opacity: 0.35;
     }
   }
 
   &.tixQoLB1xUrPglVJ91J4 {
     font-weight: 550;
-    opacity: 0.6;
+    opacity: 0.5;
 
     html[data-glass-lyrics-montreal] & {
       --glass-font-lyrics: "Glassify Montreal Medium", "Neue Montreal", "PP Neue Montreal";

@@ -50,6 +50,23 @@ spicetify apply
 
 </details>
 
+## 全屏歌词
+
+当前句加粗，不加阴影。已唱的歌词逐渐淡出，未唱的歌词稍亮，方便提前看下一句。底色跟随主题，不随歌曲变化。
+
+![浅色主题下，当前句“Down to the wire”加粗，上下歌词逐级变淡](Screenshots/fullscreen-lyrics-light.png)
+
+| 位置 | 字重 | 不透明度 |
+| --- | ---: | ---: |
+| 往前第三句及更早 | 250 | 15% |
+| 上上句 | 400 | 15% |
+| 上一句 | 400 | 35% |
+| **当前句** | **700** | **100%** |
+| 下一句 | 550 | 75% |
+| 后续未唱 | 550 | 50% |
+
+所有语言共用这套设置，间奏空行不计入句数。实际粗细取决于所选字体支持的字重。
+
 ## 致谢与许可
 
 基于 [twinni6glass](https://github.com/john-json/twinni6glass) 与 [Dribbblish](https://github.com/spicetify/spicetify-themes/tree/master/Dribbblish)。配色参考 [Ghostty](https://ghostty.org/docs/features/theme)。原版展示使用了 [No Controls](https://github.com/ohitstom/spicetify-extensions)。原创部分采用 [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)，第三方素材保留原许可。

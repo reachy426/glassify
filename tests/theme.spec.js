@@ -811,8 +811,8 @@ test("fullscreen lyrics distinguish past, current and upcoming lines without cha
   await expect(english.nth(2)).toHaveCSS("font-family", /^"Neue Montreal"/);
   await expect(page.locator("#lines span:lang(ja)").last()).toHaveCSS("font-family", /^"GenRyuMin2 JP"/);
   expect(await state(cinema)).toEqual([
-    ["400", "0.35", false], ["400", "0.5", false], ["700", "1", false],
-    ["550", "0.75", false], ["550", "0.6", false],
+    ["400", "0.15", false], ["400", "0.35", false], ["700", "1", false],
+    ["550", "0.75", false], ["550", "0.5", false],
   ]);
   expect(await state(`[data-testid="lyrics-npv-section"] ${words}`)).toEqual([
     ["400", "0.5", false], ["400", "0.5", false], ["700", "1", false],
@@ -822,8 +822,9 @@ test("fullscreen lyrics distinguish past, current and upcoming lines without cha
     next.className = current.className;
     current.className = past.className;
   });
-  expect((await state(cinema)).slice(1)).toEqual([
-    ["400", "0.35", false], ["400", "0.5", false], ["700", "1", false], ["550", "0.75", false],
+  expect(await state(cinema)).toEqual([
+    ["250", "0.15", false],
+    ["400", "0.15", false], ["400", "0.35", false], ["700", "1", false], ["550", "0.75", false],
   ]);
 });
 

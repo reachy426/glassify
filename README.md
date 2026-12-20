@@ -50,6 +50,23 @@ Click the dot above Play to cycle through Fixed, Auto-hide and Compact. Click th
 
 </details>
 
+## Fullscreen lyrics
+
+The current line is bold, with no shadow. Past lines fade faster than upcoming lines so you can read ahead. The background follows your theme, not the song.
+
+![Light theme with “Down to the wire” in bold and lighter lines above and below](Screenshots/fullscreen-lyrics-light.png)
+
+| Line | Font weight | Opacity |
+| --- | ---: | ---: |
+| Three or more lines back | 250 | 15% |
+| Two lines back | 400 | 15% |
+| Previous | 400 | 35% |
+| **Current** | **700** | **100%** |
+| Next | 550 | 75% |
+| Later | 550 | 50% |
+
+All languages use the same settings. Blank lines don’t count. Available weights depend on the font.
+
 ## Credits and license
 
 Based on [twinni6glass](https://github.com/john-json/twinni6glass) and [Dribbblish](https://github.com/spicetify/spicetify-themes/tree/master/Dribbblish). Palettes adapted from [Ghostty](https://ghostty.org/docs/features/theme). The original showcase used [No Controls](https://github.com/ohitstom/spicetify-extensions). Original contributions are licensed under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE). Third-party assets retain their own licenses.
