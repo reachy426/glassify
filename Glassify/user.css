@@ -107,7 +107,7 @@ html {
 :where([data-testid="lyrics-container"], [data-testid="lyrics-npv-section"], #lyrics-cinema,
   [style*="--lyrics-color-background:"][style*="--lyrics-color-active:"],
   #transcript-panel, video:has(track[kind="subtitles"])) {
-  &, & :where([lang], [data-glass-lyric-script]) {
+  &, & :where([lang], [data-glass-lyric-script], .tixQoLB1xUrPglVJ91J4) {
     --lyric-chinese: var(--glass-font-lyrics-hans, "Songti SC"), "Songti TC", "PingFang SC", "PingFang TC";
     &:is(:lang(zh-Hant), :lang(zh-TW), :lang(zh-HK), :lang(zh-MO), [data-glass-lyric-script="hant"]):not([data-glass-lyric-script="hans"]) {
       --lyric-chinese: var(--glass-font-lyrics-hant, "Songti SC"), "Songti TC", "PingFang TC", "PingFang SC";
@@ -123,12 +123,43 @@ html {
     --encore-text-font-family: var(--encore-body-font-stack);
     font-family: var(--encore-body-font-stack);
   }
-  & .MFEBmMwUCW5Qmg8VwGim.xp5WpqjB3u9hFHWKn2aE {
-    font-weight: 700;
-    color: var(--glass-lyric-accent, var(--lyrics-color-active)) !important;
+  & .MFEBmMwUCW5Qmg8VwGim {
+    text-shadow: none;
 
-    & .D1vLEbYvPMSQij_CFIgh {
-      color: inherit;
+    &.xp5WpqjB3u9hFHWKn2aE {
+      font-weight: 700;
+    }
+  }
+}
+
+/* At 550 Chromium picks Bold over the closer Medium in this static family. */
+@font-face {
+  font-family: "Glassify Montreal Medium";
+  src: local("NeueMontreal-Medium"), local("PPNeueMontreal-Medium");
+  font-weight: 550;
+}
+
+/* Cinema can mount lyrics beside the scroll pane. Skip empty timing rows. */
+:is(#lyrics-cinema, .over-cinema-scroll, [style*="--cinema-mode-bg-color-from"]) .MFEBmMwUCW5Qmg8VwGim {
+  &.NToFVceZLenbhmfcDb3s {
+    font-weight: 400;
+    opacity: 0.35;
+
+    &:nth-last-child(1 of .NToFVceZLenbhmfcDb3s:not(.JraMqx9ZQax6C3ZIaMn2)) {
+      opacity: 0.5;
+    }
+  }
+
+  &.tixQoLB1xUrPglVJ91J4 {
+    font-weight: 550;
+    opacity: 0.6;
+
+    html[data-glass-lyrics-montreal] & {
+      --glass-font-lyrics: "Glassify Montreal Medium", "Neue Montreal", "PP Neue Montreal";
+    }
+
+    &:nth-child(1 of .tixQoLB1xUrPglVJ91J4:not(.JraMqx9ZQax6C3ZIaMn2)) {
+      opacity: 0.75;
     }
   }
 }

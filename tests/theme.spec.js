@@ -781,32 +781,89 @@ test("search results center on the window and do not cover playback", async ({ p
   await expect(page.locator(".main-topBar-searchBar")).toHaveCSS("color", "rgb(240, 240, 240)");
 });
 
-test("only the current lyric uses the track background across views and song changes", async ({ page }) => {
+test("fullscreen lyrics distinguish past, current and upcoming lines without changing the sidebar", async ({ page }) => {
   await loadAppearance(page);
+  await page.evaluate(() => window.fontsMenu.find(menu => menu.label === "Lyrics · English")
+    .items.find(item => item.label === "Neue Montreal").choose());
+  await page.addStyleTag({ content: `
+    [style*="--cinema-mode-bg-color-from"] { font-weight: 700 }
+    .MFEBmMwUCW5Qmg8VwGim.NToFVceZLenbhmfcDb3s { opacity: .5 }
+  ` });
+  await page.evaluate(() => {
+    const past = "NToFVceZLenbhmfcDb3s", next = "tixQoLB1xUrPglVJ91J4", gap = " JraMqx9ZQax6C3ZIaMn2";
+    const lines = [past, past, past + gap, "xp5WpqjB3u9hFHWKn2aE", next + gap, next, next]
+      .map(state => `<div class="MFEBmMwUCW5Qmg8VwGim ${state}"><div>${state.endsWith(gap) ? "" :
+        '<span lang="en">World</span><span lang="zh-Hans">这个世界</span><span lang="zh-Hant">這個世界</span><span lang="ja">この世界</span>'}</div></div>`).join("");
+    document.body.insertAdjacentHTML("beforeend", `
+      <section><div class="over-cinema-scroll"></div>
+        <div style="--cinema-mode-bg-color-from:black"><div id="lines" style="--lyrics-color-background:black;--lyrics-color-active:white">${lines}</div></div>
+      </section><aside data-testid="lyrics-npv-section">${lines}</aside>`);
+  });
+  const state = (selector) => page.locator(selector).evaluateAll(lines => lines.map(line => {
+    const words = [...line.querySelectorAll("span")].map(word => getComputedStyle(word));
+    return [[...new Set(words.map(style => style.fontWeight))].join(","), getComputedStyle(line).opacity,
+      words.some(style => style.textShadow !== "none")];
+  }));
+  const words = "> div:not(.JraMqx9ZQax6C3ZIaMn2)";
+  const cinema = `#lines ${words}`;
+  const english = page.locator("#lines span:lang(en)");
+  await expect(english.last()).toHaveCSS("font-family", /^"Glassify Montreal Medium"/);
+  await expect(english.nth(2)).toHaveCSS("font-family", /^"Neue Montreal"/);
+  await expect(page.locator("#lines span:lang(ja)").last()).toHaveCSS("font-family", /^"GenRyuMin2 JP"/);
+  expect(await state(cinema)).toEqual([
+    ["400", "0.35", false], ["400", "0.5", false], ["700", "1", false],
+    ["550", "0.75", false], ["550", "0.6", false],
+  ]);
+  expect(await state(`[data-testid="lyrics-npv-section"] ${words}`)).toEqual([
+    ["400", "0.5", false], ["400", "0.5", false], ["700", "1", false],
+    ["400", "1", false], ["400", "1", false],
+  ]);
+  await page.locator(cinema).evaluateAll(([, past, current, next]) => {
+    next.className = current.className;
+    current.className = past.className;
+  });
+  expect((await state(cinema)).slice(1)).toEqual([
+    ["400", "0.35", false], ["400", "0.5", false], ["700", "1", false], ["550", "0.75", false],
+  ]);
+});
+
+test("current lyrics stay shadow-free across views and song changes", async ({ page }) => {
+  await loadAppearance(page);
+  await page.addStyleTag({ content: `
+    .surface p { color: var(--lyrics-color-inactive) }
+    .surface p.xp5WpqjB3u9hFHWKn2aE { color: var(--lyrics-color-active) }
+  ` });
   await chooseAppearance(page, "GitHub Light Default");
   await page.evaluate(() => {
     for (const attr of ['data-testid="lyrics-container"', 'data-testid="lyrics-npv-section"', 'id="lyrics-cinema"']) {
       document.body.insertAdjacentHTML("beforeend", `<section ${attr} class="surface"
-          style="--lyrics-color-background:#ab3412;--lyrics-color-active:white;--lyrics-color-inactive:#353535">
+          style="--lyrics-color-background:red;--lyrics-color-active:white;--lyrics-color-inactive:#353535">
         <p class="MFEBmMwUCW5Qmg8VwGim xp5WpqjB3u9hFHWKn2aE"><span class="D1vLEbYvPMSQij_CFIgh">Now</span></p>
-        <p class="MFEBmMwUCW5Qmg8VwGim" style="color:var(--lyrics-color-inactive)">Next</p>
+        <p class="MFEBmMwUCW5Qmg8VwGim">Next</p>
       </section>`);
     }
   });
   const surfaces = await page.locator(".surface").all();
   for (const surface of surfaces) {
     await expect(surface).toHaveCSS("background-color", "rgb(255, 255, 255)");
-    await expect(surface.locator("span")).toHaveCSS("color", "rgb(171, 52, 18)");
-    await expect(surface.locator("p").last()).toHaveCSS("color", "rgb(31, 35, 40)");
+    await expect(surface.locator("span")).toHaveCSS("color", "rgb(31, 35, 40)");
+    await expect(surface.locator("span")).toHaveCSS("text-shadow", "none");
+    await expect(surface.locator("p").last()).toHaveCSS("text-shadow", "none");
   }
   const line = surfaces[0].locator("p").first();
-  await surfaces[0].evaluate((e) => e.style.setProperty("--lyrics-color-background", "#ffe080"));
-  await expect(line).not.toHaveCSS("color", "rgb(255, 224, 128)");
+  await surfaces[0].evaluate((e) => e.style.setProperty("--lyrics-color-background", "cyan"));
+  await expect(line).toHaveCSS("color", "rgb(31, 35, 40)");
   await chooseAppearance(page, "Glass Dark");
-  await expect(line).toHaveCSS("color", "rgb(255, 224, 128)");
+  await expect(line).toHaveCSS("text-shadow", "none");
+  await expect(line).toHaveCSS("color", "rgb(255, 255, 255)");
   await expect(surfaces[0]).toHaveCSS("background-color", "rgb(0, 0, 0)");
   await surfaces[0].evaluate((e) => e.style.removeProperty("--lyrics-color-background"));
   await expect(line).toHaveCSS("color", "rgb(255, 255, 255)");
+  await surfaces[0].evaluate((e) => {
+    for (const p of e.querySelectorAll("p")) p.classList.toggle("xp5WpqjB3u9hFHWKn2aE");
+  });
+  await expect(line.locator("span")).toHaveCSS("text-shadow", "none");
+  await expect(surfaces[0].locator("p").last()).toHaveCSS("text-shadow", "none");
 });
 
 test("lyrics use Solarized backgrounds and album colors with white fallback", async ({ page }) => {

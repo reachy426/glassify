@@ -1,6 +1,6 @@
 ---
 name: glassify-lyrics
-description: 排查或调整 Glassify 歌词、全屏 Cinema、侧栏 Now Playing、翻译与逐词高亮。包括共享汉字跳字体、假名、歌词当前句专辑强调色、固定背景、歌词对比度及收缩播放器取色。
+description: 排查或调整 Glassify 歌词、全屏 Cinema、侧栏 Now Playing、翻译与逐词高亮。包括共享汉字跳字体、假名、全屏歌词字重与明暗、固定背景、歌词对比度及收缩播放器取色。
 ---
 
 # 歌词的三条独立路径
@@ -22,20 +22,20 @@ description: 排查或调整 Glassify 歌词、全屏 Cinema、侧栏 Now Playin
 
 回归样例：`一切難以` + `挽回` 拆成两段仍为繁体（“挽”不是简体专用）；`一切成灰` 随同区多数，带 `lang="zh-CN"` 的同文翻译不跟；`誰` + `もが、カナ ABC 12` 使用同一日文栈，译文 `每个人` 独立。切到简体歌曲须清掉旧标记。
 
-## 背景固定，当前句跟歌
+## 背景与行状态
 
 | 要改的效果 | 入口与约束 |
 | --- | --- |
 | 主题底色 | 歌词三根 `background` 和 `--lyrics-color-background` 的 **计算值**固定为 `--spice-main`。`--cinema-mode-bg-color-from/to`、`--background-base`、`--cinema-mode-bg-image` 还受电影模式规则约束。禁止写死白色。 |
-| 当前句色源 | `lyricAccent` 读目标 **内联** `element.style.getPropertyValue("--lyrics-color-background")`，不是 `getComputedStyle` 的底色、`--spice-accent` 或封面截图。Spotify 已经给色，不抓封面、不解码视频。 |
-| 对比度 | `parseColor` 解析，`contrastRatio` 计入 alpha。足够 3:1 保留原色，否则按 5% 步长向黑或白混合；依据 `luminance(main) > 0.5` 判浅。缺色、透明或不可用则清 `--glass-lyric-accent`，回 `--lyrics-color-active`。 |
-| 实际高亮 | `.MFEBmMwUCW5Qmg8VwGim.xp5WpqjB3u9hFHWKn2aE` 当前 700、用 accent，`.D1vLEbYvPMSQij_CFIgh` 继承；不要把整个容器的 active 改成强调色，悬停和非当前行也可能消费它。 |
-| 其他行 | `watchLyricContrast` 检查 inline active / inactive / passed，有一个低于 3:1 就以 `data-glass-lyric-white` 或 `data-glass-lyric-dark` 给三项统一回退白或 `--spice-text-light`。它和当前句 accent 是两层。 |
+| 当前句 | `.MFEBmMwUCW5Qmg8VwGim.xp5WpqjB3u9hFHWKn2aE` 字重 700，所有歌词无阴影。 |
+| 对比度 | `watchLyricContrast` 检查 inline active / inactive / passed，有一个低于 3:1 就以 `data-glass-lyric-white` 或 `data-glass-lyric-dark` 给三项统一回退白或 `--spice-text-light`。 |
 | 收缩播放键光晕 | 仅 compact 的 `watchPreview` 读侧栏原生背景 → 播放器 `--preview-color`；浅色再与 `--spice-card` 混。侧栏消失时清理；不是歌词的对比度修正色。 |
 
 颜色监听看根内 `style`、子树替换和 `html` 的 `data-glass-palette` / `data-glass-light`。它也看得见自己的 inline 写入，须先比较；卸载时移除标记及变量。检查换歌、同节点复用、只换主题三种路径。不要因可见背景已固定而删除原始 inline 值。
 
 ## 全屏与验收
+
+全屏歌词可能在 `[style*="--cinema-mode-bg-color-from"]` 内，与 `.over-cinema-scroll` 分属不同子树。不能只测 `#lyrics-cinema`。已唱行使用 400，最后一行 50%、更早 35%；未唱行使用 550，首行 75%、其余 60%。按状态筛选兄弟节点，跳过 `.JraMqx9ZQax6C3ZIaMn2` 空白行。核对实机文字节点的字重和行容器的不透明度。
 
 `.over-cinema-scroll` 所在根固定至窗口边界，普通顶栏与左栏隐藏。`--header-text-color` 容器用三栏居中，空白区可拖动，控件 `no-drag`。`button[value="artwork"][role="radio"]` **已选**时再点才由捕获监听转发给最小化按钮。不要劫持第一次点击、歌词或视频按钮。
 

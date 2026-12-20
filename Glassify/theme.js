@@ -216,26 +216,10 @@
     return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
   }
 
-  // Read Spotify's inline color before the theme's background override.
-  function lyricAccent(element, background, lightBackground) {
-    const source = element.style.getPropertyValue("--lyrics-color-background").trim();
-    const color = background && parseColor(source);
-    if (!color || !color[3]) return "";
-    if (contrastRatio(color, background) >= 3) return source;
-
-    const target = lightBackground ? 0 : 255;
-    for (let step = 1; step <= 20; step++) {
-      const mix = color.slice(0, 3).map((c) => Math.round(c + (target - c) * step / 20));
-      if (contrastRatio(mix, background) >= 3) return `rgb(${mix.join(", ")})`;
-    }
-    return "";
-  }
-
   function watchLyricContrast(root) {
     const selector = '[style*="--lyrics-color-background"], [style*="--lyrics-color-active"]';
     let marked = new Set();
     function clear(element) {
-      element.style.removeProperty("--glass-lyric-accent");
       element.removeAttribute("data-glass-lyric-white");
       element.removeAttribute("data-glass-lyric-dark");
     }
@@ -246,11 +230,6 @@
       const background = targets.size && parseColor(getComputedStyle(document.documentElement).getPropertyValue("--spice-main"));
       const lightBackground = background && luminance(background) > 0.5;
       for (const element of targets) {
-        const accent = lyricAccent(element, background, lightBackground);
-        // This observer also sees our own inline writes.
-        if (element.style.getPropertyValue("--glass-lyric-accent") !== accent) {
-          element.style.setProperty("--glass-lyric-accent", accent);
-        }
         const colors = ["--lyrics-color-active", "--lyrics-color-inactive", "--lyrics-color-passed"]
           .map((name) => parseColor(element.style.getPropertyValue(name)))
           .filter(Boolean);
@@ -455,6 +434,8 @@
           if (name) uiOverrides.add(id);
           else uiOverrides.delete(id);
           document.documentElement.toggleAttribute("data-glass-ui-font", uiOverrides.size > 0);
+        } else if (id === "lyrics") {
+          document.documentElement.toggleAttribute("data-glass-lyrics-montreal", name === "Neue Montreal");
         } else if (id === "title" || id === "mono") {
           document.documentElement.toggleAttribute(`data-glass-${id}-font`, Boolean(name));
         }
