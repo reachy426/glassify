@@ -123,6 +123,7 @@ spicetify config color_scheme
 - **Follow System**（默认）：跟随系统，浅色为 Grok Day，深色为 Glass Dark。
 - **浅色**：Grok Day、GitHub、Nord Light。
 - **深色**：Glass Dark、Solarized Dark、Urple、Hardcore、Cyberpunk、Adventure Time、Alien Blood、Black Metal、C64、Django。
+- **[Ghostty Top 50](INSTALL.md#ghostty-top-50--main)**（仅 `main`）：从 Django 往下滚动，按公开配置使用账号数排列，前两位为 Catppuccin Mocha 和 Latte。共 8 套浅色、42 套深色，链接中列有完整排名、票数及命令。
 
 ![从头像菜单打开 Appearance，当前勾选 Solarized Dark](Screenshots/appearance-solarized-dark.png)
 
@@ -165,7 +166,7 @@ spicetify config color_scheme "Grok Day"
 spicetify apply
 ```
 
-**日文界面字体：** 标记为日文或含假名的标题、控件整段使用 **Interface · Japanese**。没有语言标记的纯汉字标题跟随界面语言。
+**日文界面字体：** Spotify 将标题、控件或其上级标记为日文时，使用 **Interface · Japanese**。未标记的文字跟随界面语言，即使含有假名也不自动切换字体。
 
 **日文歌词字体：** 在系统中安装源流明朝 `GenRyuMin2 JP` 常规和粗体后重启 Spotify。主题不附带字体。标记为日文或含假名的歌词整句使用 JP 字族，当前句加粗；未安装时回退到系统字体。
 

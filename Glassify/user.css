@@ -64,15 +64,15 @@ html {
 }
 
 /* Leave Spotify's own font rules untouched until a section has an override. */
-:where(:root[data-glass-ui-font]) :where(body, body [lang], [data-glass-ui-ja]) {
+:where(:root[data-glass-ui-font]) :where(body, body [lang]) {
   --blackout-chinese-font: var(--blackout-hans), var(--blackout-hant);
-  --blackout-font: var(--glass-font-ui, var(--blackout-stock-body)), var(--blackout-chinese-font), sans-serif;
+  --blackout-font: var(--glass-font-ui, SpotifyMixUI), var(--blackout-chinese-font), var(--blackout-stock-body);
   --encore-body-font-stack: var(--blackout-font);
   --encore-title-font-stack: var(--blackout-font);
   --encore-variable-font-stack: var(--blackout-font);
   font-family: var(--blackout-font);
 
-  &:is(:lang(ja), [data-glass-ui-ja]) {
+  &:lang(ja) {
     --blackout-font: var(--glass-font-ui-ja, "Hiragino Sans"), "Hiragino Sans", sans-serif;
     --encore-text-font-family: var(--blackout-font);
   }
@@ -88,7 +88,7 @@ html {
 :root[data-glass-title-font] :is([data-testid="album-page"], [data-testid="playlist-page"])
   :is([data-testid="entityTitle"], [data-testid="entity-header"] h1, [data-testid="entityTitle"] :is(h1, span, button)) {
   font-family: var(--glass-font-title), var(--blackout-chinese-font, sans-serif);
-  &:is(:lang(ja), [data-glass-ui-ja], [data-glass-ui-ja] *) {
+  &:lang(ja) {
     font-family: var(--blackout-font, var(--blackout-stock-title));
   }
   font-variation-settings: "opsz" 32;
@@ -190,6 +190,16 @@ body {
   background: var(--spice-main) !important;
   color: var(--spice-text);
   box-shadow: 0 0 0 1px rgba(var(--spice-rgb-text), 0.15), 0 4px 16px rgba(var(--spice-rgb-shadow), 0.2);
+}
+
+/* Keep long appearance lists scrollable inside Spotify's native menu. */
+[role="menu"]:is([aria-label="Themes"], [aria-label^="Interface · "], [aria-label^="Lyrics · "],
+  [aria-label="Album & Playlist Titles"], [aria-label="Times & Track Numbers"]) {
+  max-height: min(65vh, 32rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
 }
 
 .main-contextMenu-menuItemButton {

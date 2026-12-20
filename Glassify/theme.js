@@ -115,49 +115,6 @@
   const lyricRoots = ['[data-testid="lyrics-container"]', '[data-testid="lyrics-npv-section"]', '#lyrics-cinema'];
   const lyricColors = '[style*="--lyrics-color-background:"][style*="--lyrics-color-active:"]';
 
-  function watchJapaneseUI() {
-    const excluded = [...lyricRoots, lyricColors, "#transcript-panel", "script", "style", "svg"].join(",");
-    // A title can contain separate highlighted spans for kana, kanji and Latin text.
-    const label = '.main-trackList-rowTitle, .glass-track-caption, [data-testid="entityTitle"], ' +
-      '[data-testid="context-item-link"], [data-testid="now-playing-widget-v2-byline"], ' +
-      'a, button, h1, h2, h3, h4, p';
-    const marked = "[data-glass-ui-ja]";
-    const pending = new Set();
-    function scan(node) {
-      if (node.nodeType === Node.TEXT_NODE) {
-        if (!kana.test(node.data)) return;
-        const parent = node.parentElement;
-        if (!parent || parent.closest(excluded)) return;
-        const owner = parent.closest(label) || parent;
-        if (owner !== document.body) pending.add(owner);
-      } else if (node.nodeType === Node.ELEMENT_NODE) {
-        const text = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
-        while (text.nextNode()) scan(text.currentNode);
-      }
-    }
-    function update() {
-      for (const element of pending) {
-        element.toggleAttribute("data-glass-ui-ja", kana.test(element.textContent));
-      }
-      pending.clear();
-    }
-    const observer = new MutationObserver((records) => {
-      for (const { target, addedNodes, removedNodes } of records) {
-        const text = target.nodeType === Node.TEXT_NODE;
-        if (text || removedNodes.length) {
-          const owner = (text ? target.parentElement : target)?.closest(marked);
-          if (owner) pending.add(owner);
-        }
-        if (text) scan(target);
-        else for (const node of addedNodes) scan(node);
-      }
-      update();
-    });
-    scan(document.body);
-    update();
-    observer.observe(document.body, { subtree: true, childList: true, characterData: true });
-  }
-
   function watchLyricLanguage(root) {
     let marked = new Map();
     function refresh() {
@@ -313,6 +270,56 @@
     "black metal": ["Black Metal", "000000 000000 121212 121212 000000 121212 202020 292929 121212 dd9999 c1c1c1 aaaaaa c1c1c1 aaaaaa 404040 aaaaaa 000000 c1c1c1 404040 dd9999 c1c1c1 202020 202020 aaaaaa 404040 999999"],
     "c64": ["C64", "40318d 40318d 4a3b98 4a3b98 090300 4a3b98 5142a0 594aaa 4a3b98 a2524c f7f7f7 e0dbfa f7f7f7 bfce72 7869c4 bfce72 40318d ffffff 7869c4 67b6bd f7f7f7 5142a0 5142a0 e0dbfa 7869c4 c6beed"],
     "django": ["Django", "0b2f20 0b2f20 123d29 123d29 000000 123d29 1a4730 245032 123d29 fd6209 f8f8f8 cfffd1 f8f8f8 73da70 336442 73da70 0b2f20 9df39f 336442 ff943b f8f8f8 1a4730 1a4730 cfffd1 336442 9fbcaa"],
+    "catppuccin mocha": ["Catppuccin Mocha", "1e1e2e 1e1e2e 282837 282837 0c0c12 282837 2d2e3f 353648 282837 f38ba8 cdd6f4 a7aec8 cdd6f4 89b4fa 616479 89b4fa 1e1e2e a6e3a1 616479 f5c2e7 cdd6f4 3c3946 3c3946 a7aec8 616479 9096af"],
+    "catppuccin latte": ["Catppuccin Latte", "eff1f5 eff1f5 f8f9fb f8f9fb 4c4f69 f8f9fb e1e3e9 dadce3 f8f9fb d20f39 4c4f69 616476 4c4f69 1d63ee b1b3c0 1d63ee eff1f5 3f9e2b b1b3c0 cc67b1 4c4f69 ece3e4 ece3e4 616476 b1b3c0 6a6d7b"],
+    "catppuccin frappe": ["Catppuccin Frappe", "303446 303446 393d4e 393d4e 13151c 393d4e 3d4155 44485d 393d4e e78284 c6d0f5 a5aecf c6d0f5 8caaee 696f89 8caaee 303446 a6d189 696f89 f4b8e4 c6d0f5 4b4b59 4b4b59 a5aecf 696f89 a1a7c2"],
+    "tokyonight night": ["TokyoNight Night", "1a1b26 1a1b26 242530 242530 0a0b0f 242530 282a38 303241 242530 f7768e c0caf5 9ba4c7 c0caf5 7aa2f7 595e75 7aa2f7 1a1b26 9ece6a 595e75 bb9af7 c0caf5 283457 283457 9ba4c7 595e75 868dad"],
+    "tokyonight": ["TokyoNight", "1a1b26 1a1b26 242530 242530 0a0b0f 242530 282a38 303241 242530 f7768e c0caf5 9ba4c7 c0caf5 7aa2f7 595e75 7aa2f7 1a1b26 9ece6a 595e75 bb9af7 c0caf5 33467c 33467c 9ba4c7 595e75 868dad"],
+    "gruvbox dark": ["Gruvbox Dark", "282828 282828 323232 323232 101010 323232 393734 413f3a 323232 d54b46 ebdbb2 c0b494 ebdbb2 72a2a5 726c5c 72a2a5 282828 98971a 726c5c b16286 ebdbb2 312f2e 312f2e c0b494 726c5c a79c82"],
+    "catppuccin macchiato": ["Catppuccin Macchiato", "24273a 24273a 2e3143 2e3143 0e1017 2e3143 32364a 3a3d52 2e3143 ed8796 cad3f5 a5adcc cad3f5 8aadf4 636881 8aadf4 24273a a6da95 636881 f5bde6 cad3f5 414050 414050 a5adcc 636881 9299b6"],
+    "dracula": ["Dracula", "282a36 282a36 32343f 32343f 101116 32343f 3a3c46 43454e 32343f ff5555 f8f8f2 cacbc9 f8f8f2 bd93f9 77787d bd93f9 282a36 50fa7b 77787d ff79c6 f8f8f2 44475a 44475a cacbc9 77787d afb0b0"],
+    "rose pine": ["Rose Pine", "191724 191724 23212e 23212e 0a090e 23212e 2a2836 33313f 23212e eb6f92 e0def4 b4b2c6 e0def4 9ccfd8 656373 9ccfd8 191724 31748f 656373 c4a7e7 e0def4 403d52 403d52 b4b2c6 656373 9a98ab"],
+    "nord": ["Nord", "2e3440 2e3440 373d49 373d49 12151a 373d49 3c424e 444a56 373d49 c46e76 d8dee9 b3b9c4 d8dee9 8eaac7 6f7580 8eaac7 2e3440 a3be8c 6f7580 b48ead d8dee9 494e59 494e59 b3b9c4 6f7580 a1a7b1"],
+    "tokyonight moon": ["TokyoNight Moon", "222436 222436 2c2e3f 2c2e3f 0e0e16 2c2e3f 303346 383b4f 2c2e3f ff757f c8d3f5 a3adcb c8d3f5 82aaff 61677f 82aaff 222436 c3e88d 61677f c099ff c8d3f5 2d3f76 2d3f76 a3adcb 61677f 8e96b2"],
+    "ayu": ["Ayu", "0b0e14 0b0e14 16191f 16191f 040608 16191f 1a1d22 222529 16191f ea6c73 bfbdb6 979792 bfbdb6 53bdfa 4f5152 53bdfa 0b0e14 7fd962 4f5152 cda1fa bfbdb6 122235 122235 979792 4f5152 81817e"],
+    "atom one dark": ["Atom One Dark", "21252b 21252b 2b2f35 2b2f35 0d0f11 2b2f35 2d3138 33373e 2b2f35 e06c75 abb2bf 9398a3 abb2bf 61afef 555b63 61afef 21252b 98c379 555b63 c678dd abb2bf 323844 323844 9398a3 555b63 91969f"],
+    "gruvbox dark hard": ["Gruvbox Dark Hard", "1d2021 1d2021 272a2b 272a2b 0c0d0d 272a2b 2f302d 383834 272a2b d13a34 ebdbb2 beb292 ebdbb2 63999b 6b6758 63999b 1d2021 98971a 6b6758 b16286 ebdbb2 272828 272828 beb292 6b6758 a39a7f"],
+    "kanagawa wave": ["Kanagawa Wave", "1f1f28 1f1f28 292932 292932 0c0c10 292932 2f2f34 38373b 292932 c5484b dcd7ba b2af9a dcd7ba 7e9cd8 67655f 7e9cd8 1f1f28 76946a 67655f 957fb8 dcd7ba 39393c 39393c b2af9a 67655f 9a9787"],
+    "tokyonight storm": ["TokyoNight Storm", "24283b 24283b 2e3244 2e3244 0e1018 2e3244 31364b 383d53 2e3244 f7768e c0caf5 9ea6cc c0caf5 7aa2f7 5f6682 7aa2f7 24283b 9ece6a 5f6682 bb9af7 c0caf5 364a82 364a82 9ea6cc 5f6682 9199b9"],
+    "rose pine dawn": ["Rose Pine Dawn", "faf4ed faf4ed fdfaf7 fdfaf7 575279 fdfaf7 ece6e3 e5dfde fdfaf7 b4637a 575279 6a657e 575279 467881 bcb6c1 467881 faf4ed 286983 bcb6c1 907aa9 575279 dfdad9 dfdad9 6a657e bcb6c1 726e80"],
+    "github dark": ["GitHub Dark", "101216 101216 1b1d20 1b1d20 060709 1b1d20 1a1d22 202328 1b1d20 f78166 8b949e 7e858d 8b949e 6ca4f8 3f434a 6ca4f8 101216 56d364 3f434a db61a2 8b949e 161b23 161b23 7e858d 3f434a 80858b"],
+    "everforest dark hard": ["Everforest Dark Hard", "1e2326 1e2326 282d30 282d30 0c0e0f 282d30 2d3131 363837 282d30 e67e80 d3c6aa aba28d d3c6aa 7fbbb3 636158 7fbbb3 1e2326 a7c080 636158 d699b6 d3c6aa 4c3743 4c3743 aba28d 636158 999383"],
+    "rose pine moon": ["Rose Pine Moon", "232136 232136 2d2b3f 2d2b3f 0e0d16 2d2b3f 333146 3c3a4f 2d2b3f eb6f92 e0def4 b6b4ca e0def4 9ccfd8 6b697e 9ccfd8 232136 3e8fb0 6b697e c4a7e7 e0def4 44415a 44415a b6b4ca 6b697e 9e9cb2"],
+    "adwaita dark": ["Adwaita Dark", "1c1c1f 1c1c1f 262629 262629 0b0b0c 262629 2f2f32 3a3a3c 262629 c93c46 ffffff cdcdce ffffff 428ee8 727274 428ee8 1c1c1f 2ec27e 727274 9d4bbe ffffff 3c3c3e 3c3c3e cdcdce 727274 b0b0b1"],
+    "github dark default": ["GitHub Dark Default", "0d1117 0d1117 181c21 181c21 050709 181c21 1f242a 292e34 181c21 ff7b72 e6edf3 b6bdc3 e6edf3 58a6ff 5f656b 58a6ff 0d1117 3fb950 5f656b bc8cff e6edf3 2b3036 2b3036 b6bdc3 5f656b 9aa0a6"],
+    "iterm2 solarized dark": ["iTerm2 Solarized Dark", "002b36 002b36 0b353f 0b353f 001116 0b353f 0b343e 113942 0b353f de3c39 8f9fa1 8a9b9e 8f9fa1 4b9fda 36575f 4b9fda 002b36 859900 36575f d43c86 8f9fa1 073642 073642 8a9b9e 36575f 899b9f"],
+    "dracula+": ["Dracula+", "212121 212121 2b2b2b 2b2b2b 0d0d0d 2b2b2b 333333 3d3d3c 2b2b2b ff5555 f8f8f2 c9c9c4 f8f8f2 82aaff 737370 82aaff 212121 50fa7b 737370 c792ea f8f8f2 3f3f3e 3f3f3e c9c9c4 737370 adada9"],
+    "apple system colors": ["Apple System Colors", "1e1e1e 1e1e1e 282828 282828 0c0c0c 282828 313131 3b3b3b 282828 ce3d34 ffffff cecece ffffff 4b92d9 747474 4b92d9 1e1e1e 26a439 747474 9b50c2 ffffff 23282d 23282d cecece 747474 b0b0b0"],
+    "apple system colors light": ["Apple System Colors Light", "feffff feffff ffffff ffffff 000000 ffffff e8e9e9 dddede ffffff cc372e 000000 383838 000000 0869cb 9d9e9e 0869cb feffff 26a439 9d9e9e 9647bf 000000 abd8ff abd8ff 383838 9d9e9e 595959"],
+    "kanagawa dragon": ["Kanagawa Dragon", "181616 181616 222020 222020 0a0909 222020 272525 2e2d2d 222020 c4746e c5c9c5 9fa29f c5c9c5 8ba4b0 5a5a59 8ba4b0 181616 8a9a7b 5a5a59 a292a3 c5c9c5 302f2f 302f2f 9fa29f 5a5a59 888a88"],
+    "0x96f": ["0x96f", "262427 262427 302e31 302e31 0f0e10 302e31 383639 424042 302e31 ff666d fcfcfa cdcccc fcfcfa 00cde8 777677 00cde8 262427 b3e03a 777677 a392e8 fcfcfa 444245 444245 cdcccc 777677 b1b0b0"],
+    "atom one light": ["Atom One Light", "f9f9f9 f9f9f9 fcfcfc fcfcfc 2a2c33 fcfcfc e7e8e8 dededf fcfcfc de3e35 2a2c33 58595f 2a2c33 2f5af3 aaabae 2f5af3 f9f9f9 3f953a aaabae 950095 2a2c33 d0dffc d0dffc 58595f aaabae 717377"],
+    "github light default": ["GitHub Light Default", "ffffff ffffff ffffff ffffff 1f2328 ffffff ececed e2e2e3 ffffff cf222e 1f2328 505357 1f2328 0969da aaabad 0969da ffffff 116329 aaabad 8250df 1f2328 e0e0e1 e0e0e1 505357 aaabad 6d7073"],
+    "gruvbox material dark": ["Gruvbox Material Dark", "282828 282828 323232 323232 101010 323232 373532 3e3c37 323232 ea6962 d4be98 ae9d7f d4be98 7daea3 696153 7daea3 282828 a9b665 696153 d3869b d4be98 403d38 403d38 ae9d7f 696153 a49882"],
+    "one half dark": ["One Half Dark", "282c34 282c34 32353d 32353d 101215 32353d 373b43 3f434b 32353d e06c75 dcdfe4 b4b8bd dcdfe4 61afef 6c7077 61afef 282c34 98c379 6c7077 c678dd dcdfe4 474e5d 474e5d b4b8bd 6c7077 9da0a6"],
+    "dark+": ["Dark+", "1e1e1e 1e1e1e 282828 282828 0c0c0c 282828 2d2d2d 353535 282828 cf3939 cccccc a6a6a6 cccccc 5692d5 606060 5692d5 1e1e1e 0dbc79 606060 bc3fbc cccccc 3a3d41 3a3d41 a6a6a6 606060 8f8f8f"],
+    "flexoki light": ["Flexoki Light", "fffcf0 fffcf0 fffef8 fffef8 100f0f fffef8 ebe8dd e0ddd3 fffef8 af3029 100f0f 454341 100f0f 205ea6 a4a29b 205ea6 fffcf0 66800b a4a29b a02f6f 100f0f cecdc3 cecdc3 454341 a4a29b 64625e"],
+    "github dark dimmed": ["GitHub Dark Dimmed", "22272e 22272e 2c3137 2c3137 0e1012 2c3137 2e333b 343a42 2c3137 f47067 adbac7 909ca7 adbac7 539bf5 575f68 539bf5 22272e 57ab5a 575f68 b083f0 adbac7 353c43 353c43 909ca7 575f68 9099a2"],
+    "aura": ["Aura", "15141b 15141b 201f25 201f25 08080b 201f25 27262d 313036 201f25 ff6767 edecee bdbcc0 edecee a277ff 67666b a277ff 15141b 61ffca 67666b a277ff edecee 29223b 29223b bdbcc0 67666b a1a0a4"],
+    "github dark high contrast": ["GitHub Dark High Contrast", "0a0c10 0a0c10 15171b 15171b 040506 15171b 1e2024 282a2e 15171b ff9492 f0f3f6 bdc0c3 f0f3f6 71b7ff 616467 71b7ff 0a0c10 26cd4d 616467 cb9eff f0f3f6 2a2c30 2a2c30 bdc0c3 616467 a0a2a6"],
+    "gruvbox light": ["Gruvbox Light", "fbf1c7 fbf1c7 fdf9e6 fdf9e6 3c3836 fdf9e6 ebe1bb e2d9b4 fdf9e6 cc241d 3c3836 666156 3c3836 3d7679 b2ab90 3d7679 fbf1c7 908f19 b2ab90 b16286 3c3836 e0d7b3 e0d7b3 666156 b2ab90 726d5f"],
+    "gruvbox material": ["Gruvbox Material", "1d2021 1d2021 272a2b 272a2b 0c0d0d 272a2b 2d2d2b 353530 272a2b ea6926 d4be98 ac9b7e d4be98 6da3ec 635c4e 6da3ec 1d2021 c1d041 635c4e fd9bc1 d4be98 2b2c3f 2b2c3f ac9b7e 635c4e 9b8f78"],
+    "monokai pro spectrum": ["Monokai Pro Spectrum", "222222 222222 2c2c2c 2c2c2c 0e0e0e 2c2c2c 343435 3e3d3f 2c2c2c fc618d f7f1ff c8c3ce f7f1ff fd9353 737176 fd9353 222222 7bd88f 737176 948ae3 f7f1ff 525053 525053 c8c3ce 737176 aca9b2"],
+    "snazzy": ["Snazzy", "1e1f29 1e1f29 282933 282933 0c0c10 282933 2f3039 393a42 282933 fc4346 ebece6 bebfbc ebece6 49baff 6c6d71 49baff 1e1f29 50fb7c 6c6d71 fc4cb4 ebece6 2c333f 2c333f bebfbc 6c6d71 a3a4a4"],
+    "vague": ["Vague", "141415 141415 1f1f20 1f1f20 080808 1f1f20 242425 2c2c2d 1f1f20 d8647e cdcdcd a4a4a5 cdcdcd 6e94b2 5a5a5b 6e94b2 141415 7fa563 5a5a5b bb9dbd cdcdcd 252530 252530 a4a4a5 5a5a5b 8c8c8d"],
+    "iterm2 solarized light": ["iTerm2 Solarized Light", "fdf6e3 fdf6e3 fefbf3 fefbf3 576a71 fefbf3 f0ecdb e9e6d7 fefbf3 dc322f 576a71 626c6d 576a71 2076b3 bec1b8 2076b3 fdf6e3 849700 bec1b8 d33682 576a71 eee8d5 eee8d5 626c6d bec1b8 6b7371"],
+    "andromeda": ["Andromeda", "262a33 262a33 30343c 30343c 0f1114 30343c 363a42 3f424a 30343c d55050 e5e5e5 bbbcbe e5e5e5 6a9fda 6f7177 6a9fda 262a33 05bc79 6f7177 c14cc1 e5e5e5 2d313a 2d313a bbbcbe 6f7177 a2a4a7"],
+    "argonaut": ["Argonaut", "0e1019 0e1019 191b23 191b23 06060a 191b23 22242c 2d2e35 191b23 ff000f fffaf4 cac7c4 fffaf4 008df8 6a696c 008df8 0e1019 8ce10b 6a696c 7a54ae fffaf4 002a3b 002a3b cac7c4 6a696c aba8a7"],
+    "ayu mirage": ["Ayu Mirage", "1f2430 1f2430 292e39 292e39 0c0e13 292e39 2e323c 353a43 292e39 ed8274 cccac2 a6a5a2 cccac2 6dcbfa 616367 6dcbfa 1f2430 87d96c 616367 dabafa cccac2 24354d 24354d a6a5a2 616367 959695"],
+    "carbonfox": ["Carbonfox", "161616 161616 202020 202020 090909 202020 292929 333333 202020 ee5396 f2f4f8 c2c3c6 f2f4f8 78a9ff 6a6a6c 78a9ff 161616 25be6a 6a6a6c be95ff f2f4f8 2a2a2a 2a2a2a c2c3c6 6a6a6c a5a6a9"],
+    "flexoki dark": ["Flexoki Dark", "100f0f 100f0f 1b1a1a 1b1a1a 060606 1b1a1a 201f1e 292826 1b1a1a d14d41 cecdc3 a4a39b cecdc3 4787bf 585753 4787bf 100f0f 879a39 585753 ce5d97 cecdc3 403e3c 403e3c a4a39b 585753 8c8b84"],
+    "monokai pro": ["Monokai Pro", "2d2a2e 2d2a2e 363437 363437 121112 363437 3f3c3f 484549 363437 ff6188 fcfcfa cececd fcfcfa fc9867 7c7a7c fc9867 2d2a2e a9dc76 7c7a7c ab9df2 fcfcfa 333134 333134 cececd 7c7a7c b4b3b3"],
+    "iterm2 default": ["iTerm2 Default", "000000 000000 0b0b0b 0b0b0b 000000 0b0b0b 161616 212121 0b0b0b c91b00 ffffff c7c7c7 ffffff 6d6fd8 616161 6d6fd8 000000 00c200 616161 ca30c7 ffffff 1b1f24 1b1f24 c7c7c7 616161 a6a6a6"],
   };
 
   function createFontsMenu(Menu) {
@@ -341,12 +348,12 @@
       "BabelStone Han": '"BabelStone Han", "BabelStone Han PUA"',
     };
     const hans = {
-      ...families(["PingFang SC", "Songti SC", "Kaiti SC", "Kai", "Xingkai SC", "Yuppy SC", "Sarasa UI SC"]),
+      ...families(["PingFang SC", "Songti SC", "Kaiti SC", "Kai", "Xingkai SC", "Yuppy SC"]),
       ...han,
     };
     const hant = {
       ...families(["PingFang TC", "PingFang HK", "PingFang MO", "Songti TC", "Kaiti TC", "BiauKaiTC",
-        "BiauKaiHK", "Xingkai TC", "Yuppy TC", "Sarasa UI TC"]),
+        "BiauKaiHK", "Xingkai TC", "Yuppy TC"]),
       "TW-Kai": '"TW-Kai", "TW-Kai-Ext-B", "TW-Kai-Plus"',
       ...han,
     };
@@ -359,6 +366,17 @@
       })) {
         const label = `${family} ${weight}`;
         fonts[label] = face(label, `GenRyuMin2${region}-${code}`);
+      }
+    }
+    for (const [region, fonts] of [["J", japanese], ["SC", hans], ["TC", hant], ["HC", hant], ["CL", hant]]) {
+      const family = `Sarasa UI ${region}`;
+      fonts[family] = `"${family}"`;
+      for (const weight of ["ExtraLight", "Light", "Regular", "SemiBold", "Bold"]) {
+        for (const italic of [false, true]) {
+          const cut = italic ? (weight === "Regular" ? "Italic" : `${weight}-Italic`) : weight;
+          const label = `${family} ${cut.replace("-", " ")}`;
+          fonts[label] = face(label, `Sarasa-UI-${region}-${cut}`);
+        }
       }
     }
     // GB faces lack traditional characters. Only share the full GBK families.
@@ -439,14 +457,7 @@
         if (!name) item.divider = true;
         return item;
       });
-      // Spicetify recursively renders every descendant on profile open. Let React
-      // construct the leaf elements only when Spotify mounts this submenu.
-      if (typeof Menu.Item.prototype._render === "function") {
-        const Options = ({ context }) => items.map((item) => item._render(context));
-        return new Menu.SubMenu(label, [{
-          _render: (context) => Spicetify.React.createElement(Options, { key: id, context }),
-        }]);
-      }
+      // Spotify measures and navigates the direct children of each submenu.
       return new Menu.SubMenu(label, items);
     });
     return new Menu.SubMenu("Fonts", menus);
@@ -481,7 +492,8 @@
       });
       if (name === "glass-dark") root.removeAttribute("data-glass-palette");
       else root.setAttribute("data-glass-palette", name);
-      root.toggleAttribute("data-glass-light", ["grok day", "github", "nord light"].includes(name));
+      const main = parseInt(palettes[name][1].slice(0, 6), 16);
+      root.toggleAttribute("data-glass-light", luminance([main >> 16, (main >> 8) & 255, main & 255]) > 0.5);
     }
 
     function syncAppearance() {
@@ -519,7 +531,7 @@
           items.get(previous).setState(false);
           item.setState(true);
         });
-        if (name === "system" || name === "nord light") item.divider = true;
+        if (name === "system" || name === "nord light" || name === "django") item.divider = true;
         items.set(name, item);
       }
       const effectItems = new Map();
@@ -561,7 +573,6 @@
     }
 
     watchCanvas();
-    watchJapaneseUI();
     for (const selector of lyricRoots) {
       watchSlot(document.body, selector, (root) => {
         const stopLanguage = watchLyricLanguage(root);

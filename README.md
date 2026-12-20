@@ -122,6 +122,7 @@ Use **profile picture → Appearance → Fonts → section → font** for the in
 - **Follow System** (default): Grok Day in light mode and Glass Dark in dark mode.
 - **Light**: Grok Day, GitHub, Nord Light.
 - **Dark**: Glass Dark, Solarized Dark, Urple, Hardcore, Cyberpunk, Adventure Time, Alien Blood, Black Metal, C64, Django.
+- **[Ghostty Top 50](INSTALL.md#ghostty-top-50--main)** (main only): scroll past Django for 8 light and 42 dark palettes ranked by use in public Ghostty configurations, starting with Catppuccin Mocha and Latte. The linked table includes counts and CLI commands for all 50.
 
 ![Spotify’s profile menu with Appearance open and Solarized Dark checked](Screenshots/appearance-solarized-dark.png)
 
@@ -164,7 +165,7 @@ spicetify config color_scheme "Grok Day"
 spicetify apply
 ```
 
-**Japanese interface:** Labels tagged Japanese or containing kana use **Interface · Japanese** for the entire label. Untagged kanji-only titles follow the interface language.
+**Japanese interface:** **Interface · Japanese** applies when Spotify marks a label or its parent as Japanese. Untagged titles follow the interface language, even when they contain kana.
 
 **Japanese lyrics:** Install the regular and bold faces of `GenRyuMin2 JP` locally and restart Spotify. Fonts are not bundled. Lines tagged Japanese or containing kana use the JP family throughout, with bold for the current line. Missing fonts fall back to system fonts.
 

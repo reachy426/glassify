@@ -22,6 +22,11 @@ function schemeTokens(name) {
 }
 
 const schemeNames = Array.from(readFileSync(join(theme, "color.ini"), "utf8").matchAll(/^\[(.+)\]$/gm), (match) => match[1]);
+const lightSchemes = new Set([
+  "Grok Day", "GitHub", "Nord Light", "Catppuccin Latte", "Rose Pine Dawn",
+  "Apple System Colors Light", "Atom One Light", "GitHub Light Default", "Flexoki Light",
+  "Gruvbox Light", "iTerm2 Solarized Light",
+]);
 
 function schemeVars(name) {
   return Object.entries(schemeTokens(name))
@@ -498,6 +503,7 @@ async function installMenu(page) {
           Object.assign(this, { label, checked, choose });
         }
         setState(checked) { this.checked = checked; }
+        _render() { return this; }
       },
       SubMenu: class {
         constructor(label, items) { this.label = label; this.items = items; }
@@ -558,6 +564,28 @@ test("Effects keeps blur independent of themes, focus and Canvas sizing", async 
   await choose("Standard");
   expect(await filters()).toEqual(plain);
   await expect(page.locator("html")).toHaveAttribute("data-glass-palette", "grok day");
+});
+
+test("regional font choices include GenRyu and Sarasa cuts in the appropriate menus", async ({ page }) => {
+  await loadAppearance(page);
+  const choices = await page.evaluate(() => Object.fromEntries(window.fontsMenu.map((menu) =>
+    [menu.label, menu.items.map((item) => item._render().label)])));
+  for (const options of Object.values(choices)) {
+    expect(options[0]).toBe("Reset to Default");
+    expect(options).not.toContain(undefined);
+  }
+  for (const area of ["Interface", "Lyrics"]) {
+    const tc = choices[`${area} · Traditional Chinese`];
+    const sc = choices[`${area} · Simplified Chinese`];
+    const ja = choices[`${area} · Japanese`];
+    expect(tc).toEqual(expect.arrayContaining(["GenRyuMin2 TC", "GenRyuMin2 TW ExtraHeavy",
+      "Sarasa UI TC", "Sarasa UI HC Italic", "Sarasa UI CL Bold Italic", "Lantinghei TC Heavy"]));
+    expect(sc).toContain("Sarasa UI SC SemiBold");
+    expect(ja).toEqual(expect.arrayContaining(["Sarasa UI J", "Sarasa UI J ExtraLight Italic", "Sarasa UI J Bold Italic"]));
+    expect(ja).not.toContain("Sarasa UI TC");
+    expect(tc).not.toContain("Sarasa UI J");
+    expect(sc).not.toContain("Sarasa UI HC");
+  }
 });
 
 test("profile fonts switch independently, survive palette changes and reload, and reset per section", async ({ page }) => {
@@ -684,7 +712,7 @@ test("Appearance switches every palette and lyric surface without reloading, eve
     expect(actual, label).toEqual(expected);
     await expect(cinema).toHaveCSS("--lyrics-color-background", "#" + tokens.main);
     await expect(sidebar).toHaveCSS("--lyrics-color-background", "#" + tokens.main);
-    await expect(page.locator("html")).toHaveCSS("color-scheme", ["Grok Day", "GitHub", "Nord Light"].includes(name) ? "light" : "dark");
+    await expect(page.locator("html")).toHaveCSS("color-scheme", lightSchemes.has(name) ? "light" : "dark");
   }
   await chooseAppearance(page, "Glass Dark");
   await expect(cinema).toHaveCSS("--lyrics-color-active", "#666666");
@@ -857,17 +885,23 @@ test("bundled Ghostty schemes keep their palette colors", () => {
     "C64": { main: "40318d", text: "f7f7f7", accent: "bfce72", "header-play": "67b6bd" },
     "Django": { main: "0b2f20", text: "f8f8f8", accent: "73da70", "header-play": "ff943b" },
   };
+  for (const name of schemeNames) {
+    const tokens = schemeTokens(name);
+    expect(Object.keys(tokens).sort(), name).toEqual([...keys].sort());
+  }
   for (const [name, colors] of Object.entries(expected)) {
     const tokens = schemeTokens(name);
-    for (const key of keys) expect(tokens[key], `${name} ${key}`).toMatch(/^[a-f\d]{6}$/);
     for (const [key, value] of Object.entries(colors)) expect(tokens[key], `${name} ${key}`).toBe(value);
   }
+  expect(schemeTokens("TokyoNight Night")["selected-row"]).toBe("283457");
+  expect(schemeTokens("TokyoNight")["selected-row"]).toBe("33467c");
 });
 
 for (const name of ["Solarized-dark", "Urple", "Grok Day", "Hardcore", "GitHub", "Nord Light",
-  "Cyberpunk", "Adventure Time", "Alien Blood", "Black Metal", "C64", "Django"]) {
+  "Cyberpunk", "Adventure Time", "Alien Blood", "Black Metal", "C64", "Django",
+  "Catppuccin Mocha", "Catppuccin Latte", "Dracula+", "iTerm2 Default"]) {
   test(`${name} takes precedence over saved and system appearance`, async ({ page }) => {
-    const light = ["Grok Day", "GitHub", "Nord Light"].includes(name);
+    const light = lightSchemes.has(name);
     const colors = schemeTokens(name);
     await page.emulateMedia({ colorScheme: light ? "dark" : "light" });
     await setScheme(page, name);
@@ -913,14 +947,14 @@ test("kana selects Japanese Han per lyric block, including reused lines and tran
   await expect(page.locator("#original")).toHaveCSS("font-family", jp);
 });
 
-test("Japanese UI uses one face across split labels, reused rows and mixed album titles", async ({ page }) => {
+test("UI follows language tags rather than kana while lyrics still detect Japanese", async ({ page }) => {
   await page.evaluate(() => {
     document.body.lang = "zh-CN";
     localStorage.setItem("glassify:font:ui-ja", "GenRyuMin2 PJP");
     localStorage.setItem("glassify:font:mono", "SF Mono");
     localStorage.setItem("glassify:font:lyrics-ja", "Hiragino Mincho ProN");
     document.body.insertAdjacentHTML("beforeend", `
-      <section data-testid="album-page"><div data-testid="entityTitle"><h1>東京の夜 2026</h1></div></section>
+      <section data-testid="album-page" lang="ja-JP"><div data-testid="entityTitle"><h1>東京の夜 2026</h1></div></section>
       <div class="main-trackList-rowTitle"><span dir="auto">世界</span><span dir="auto" id="kana">の</span><span>終焉 ABC</span></div>
       <span class="main-trackList-rowDuration">3:40</span>
       <button lang="ja">東京 ABC</button><span lang="zh-TW">音樂</span>
@@ -928,19 +962,20 @@ test("Japanese UI uses one face across split labels, reused rows and mixed album
   });
   await loadAppearance(page);
   const jp = /^"GenRyuMin2 PJP",/;
-  for (const selector of ["h1", "button[lang=ja]", ".main-trackList-rowTitle span:first-child", "#kana"]) {
-    await expect(page.locator(selector)).toHaveCSS("font-family", jp);
-  }
+  await expect(page.locator("h1")).toHaveCSS("font-family", jp);
+  await expect(page.locator("button[lang=ja]")).toHaveCSS("font-family", jp);
+  await expect(page.locator(".main-trackList-rowTitle span:first-child")).toHaveCSS("font-family", /^SpotifyMixUI/);
+  await expect(page.locator("#kana")).toHaveCSS("font-family", /^SpotifyMixUI/);
   await expect(page.locator(".main-trackList-rowDuration")).toHaveCSS("font-family", /^"SF Mono"/);
   await expect(page.locator("span[lang=zh-TW]")).toHaveCSS("font-family", /PingFang TC/);
   await expect(page.locator("section p")).toHaveCSS("font-family", /^"Hiragino Mincho ProN"/);
   const title = page.locator(".main-trackList-rowTitle");
-  await title.evaluate((el) => el.textContent = "English");
-  await expect(title).toHaveCSS("font-family", /^system-ui/);
-  await title.evaluate((el) => el.firstChild.data = "カナと漢字");
+  await title.evaluate((el) => el.textContent = "カナと漢字");
+  await expect(title).toHaveCSS("font-family", /^SpotifyMixUI/);
+  await title.evaluate((el) => el.lang = "ja");
   await expect(title).toHaveCSS("font-family", jp);
-  await title.evaluate((el) => el.firstChild.data = "简体歌名");
-  await expect(title).toHaveCSS("font-family", /^system-ui/);
+  await title.evaluate((el) => el.removeAttribute("lang"));
+  await expect(title).toHaveCSS("font-family", /^SpotifyMixUI/);
 });
 
 test("traditional lyrics keep shared Han and split words together across lyric surfaces", async ({ page }) => {
