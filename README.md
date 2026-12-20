@@ -25,6 +25,8 @@ Preserve my settings and local edits. Apply and verify that Appearance opens.
 Optional: add [font family and language] and [palette name and reference file] without changing my selections.
 ```
 
+Browse the [seven agent skills](.agents/skills/). To reuse one, copy its entire folder into your agent’s skills directory. Run bundled scripts from the Glassify repository root.
+
 ## Screenshots
 
 Click the dot above Play to cycle through Fixed, Auto-hide and Compact. Click the sidebar button next to Back to toggle covers, or right-click for the full library.
