@@ -58,8 +58,7 @@ The current line is bold, with no shadow. Past lines fade faster than upcoming l
 
 | Line | Font weight | Opacity |
 | --- | ---: | ---: |
-| Three or more lines back | 250 | 15% |
-| Two lines back | 400 | 15% |
+| Two or more lines back | 400 | 15% |
 | Previous | 400 | 35% |
 | **Current** | **700** | **100%** |
 | Next | 550 | 75% |

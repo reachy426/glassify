@@ -145,10 +145,6 @@ html {
     font-weight: 400;
     opacity: 0.15;
 
-    &:nth-last-child(n + 3 of .NToFVceZLenbhmfcDb3s:not(.JraMqx9ZQax6C3ZIaMn2)) {
-      font-weight: 250;
-    }
-
     &:nth-last-child(1 of .NToFVceZLenbhmfcDb3s:not(.JraMqx9ZQax6C3ZIaMn2)) {
       opacity: 0.35;
     }

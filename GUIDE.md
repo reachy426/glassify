@@ -24,7 +24,7 @@ Select a section under **Appearance → Fonts**, then a font. **Reset to Default
 - **Album & Playlist Titles / Times & Track Numbers** control headings and numeric labels separately.
 - The interface defaults to Spotify’s fonts. Language overrides follow Spotify’s language tags. Untagged titles inherit the interface language rather than triggering text detection.
 - Lyrics still detect kana and distinguish Simplified and Traditional Chinese. The default first choices are Songti SC for Chinese, GenRyuMin2 JP for Japanese and the system UI font for English.
-- Lyrics use the palette background without text shadows. Fullscreen weights are 250 for older lines, 400 for the two most recent past lines, 700 for the current line and 550 for upcoming lines.
+- Lyrics use the palette background without text shadows. Fullscreen weights are 400 for past lines, 700 for the current line and 550 for upcoming lines.
 
 Fonts must be installed locally. If a selection looks unchanged, check the family name and weight, then restart Spotify. See [adding a font](INSTALL.md#add-fonts-and-palettes) or [using New York on macOS](INSTALL.md#new-york).
 

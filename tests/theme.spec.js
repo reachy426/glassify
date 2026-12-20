@@ -823,7 +823,7 @@ test("fullscreen lyrics distinguish past, current and upcoming lines without cha
     current.className = past.className;
   });
   expect(await state(cinema)).toEqual([
-    ["250", "0.15", false],
+    ["400", "0.15", false],
     ["400", "0.15", false], ["400", "0.35", false], ["700", "1", false], ["550", "0.75", false],
   ]);
 });
