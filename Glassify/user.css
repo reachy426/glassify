@@ -193,7 +193,8 @@ body {
 }
 
 /* Keep long appearance lists scrollable inside Spotify's native menu. */
-[role="menu"]:is([aria-label="Themes"], [aria-label^="Interface · "], [aria-label^="Lyrics · "],
+[role="menu"]:is([aria-label="Light"], [aria-label="Dark"],
+  [aria-label^="Interface · "], [aria-label^="Lyrics · "],
   [aria-label="Album & Playlist Titles"], [aria-label="Times & Track Numbers"]) {
   max-height: min(65vh, 32rem);
   overflow-y: auto;

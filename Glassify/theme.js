@@ -322,7 +322,12 @@
     "iterm2 default": ["iTerm2 Default", "000000 000000 0b0b0b 0b0b0b 000000 0b0b0b 161616 212121 0b0b0b c91b00 ffffff c7c7c7 ffffff 6d6fd8 616161 6d6fd8 000000 00c200 616161 ca30c7 ffffff 1b1f24 1b1f24 c7c7c7 616161 a6a6a6"],
   };
 
-  function createFontsMenu(Menu) {
+  function isLightPalette(name) {
+    const main = parseInt(palettes[name][1].slice(0, 6), 16);
+    return luminance([main >> 16, (main >> 8) & 255, main & 255]) > 0.5;
+  }
+
+  function createFontsMenu(Menu, Choice) {
     const families = (names) => Object.fromEntries(names.map((name) => [name, `"${name}"`]));
     const latin = {
       "SF Pro": "system-ui",
@@ -444,7 +449,7 @@
       if (selected) apply(selected);
       let current;
       const items = ["", ...Object.keys(fonts)].map((name) => {
-        const item = new Menu.Item(name || "Reset to Default", selected === name, () => {
+        const item = new Choice(name || "Reset to Default", selected === name, () => {
           if (current === item) return;
           apply(name);
           if (name) localStorage.setItem(key, name);
@@ -492,8 +497,7 @@
       });
       if (name === "glass-dark") root.removeAttribute("data-glass-palette");
       else root.setAttribute("data-glass-palette", name);
-      const main = parseInt(palettes[name][1].slice(0, 6), 16);
-      root.toggleAttribute("data-glass-light", luminance([main >> 16, (main >> 8) & 255, main & 255]) > 0.5);
+      root.toggleAttribute("data-glass-light", isLightPalette(name));
     }
 
     function syncAppearance() {
@@ -520,9 +524,16 @@
         if (attempt < 100) setTimeout(registerMenu, 300, attempt + 1);
         return;
       }
+      // Spicetify doesn't expose Spotify's autoClose option on Menu.Item.
+      class Choice extends Menu.Item {
+        _render(context) {
+          return Spicetify.React.cloneElement(super._render(context), { autoClose: false });
+        }
+      }
       const items = new Map();
+      const light = [], dark = [];
       for (const [name, [label]] of Object.entries({ system: ["Follow System"], ...palettes })) {
-        const item = new Menu.Item(label, mode === name, () => {
+        const item = new Choice(label, mode === name, () => {
           if (name === mode) return;
           const previous = mode;
           mode = name;
@@ -531,12 +542,13 @@
           items.get(previous).setState(false);
           item.setState(true);
         });
-        if (name === "system" || name === "nord light" || name === "django") item.divider = true;
+        if (name === "system") item.divider = true;
+        else (isLightPalette(name) ? light : dark).push(item);
         items.set(name, item);
       }
       const effectItems = new Map();
       for (const [name, label] of effects) {
-        const item = new Menu.Item(label, effect === name, () => {
+        const item = new Choice(label, effect === name, () => {
           if (effect === name) return;
           effectItems.get(effect).setState(false);
           effect = name;
@@ -547,9 +559,13 @@
         effectItems.set(name, item);
       }
       new Menu.SubMenu("Appearance", [
-        new Menu.SubMenu("Themes", [...items.values()]),
+        new Menu.SubMenu("Themes", [
+          items.get("system"),
+          new Menu.SubMenu("Light", light),
+          new Menu.SubMenu("Dark", dark),
+        ]),
         new Menu.SubMenu("Effects", [...effectItems.values()]),
-        createFontsMenu(Menu),
+        createFontsMenu(Menu, Choice),
       ]).register();
     }
     registerMenu();

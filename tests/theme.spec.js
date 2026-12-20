@@ -503,13 +503,13 @@ async function installMenu(page) {
           Object.assign(this, { label, checked, choose });
         }
         setState(checked) { this.checked = checked; }
-        _render() { return this; }
       },
       SubMenu: class {
         constructor(label, items) { this.label = label; this.items = items; }
         register() {
           if (this.label !== "Appearance") return;
-          window.choices = this.items.find((menu) => menu.label === "Themes").items;
+          window.themes = this.items.find((menu) => menu.label === "Themes").items;
+          window.choices = window.themes.flatMap((entry) => entry.items ?? entry);
           window.effects = this.items.find((menu) => menu.label === "Effects").items;
           window.fontsMenu = this.items.find((menu) => menu.label === "Fonts").items;
         }
@@ -569,7 +569,7 @@ test("Effects keeps blur independent of themes, focus and Canvas sizing", async 
 test("regional font choices include GenRyu and Sarasa cuts in the appropriate menus", async ({ page }) => {
   await loadAppearance(page);
   const choices = await page.evaluate(() => Object.fromEntries(window.fontsMenu.map((menu) =>
-    [menu.label, menu.items.map((item) => item._render().label)])));
+    [menu.label, menu.items.map((item) => item.label)])));
   for (const options of Object.values(choices)) {
     expect(options[0]).toBe("Reset to Default");
     expect(options).not.toContain(undefined);
@@ -689,6 +689,13 @@ test("appearance follows live system changes unless a saved palette is selected"
 test("Appearance switches every palette and lyric surface without reloading, even with a CLI palette", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await loadAppearance(page, "Solarized-dark");
+  const groups = await page.evaluate(() => window.themes.map(({ label, items }) =>
+    [label, items?.map((item) => item.label).sort() ?? []]));
+  expect(groups).toEqual([
+    ["Follow System", []],
+    ["Light", [...lightSchemes].sort()],
+    ["Dark", schemeNames.filter((name) => !lightSchemes.has(name)).map((name) => name.replace("-dark", " Dark")).sort()],
+  ]);
   const selected = () => page.evaluate(() => window.choices.filter((item) => item.checked).map((item) => item.label));
   expect(await selected()).toEqual(["Solarized Dark"]);
   await page.evaluate(() => document.body.insertAdjacentHTML("beforeend", `
