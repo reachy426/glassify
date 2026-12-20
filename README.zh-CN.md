@@ -4,7 +4,7 @@
 
 Spotify 桌面主题。安装后在 **头像 → Appearance** 切换配色、玻璃效果和字体。
 
-![已点赞的歌曲、收缩播放栏与 Canvas](Screenshots/grok-day-liked-songs.png)
+![NIKI 艺人页、右侧《La La Lost You》歌词与收缩播放栏](Screenshots/niki.png)
 
 ## 手动安装
 
@@ -38,6 +38,8 @@ spicetify apply
 | ![每周新发现歌单与玻璃播放栏](Screenshots/playlist.png) | ![模糊背景上的最近搜索](Screenshots/search.png) |
 | **艺人头图延伸至导航栏** | **全屏歌词，切歌时底色不变** |
 | ![Husbands 演出照片与右侧视频](Screenshots/husbands.png) | ![深色背景上高亮当前歌词](Screenshots/fullscreen-lyrics.png) |
+
+![已点赞的歌曲、收缩播放栏与 Canvas](Screenshots/grok-day-liked-songs.png)
 
 <details>
 <summary>早期界面截图</summary>

@@ -4,7 +4,7 @@
 
 A Spotify desktop theme. Change colors, glass effects and fonts under **profile picture → Appearance**.
 
-![Liked Songs with compact controls and Canvas](Screenshots/grok-day-liked-songs.png)
+![NIKI artist page with La La Lost You in Now Playing and compact controls](Screenshots/niki.png)
 
 ## Manual installation
 
@@ -38,6 +38,8 @@ Click the dot above Play to cycle through Fixed, Auto-hide and Compact. Click th
 | ![Discover Weekly above the glass player](Screenshots/playlist.png) | ![Recent searches over a blurred background](Screenshots/search.png) |
 | **Artist artwork behind navigation** | **Fullscreen lyrics with a fixed palette background** |
 | ![Husbands concert photo beside a Canvas video](Screenshots/husbands.png) | ![Current line highlighted on a dark background](Screenshots/fullscreen-lyrics.png) |
+
+![Liked Songs with compact controls and Canvas](Screenshots/grok-day-liked-songs.png)
 
 <details>
 <summary>Earlier interface</summary>
