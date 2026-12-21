@@ -541,7 +541,7 @@
       "Neue Montreal": '"Neue Montreal", "PP Neue Montreal"',
       "New York": "var(--glass-serif)",
       "SF Mono": '"SF Mono", Menlo',
-      ...families(["Big Caslon", "Inter Display", "Helvetica Neue", "Georgia", "Menlo"]),
+      ...families(["Big Caslon", "Geist", "Inter Display", "Helvetica Neue", "Georgia", "Menlo"]),
     };
     // Named faces, not family matches: otherwise Spotify's weight wins over the chosen cut.
     const faces = new Map();
@@ -623,7 +623,10 @@
       ["ui-hant", "Interface · Traditional Chinese", hant],
       ["ui-ja", "Interface · Japanese", japanese],
       ["title", "Album & Playlist Titles", latin],
-      ["mono", "Times & Track Numbers", latin],
+      ["mono", "Times & Track Numbers", {
+        ...latin,
+        "Geist Mono": '"Geist Mono", "GeistMono Nerd Font Mono", "GeistMono Nerd Font"',
+      }],
       ["lyrics", "Lyrics · English", latin],
       ["lyrics-hans", "Lyrics · Simplified Chinese", hans],
       ["lyrics-hant", "Lyrics · Traditional Chinese", hant],

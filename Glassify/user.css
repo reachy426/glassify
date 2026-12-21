@@ -138,8 +138,7 @@ html {
     /* Keep wrapping and scroll targets stable as the active line moves. */
     font-weight: 700;
     scale: 1;
-    /* A shared pivot indents smaller lines proportionally, even on wide screens. */
-    transform-origin: min(25%, 5em) center;
+    transform-origin: left center;
 
     &:not(:has(+ .JraMqx9ZQax6C3ZIaMn2)) {
       margin-bottom: 0.3em;

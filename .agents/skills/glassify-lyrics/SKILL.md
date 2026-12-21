@@ -38,7 +38,7 @@ description: 排查或调整 Glassify 歌词、全屏 Cinema、侧栏 Now Playin
 
 `watchLyricBrowsing` 在手动滚动时给歌词行的父节点加 `data-glass-lyric-browse`：已唱 700 / 70%，当前 700 / 100%，未唱 700 / 70%。点 Sync、点击歌词跳转、换歌或跟唱重新居中时恢复同步分层。Sync 按钮常驻 DOM，不能仅以节点存在判断。检查浏览时未唱英文与当前句使用相同字体和字重。
 
-全屏歌词可能在 `[style*="--cinema-mode-bg-color-from"]` 内，与 `.over-cinema-scroll` 分属不同子树。不能只测 `#lyrics-cinema`。全屏歌词字重统一为 700；上一句不透明度 35%、更早 15%；未唱首行 75%、其余 50%。前后按距离缩至 96%、92%、88%，越小越靠右。按状态筛选兄弟节点，跳过 `.JraMqx9ZQax6C3ZIaMn2` 空白行。核对实机文字节点的字重和行容器的不透明度。
+全屏歌词可能在 `[style*="--cinema-mode-bg-color-from"]` 内，与 `.over-cinema-scroll` 分属不同子树。不能只测 `#lyrics-cinema`。全屏歌词字重统一为 700；上一句不透明度 35%、更早 15%；未唱首行 75%、其余 50%。前后按距离缩至 96%、92%、88%，保持左侧对齐。按状态筛选兄弟节点，跳过 `.JraMqx9ZQax6C3ZIaMn2` 空白行。核对实机文字节点的字重和行容器的不透明度。
 
 `.over-cinema-scroll` 所在根固定至窗口边界，普通顶栏与左栏隐藏。`--header-text-color` 容器用三栏居中，空白区可拖动，控件 `no-drag`。`button[value="artwork"][role="radio"]` **已选**时再点才由捕获监听转发给最小化按钮。不要劫持第一次点击、歌词或视频按钮。
 

@@ -878,8 +878,8 @@ test("profile fonts switch independently, survive palette changes and reload, an
     ["Interface · Traditional Chinese", "GenRyuMin2 TC", "#tc", "GenRyuMin2 TC"],
     ["Interface · Japanese", "GenRyuMin2 PJP", "#ui-jp", "GenRyuMin2 PJP"],
     ["Album & Playlist Titles", "Big Caslon", "h1", "Big Caslon"],
-    ["Times & Track Numbers", "Menlo", ".main-trackList-number", "Menlo"],
-    ["Lyrics · English", "Georgia", "#latin", "Georgia"],
+    ["Times & Track Numbers", "Geist Mono", ".main-trackList-number", "Geist Mono"],
+    ["Lyrics · English", "Geist", "#latin", "Geist"],
     ["Lyrics · Simplified Chinese", "Yuppy SC", "#hans", "Yuppy SC"],
     ["Lyrics · Traditional Chinese", "Kaiti TC", "#hant", "Kaiti TC"],
     ["Lyrics · Japanese", "Hiragino Sans", "#jp", "Hiragino Sans"],
@@ -906,7 +906,8 @@ test("profile fonts switch independently, survive palette changes and reload, an
   }
   await page.reload();
   await load();
-  await expect(page.locator("#latin")).toHaveCSS("font-family", /^Georgia,/);
+  await expect(page.locator("#latin")).toHaveCSS("font-family", /^Geist,/);
+  await expect(page.locator(".main-trackList-number")).toHaveCSS("font-family", /^"Geist Mono", "GeistMono Nerd Font Mono"/);
   expect(await choose("Lyrics · English", "Reset to Default")).toEqual(["Reset to Default"]);
   await expect(page.locator("#latin")).toHaveCSS("font-family", /^system-ui,/);
   await expect(page.locator("#english")).toHaveCSS("font-family", /^"Neue Montreal"/);
@@ -1148,7 +1149,7 @@ test("fullscreen lyrics taper symmetrically across timing gaps without rewrappin
     const offset = rect.left - el.parentElement.getBoundingClientRect().left;
     return [Math.round(100 * rect.width / el.offsetWidth), Number(offset.toFixed(1))];
   }));
-  const near = [96, 1.6], middle = [92, 3.2], far = [88, 4.8], current = [100, 0];
+  const near = [96, 0], middle = [92, 0], far = [88, 0], current = [100, 0];
   expect(await geometry()).toEqual([far, middle, near, current, near, middle, far]);
   await expect(rows.nth(3)).toHaveCSS("margin-bottom", "6px");
   await expect(page.getByTestId("lyrics-npv-section").locator("div").first()).toHaveCSS("scale", "none");
