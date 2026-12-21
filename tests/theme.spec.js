@@ -1118,8 +1118,8 @@ test("fullscreen lyrics distinguish past, current and upcoming lines without cha
   await expect(english.nth(2)).toHaveCSS("font-family", /^"Neue Montreal"/);
   await expect(page.locator("#lines span:lang(ja)").last()).toHaveCSS("font-family", /^"GenRyuMin2 JP"/);
   expect(await state(cinema)).toEqual([
-    ["700", "0.15", false], ["700", "0.35", false], ["700", "1", false],
-    ["700", "0.75", false], ["700", "0.5", false],
+    ["700", "0.5", false], ["700", "0.5", false], ["700", "1", false],
+    ["700", "0.96", false], ["700", "0.96", false],
   ]);
   expect(await state(`[data-testid="lyrics-npv-section"] ${words}`)).toEqual([
     ["400", "0.5", false], ["400", "0.5", false], ["700", "1", false],
@@ -1130,12 +1130,12 @@ test("fullscreen lyrics distinguish past, current and upcoming lines without cha
     current.className = past.className;
   });
   expect(await state(cinema)).toEqual([
-    ["700", "0.15", false],
-    ["700", "0.15", false], ["700", "0.35", false], ["700", "1", false], ["700", "0.75", false],
+    ["700", "0.5", false],
+    ["700", "0.5", false], ["700", "0.5", false], ["700", "1", false], ["700", "0.96", false],
   ]);
 });
 
-test("fullscreen lyrics taper symmetrically across timing gaps without rewrapping", async ({ page }) => {
+test("fullscreen lyrics stay full size across timing gaps without rewrapping", async ({ page }) => {
   await page.evaluate(() => {
     const past = "NToFVceZLenbhmfcDb3s", next = "tixQoLB1xUrPglVJ91J4", gap = "JraMqx9ZQax6C3ZIaMn2";
     const lines = [past, past, `${past} ${gap}`, past, "xp5WpqjB3u9hFHWKn2aE", next, `${next} ${gap}`, next, next]
@@ -1149,20 +1149,19 @@ test("fullscreen lyrics taper symmetrically across timing gaps without rewrappin
     const offset = rect.left - el.parentElement.getBoundingClientRect().left;
     return [Math.round(100 * rect.width / el.offsetWidth), Number(offset.toFixed(1))];
   }));
-  const near = [96, 0], middle = [92, 0], far = [88, 0], current = [100, 0];
-  expect(await geometry()).toEqual([far, middle, near, current, near, middle, far]);
-  await expect(rows.nth(3)).toHaveCSS("margin-bottom", "6px");
+  const fullSize = Array(7).fill([100, 0]);
+  expect(await geometry()).toEqual(fullSize);
   await expect(page.getByTestId("lyrics-npv-section").locator("div").first()).toHaveCSS("scale", "none");
   const height = await rows.nth(4).evaluate(el => el.offsetHeight);
   await rows.evaluateAll(lines => {
     lines[3].className = lines[2].className;
     lines[4].className = "MFEBmMwUCW5Qmg8VwGim xp5WpqjB3u9hFHWKn2aE";
   });
-  expect(await geometry()).toEqual([far, far, middle, near, current, near, middle]);
+  expect(await geometry()).toEqual(fullSize);
   expect(await rows.nth(4).evaluate(el => el.offsetHeight)).toBe(height);
 });
 
-test("fullscreen lyrics stay readable while browsing until Sync or automatic follow", async ({ page }) => {
+test("fullscreen lyrics retain playback opacity while browsing", async ({ page }) => {
   await loadAppearance(page);
   await page.evaluate(() => {
     window.fontsMenu.find(menu => menu.label === "Lyrics · English").items.find(item => item.label === "Neue Montreal").choose();
@@ -1181,32 +1180,14 @@ test("fullscreen lyrics stay readable while browsing until Sync or automatic fol
   const lines = page.locator("#verse > div");
   const styles = () => lines.evaluateAll(rows => rows.map(row =>
     [getComputedStyle(row.firstChild).fontWeight, getComputedStyle(row).opacity]));
-  const synced = [["700", "0.15"], ["700", "0.35"], ["700", "1"], ["700", "0.75"], ["700", "0.5"]];
-  const browsing = [["700", "0.7"], ["700", "0.7"], ["700", "1"], ["700", "0.7"], ["700", "0.7"]];
-  const follow = () => port.evaluate(el => new Promise(resolve => {
-    el.addEventListener("scrollend", () => resolve(), { once: true });
-    el.querySelector(".xp5WpqjB3u9hFHWKn2aE").scrollIntoView({ block: "center" });
-  }));
-  await follow();
+  await page.addStyleTag({ content: ".MFEBmMwUCW5Qmg8VwGim.NToFVceZLenbhmfcDb3s { opacity: .5 }" });
+  const synced = [["700", "0.5"], ["700", "0.5"], ["700", "1"], ["700", "0.96"], ["700", "0.96"]];
   expect(await styles()).toEqual(synced);
   await page.mouse.move(50, 90);
   await page.mouse.wheel(0, 55);
-  await expect.poll(styles).toEqual(browsing);
+  await expect.poll(() => port.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+  expect(await styles()).toEqual(synced);
   await expect(lines.last().locator("span")).toHaveCSS("font-family", /^"Neue Montreal"/);
-  await page.getByRole("button", { name: "Sync" }).click();
-  expect(await styles()).toEqual(synced);
-  await follow();
-  await page.mouse.move(50, 90);
-  await page.mouse.down();
-  await port.evaluate(el => { el.scrollTop = 10; });
-  await expect.poll(styles).toEqual(browsing);
-  await page.mouse.up();
-  await follow();
-  expect(await styles()).toEqual(synced);
-  await page.mouse.wheel(0, 55);
-  await expect.poll(styles).toEqual(browsing);
-  await page.evaluate(() => Spicetify.Player.dispatchEvent(new Event("songchange")));
-  expect(await styles()).toEqual(synced);
 });
 
 test("current lyrics stay shadow-free across views and song changes", async ({ page }) => {

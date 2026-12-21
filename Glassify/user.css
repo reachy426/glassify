@@ -135,45 +135,15 @@ html {
 /* Cinema can mount lyrics beside the scroll pane. Skip empty timing rows. */
 :is(#lyrics-cinema, .over-cinema-scroll, [style*="--cinema-mode-bg-color-from"]) .MFEBmMwUCW5Qmg8VwGim {
   &:not(.JraMqx9ZQax6C3ZIaMn2) {
-    /* Keep wrapping and scroll targets stable as the active line moves. */
     font-weight: 700;
-    scale: 1;
-    transform-origin: left center;
+    letter-spacing: -0.01em;
+    /* Apply opacity once, without the inline player's color attenuation. */
+    --lyrics-color-passed: var(--spice-text);
+    --lyrics-color-inactive: var(--spice-text);
 
-    &:not(:has(+ .JraMqx9ZQax6C3ZIaMn2)) {
-      margin-bottom: 0.3em;
+    &.tixQoLB1xUrPglVJ91J4 {
+      opacity: 0.96;
     }
-
-    &:where(.NToFVceZLenbhmfcDb3s, .tixQoLB1xUrPglVJ91J4) {
-      scale: 0.88;
-    }
-
-    &:where(:nth-last-child(2 of .NToFVceZLenbhmfcDb3s:not(.JraMqx9ZQax6C3ZIaMn2)),
-            :nth-child(2 of .tixQoLB1xUrPglVJ91J4:not(.JraMqx9ZQax6C3ZIaMn2))) {
-      scale: 0.92;
-    }
-  }
-
-  &.NToFVceZLenbhmfcDb3s {
-    opacity: 0.15;
-
-    &:where(:nth-last-child(1 of .NToFVceZLenbhmfcDb3s:not(.JraMqx9ZQax6C3ZIaMn2))) {
-      opacity: 0.35;
-      scale: 0.96;
-    }
-  }
-
-  &.tixQoLB1xUrPglVJ91J4 {
-    opacity: 0.5;
-
-    &:where(:nth-child(1 of .tixQoLB1xUrPglVJ91J4:not(.JraMqx9ZQax6C3ZIaMn2))) {
-      opacity: 0.75;
-      scale: 0.96;
-    }
-  }
-
-  &:is([data-glass-lyric-browse] > *):is(.NToFVceZLenbhmfcDb3s, .tixQoLB1xUrPglVJ91J4) {
-    opacity: 0.7;
   }
 }
 

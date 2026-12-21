@@ -9,7 +9,7 @@ description: 排查或调整 Glassify 歌词、全屏 Cinema、侧栏 Now Playin
 
 ## 从 DOM 找到正确实例
 
-- `lyricRoots` 依次覆盖 `[data-testid="lyrics-container"]`、`[data-testid="lyrics-npv-section"]`、`#lyrics-cinema`。`start` 为三个根分别 `watchSlot`，每个绑定 `watchLyricLanguage`（全屏另加 `watchLyricBrowsing`），卸载各自清理。歌词文字颜色由 CSS 灰阶阶梯统一接管，不再逐元素标记。全屏时普通歌词可能仍挂载；不要合成一次 `querySelector`。
+- `watchLyrics` 为 `lyricRoots` 的每个根绑定 `watchLyricLanguage`，卸载各自清理。全屏时普通歌词可能仍挂载；不要合成一次 `querySelector`。
 - `lyricColors` 匹配内联背景和 active 同时存在的额外容器；在已知歌词根外补语言监听。`[style*="--lyrics-color-messaging"]` 另接颜色监听。`#transcript-panel` 和字幕轨在 CSS 共享栈，不等于有歌词行检测。
 - 先看出现问题的可见节点和祖先，不要只看第一个 DOM 匹配。Spotify 升级后，先从实际正在唱的行和相邻行对照类名，再更新 CSS 与测试夹具。别把一次切歌的文本写死进选择器。
 
@@ -36,9 +36,7 @@ description: 排查或调整 Glassify 歌词、全屏 Cinema、侧栏 Now Playin
 
 ## 全屏与验收
 
-`watchLyricBrowsing` 在手动滚动时给歌词行的父节点加 `data-glass-lyric-browse`：已唱 700 / 70%，当前 700 / 100%，未唱 700 / 70%。点 Sync、点击歌词跳转、换歌或跟唱重新居中时恢复同步分层。Sync 按钮常驻 DOM，不能仅以节点存在判断。检查浏览时未唱英文与当前句使用相同字体和字重。
-
-全屏歌词可能在 `[style*="--cinema-mode-bg-color-from"]` 内，与 `.over-cinema-scroll` 分属不同子树。不能只测 `#lyrics-cinema`。全屏歌词字重统一为 700；上一句不透明度 35%、更早 15%；未唱首行 75%、其余 50%。前后按距离缩至 96%、92%、88%，保持左侧对齐。按状态筛选兄弟节点，跳过 `.JraMqx9ZQax6C3ZIaMn2` 空白行。核对实机文字节点的字重和行容器的不透明度。
+全屏歌词可能在 `[style*="--cinema-mode-bg-color-from"]` 内，与 `.over-cinema-scroll` 分属不同子树。不能只测 `#lyrics-cinema`。字号一致，字重 700，已唱使用 Spotify 默认不透明度，当前 100%、未唱 96%。手动滚动不改变透明度，避免文字色二次衰减。
 
 `.over-cinema-scroll` 所在根固定至窗口边界，普通顶栏与左栏隐藏。`--header-text-color` 容器用三栏居中，空白区可拖动，控件 `no-drag`。`button[value="artwork"][role="radio"]` **已选**时再点才由捕获监听转发给最小化按钮。不要劫持第一次点击、歌词或视频按钮。
 

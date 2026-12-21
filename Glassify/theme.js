@@ -116,22 +116,13 @@
   const lyricColors = '[style*="--lyrics-color-background:"][style*="--lyrics-color-active:"]';
 
   // Cinema can mount beside the main view, with its scroller and lyrics in separate branches.
-  function watchLyrics(shell, player) {
-    const selector = `${lyricRoots}, ${lyricColors}, .over-cinema-scroll`;
+  function watchLyrics(shell) {
+    const selector = `${lyricRoots}, ${lyricColors}`;
     const mounted = new Map();
     function attach(root) {
       if (mounted.has(root)) return;
-      if (root.matches(".over-cinema-scroll")) {
-        mounted.set(root, watchLyricBrowsing(root.parentElement, player));
-        return;
-      }
       if (!root.matches(lyricRoots) && root.parentElement.closest(`${lyricRoots}, ${lyricColors}`)) return;
-      const stopLanguage = watchLyricLanguage(root);
-      const stopBrowsing = root.id === "lyrics-cinema" && watchLyricBrowsing(root, player);
-      mounted.set(root, () => {
-        if (stopBrowsing) stopBrowsing();
-        stopLanguage();
-      });
+      mounted.set(root, watchLyricLanguage(root));
     }
     function observePanels() {
       observer.disconnect();
@@ -166,60 +157,6 @@
     return () => {
       observer.disconnect();
       for (const stop of mounted.values()) stop();
-    };
-  }
-
-  function watchLyricBrowsing(cinema, player) {
-    const events = new AbortController();
-    const options = { capture: true, passive: true, signal: events.signal };
-    let browsing, dragging = false, lastInput = -Infinity;
-
-    function sync() {
-      lastInput = -Infinity;
-      browsing?.removeAttribute("data-glass-lyric-browse");
-      browsing = null;
-    }
-
-    // Native auto-follow also scrolls. Only user input can start browsing.
-    function intent() {
-      lastInput = performance.now();
-    }
-    cinema.addEventListener("wheel", intent, options);
-    cinema.addEventListener("keydown", (event) => {
-      if (["PageUp", "PageDown", "ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) intent();
-    }, options);
-    cinema.addEventListener("pointerdown", () => { dragging = true; }, options);
-    function release() {
-      dragging = false;
-    }
-    window.addEventListener("pointerup", release, options);
-    window.addEventListener("pointercancel", release, options);
-    cinema.addEventListener("scroll", ({ target }) => {
-      if (browsing?.isConnected || (!dragging && performance.now() - lastInput > 200)) return;
-      const line = target.querySelector(".MFEBmMwUCW5Qmg8VwGim");
-      if (!line) return;
-      browsing = line.parentElement;
-      browsing.setAttribute("data-glass-lyric-browse", "");
-    }, options);
-    cinema.addEventListener("scrollend", ({ target }) => {
-      if (!browsing || !target.contains(browsing)) return;
-      lastInput = -Infinity;
-      // Spotify centers the active line when it resumes following playback.
-      const line = browsing.querySelector(".xp5WpqjB3u9hFHWKn2aE");
-      if (!line) return;
-      const rect = line.getBoundingClientRect();
-      const center = target.getBoundingClientRect().top + target.clientHeight / 2;
-      if (Math.abs(rect.top + rect.height / 2 - center) < 2) sync();
-    }, options);
-    cinema.addEventListener("click", ({ target }) => {
-      // The Sync button is portaled beside the scroller, not inside the lyrics.
-      if (target.closest(".oynDTc2WWuxgQr7bKZ9x, .MFEBmMwUCW5Qmg8VwGim")) sync();
-    }, options);
-    player.addEventListener("songchange", sync);
-    return () => {
-      events.abort();
-      player.removeEventListener("songchange", sync);
-      sync();
     };
   }
 
@@ -891,7 +828,7 @@
       true,
     );
     watchSlot(document.documentElement, ".Root__top-container", (shell) => {
-      const stopLyrics = watchLyrics(shell, player);
+      const stopLyrics = watchLyrics(shell);
       const stopLibrary = watchSlot(
         shell,
         ".Root__nav-bar",

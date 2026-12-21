@@ -52,19 +52,7 @@ Click the dot above Play to cycle through Fixed, Auto-hide and Compact. Click th
 
 ## Fullscreen lyrics
 
-Fullscreen lyrics use tighter spacing and a single bold weight. The current line stays full size. Lines above and below it shrink to 96%, 92%, then 88% while keeping the same left edge. Past lines fade faster than upcoming lines so you can read ahead. The background follows your theme, not the song.
-
-![Light theme with “Down to the wire” in bold and lighter lines above and below](Screenshots/fullscreen-lyrics-light.png)
-
-| Line | Font weight | Opacity |
-| --- | ---: | ---: |
-| Two or more lines back | 700 | 15% |
-| Previous | 700 | 35% |
-| **Current** | **700** | **100%** |
-| Next | 700 | 75% |
-| Later | 700 | 50% |
-
-Scrolling keeps the same font weights. Past and upcoming lines use 70% opacity, while the current line stays at 100%. **Sync** restores the levels above.
+Fullscreen lyrics use Spotify’s default line spacing and keep the same size and bold weight throughout. Past lines use Spotify’s default opacity, the current line 100%, and upcoming lines 96%, even while scrolling.
 
 All languages use the same settings. Blank lines don’t count. Available weights depend on the font.
 

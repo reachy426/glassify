@@ -27,7 +27,7 @@ Select a section under **Appearance → Fonts**, then a font. **Reset to Default
 - The interface defaults to Spotify’s fonts. Language overrides follow Spotify’s language tags. Untagged titles inherit the interface language rather than triggering text detection.
 - Lyrics still detect kana and distinguish Simplified and Traditional Chinese. The default first choices are Songti SC for Chinese, GenRyuMin2 JP for Japanese and the system UI font for English.
 - Choose **Geist** for the English interface, titles or English lyrics. **Times & Track Numbers** also offers **Geist Mono**.
-- Lyrics never use album colors for text: a grayscale ladder (current full, upcoming 72%, passed 45%) keeps them readable on every palette. Backgrounds follow the theme, without text shadows. In fullscreen, all lines use weight 700 and keep the same left edge as they shrink with distance from the current line. Scrolling raises or lowers past and upcoming lines to 70% opacity. Select **Sync** to resume following the song.
+- Fullscreen lyrics use one size and weight 700. Past lines use Spotify’s default opacity, the current line 100%, and upcoming lines 96%. Scrolling keeps these levels. Select **Sync** to resume following the song.
 
 Fonts must be installed locally. If a selection looks unchanged, check the family name and weight, then restart Spotify. See [adding a font](INSTALL.md#add-fonts-and-palettes) or [using New York on macOS](INSTALL.md#new-york).
 
