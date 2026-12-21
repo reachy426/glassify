@@ -864,6 +864,9 @@ test("regional font choices include GenRyu and Sarasa cuts in the appropriate me
     expect(tc).toEqual(expect.arrayContaining(["GenRyuMin2 TC", "GenRyuMin2 TW ExtraHeavy",
       "Sarasa UI TC", "Sarasa UI HC Italic", "Sarasa UI CL Bold Italic", "Lantinghei TC Heavy"]));
     expect(sc).toContain("Sarasa UI SC SemiBold");
+    expect(sc).toContain("IBM Plex Sans SC");
+    expect(tc).toContain("IBM Plex Sans TC");
+    expect(ja).toContain("IBM Plex Sans JP");
     expect(ja).toEqual(expect.arrayContaining(["Sarasa UI J", "Sarasa UI J ExtraLight Italic", "Sarasa UI J Bold Italic"]));
     expect(ja).not.toContain("Sarasa UI TC");
     expect(tc).not.toContain("Sarasa UI J");
@@ -913,6 +916,15 @@ test("profile fonts switch independently, survive palette changes and reload, an
   await expect(page.locator("#english")).toHaveCSS("font-family", /^"Neue Montreal"/);
   await expect(page.locator("#ui-jp")).toHaveCSS("font-family", /GenRyuMin2 PJP/);
   await expect(page.locator("#jp")).toHaveCSS("font-family", /^"Hiragino Sans"/);
+  for (const [group, font, selector] of [
+    ["Interface · English", "IBM Plex Sans", "#english"],
+    ["Album & Playlist Titles", "IBM Plex Serif", "h1"],
+    ["Times & Track Numbers", "IBM Plex Mono", ".main-trackList-number"],
+    ["Lyrics · Simplified Chinese", "IBM Plex Sans SC", "#hans"],
+  ]) {
+    expect(await choose(group, font)).toEqual([font]);
+    await expect(page.locator(selector)).toHaveCSS("font-family", new RegExp(`"${font}"`));
+  }
 });
 
 test("Appearance works without the config endpoint or player, even when colors.css loads last", async ({ page }) => {

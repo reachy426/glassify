@@ -479,6 +479,13 @@
       "New York": "var(--glass-serif)",
       "SF Mono": '"SF Mono", Menlo',
       ...families(["Big Caslon", "Geist", "Inter Display", "Helvetica Neue", "Georgia", "Menlo"]),
+      "IBM Plex Sans": '"IBM Plex Sans", "IBM Plex Sans Var", "IBM Plex Sans Variable"',
+      "IBM Plex Serif": '"IBM Plex Serif", "IBM Plex Serif Var", "IBM Plex Serif Variable"',
+      "IBM Plex Mono": '"IBM Plex Mono", "IBM Plex Mono Var", "IBM Plex Mono Variable"',
+      ...families([
+        "IBM Plex Sans Condensed", "IBM Plex Math", "IBM Plex Sans Arabic", "IBM Plex Sans Devanagari",
+        "IBM Plex Sans Hebrew", "IBM Plex Sans KR", "IBM Plex Sans Thai", "IBM Plex Sans Thai Looped",
+      ]),
     };
     // Named faces, not family matches: otherwise Spotify's weight wins over the chosen cut.
     const faces = new Map();
@@ -497,16 +504,16 @@
       "BabelStone Han": '"BabelStone Han", "BabelStone Han PUA"',
     };
     const hans = {
-      ...families(["PingFang SC", "Songti SC", "Kaiti SC", "Kai", "Xingkai SC", "Yuppy SC"]),
+      ...families(["PingFang SC", "Songti SC", "IBM Plex Sans SC", "Kaiti SC", "Kai", "Xingkai SC", "Yuppy SC"]),
       ...han,
     };
     const hant = {
       ...families(["PingFang TC", "PingFang HK", "PingFang MO", "Songti TC", "Kaiti TC", "BiauKaiTC",
-        "BiauKaiHK", "Xingkai TC", "Yuppy TC"]),
+        "BiauKaiHK", "Xingkai TC", "Yuppy TC", "IBM Plex Sans TC"]),
       "TW-Kai": '"TW-Kai", "TW-Kai-Ext-B", "TW-Kai-Plus"',
       ...han,
     };
-    const japanese = families(["Hiragino Sans", "Hiragino Mincho ProN", "YuMincho", "Noto Serif CJK JP"]);
+    const japanese = families(["Hiragino Sans", "Hiragino Mincho ProN", "YuMincho", "Noto Serif CJK JP", "IBM Plex Sans JP"]);
     for (const [region, fonts] of [["JP", japanese], ["PJP", japanese], ["TC", hant], ["TW", hant]]) {
       const family = `GenRyuMin2 ${region}`;
       fonts[family] = `"${family}"`;

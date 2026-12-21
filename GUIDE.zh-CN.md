@@ -27,6 +27,7 @@
 - 界面默认使用 Spotify 字体，按 Spotify 的语言标记选择对应字形。未标记的曲名继承界面语言，不扫描文字猜测语种。
 - 歌词会识别假名和简繁用字。中文默认优先使用 Songti SC，日文优先使用 GenRyuMin2 JP，英文使用系统界面字体。
 - 英文界面、标题和英文歌词可选 **Geist**。时间和曲目序号（**Times & Track Numbers**）还可选 **Geist Mono**。
+- [IBM Plex](https://github.com/IBM/plex) 的 Sans SC、TC、JP 分别在简中、繁中、日文菜单中。其他字族（含 Mono 和 Math）可在英文界面、英文歌词、标题、时间和曲目序号中选择。
 - 全屏歌词统一字号，字重 700。已唱歌词使用 Spotify 默认不透明度，当前句为 100%，未唱为 96%，手动滚动时保持不变。点击 **Sync** 恢复跟唱。
 
 字体需安装在本机。选中后看不到变化时，先核对字体家族名和字重，再重启 Spotify。未列出的字体见[添加方法](INSTALL.md#添加字体和配色)。macOS 用户也可[启用 New York](INSTALL.md#new-york)。

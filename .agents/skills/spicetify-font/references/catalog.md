@@ -7,6 +7,7 @@
 - `SF Pro` = `system-ui`；`Neue Montreal` → `PP Neue Montreal`；`New York` = `--glass-serif`；`SF Mono` → `Menlo`。
 - `Big Caslon`、`Geist`、`Inter Display`、`Helvetica Neue`、`Georgia`、`Menlo`。
 - 仅时间和序号另有 `Geist Mono` → `GeistMono Nerd Font Mono` → `GeistMono Nerd Font`。
+- IBM Plex：Sans、Serif、Mono、Math、Sans Condensed、Sans Arabic、Sans Devanagari、Sans Hebrew、Sans KR、Sans Thai、Sans Thai Looped。Sans SC、TC、JP 仅在对应地区的界面及歌词菜单中。
 - `Adobe Caslon Pro {Regular,Italic,Semibold,Semibold Italic,Bold,Bold Italic}`，PostScript 为 `ACaslonPro-` 加去空格的切体名。
 
 macOS 的 `New York` 可能不向 Chromium 的 `local()` 暴露。栈为 `Glassify New York` → `New York` → `Georgia`。确实需要时按仓库 `INSTALL.md` 的 **New York** 节，将系统 `NewYork.ttf` 仅在当前主题 `assets/` 下存为 `GlassifyNewYork.ttf`，启用 `overwrite_assets`；CSS 从部署后的 `./GlassifyNewYork.ttf` 加载。检查同名文件和目标目录再操作。不要提交或分发系统及商业字体。
