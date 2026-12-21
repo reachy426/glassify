@@ -14,7 +14,7 @@ for group in "$@"; do
     layout)  re='navigation|wide library|search (hides|results)|late right panel|profile updates|account tray|podcast Play' ;;
     artwork) re='artist|cover fills|full-bleed art|selected artwork' ;;
     canvas)  re='Now Playing stays|offscreen artwork|late right panel|Effects keeps|compact color' ;;
-    player)  re='late Spotify APIs|missing APIs|normal progress|podcast Play|wide library|compact color' ;;
+    player)  re='late Spotify APIs|missing APIs|normal progress|podcast Play|wide library|compact color|compact volume' ;;
     startup) re='late Spotify APIs|missing APIs|navigation|without the config endpoint|late right panel' ;;
     --list)  list=--list; continue ;;
     *)       fail "$usage" ;;

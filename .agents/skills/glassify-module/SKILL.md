@@ -28,7 +28,8 @@ description: Glassify 的 Spotify 原生界面对照和定位入口。用于按�
 | 窗口失焦、玻璃、关灯 → 分效果与明暗独立处理 | `applyEffect`, `syncWindowFocus` | `data-glass-effect`, `data-glass-inactive`, `--content-dim`, `--panel-surface` | menu |
 | 主题切换 → 分组、跟系统、离线切换 | `colorTokens`, `palettes`, `applyAppearance` | `data-glass-light`, `data-glass-palette`, `--spice-*` | theme |
 | 字体 → 10 个独立菜单，UI 与歌词各自分语种 | `createFontsMenu`, `watchLyricLanguage` | `--glass-font-*`, `--blackout-*`, `data-glass-lyric-script` | font |
-| 歌词、全屏 → 主题底色、分档字重与明暗、二次点击封面退出 | `watchLyricContrast`, `start` 的捕获监听 | `--cinema-mode-bg-color-from`, `#lyrics-cinema`, `.over-cinema-scroll` | lyrics |
+| 歌词、全屏 → 主题底色、灰阶文字、分档字重与明暗、二次点击封面退出 | `watchLyricLanguage`, `watchLyricBrowsing`, `start` 的捕获监听 | `--lyrics-color-active`, `--cinema-mode-bg-color-from`, `#lyrics-cinema`, `.over-cinema-scroll` | lyrics |
+| 动态主题 → 专辑色阶、随歌刷新 | `dynamicPalette`, `albumSeed`, `applyDynamic`, `dynamicRefresh` | `data-glass-dynamic`, `--spice-*` | theme |
 
 按需读 [窗口、左右栏、搜索、头图与 Canvas](references/layout.md) 或 [播放栏、进度、播客和 Connect](references/player.md)。改菜单与玻璃用 `glassify-appearance`；配色用 `glassify-theme`；字体用 `spicetify-font`；语言/强调色用 `glassify-lyrics`；开销用 `glassify-performance`；安装、测试、实机、发布用 `glassify-workflow`。
 

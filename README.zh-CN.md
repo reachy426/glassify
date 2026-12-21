@@ -25,7 +25,7 @@ spicetify apply
 可选：向菜单添加 [字体名和语种]、[配色名和参考文件]，不改变当前选择。
 ```
 
-[查看 7 个 Agent 技能](.agents/skills/)。将所需技能的整个文件夹复制到 Agent 的技能目录即可复用。附带脚本请在 Glassify 仓库根目录运行。
+[查看 Agent 技能](.agents/skills/)。将所需技能的整个文件夹复制到 Agent 的技能目录（Pi 和 omp 共用 `~/.agents/skills/`）即可复用。附带脚本请在 Glassify 仓库根目录运行。
 
 ## 截图与操作说明
 
@@ -52,20 +52,22 @@ spicetify apply
 
 ## 全屏歌词
 
-当前句加粗，不加阴影。已唱的歌词逐渐淡出，未唱的歌词稍亮，方便提前看下一句。底色跟随主题，不随歌曲变化。
+全屏歌词采用紧凑行距，统一加粗。当前句保持原大小，上下两侧按距离依次缩至 96%、92%、88%，越小越靠右。已唱的歌词逐渐淡出，未唱的歌词稍亮，方便提前看下一句。底色跟随主题，不随歌曲变化。
 
 ![浅色主题下，当前句“Down to the wire”加粗，上下歌词逐级变淡](Screenshots/fullscreen-lyrics-light.png)
 
 | 位置 | 字重 | 不透明度 |
 | --- | ---: | ---: |
-| 上上句及更早 | 400 | 15% |
-| 上一句 | 400 | 35% |
+| 上上句及更早 | 700 | 15% |
+| 上一句 | 700 | 35% |
 | **当前句** | **700** | **100%** |
-| 下一句 | 550 | 75% |
-| 后续未唱 | 550 | 50% |
+| 下一句 | 700 | 75% |
+| 后续未唱 | 700 | 50% |
+
+手动浏览时字重不变，已唱和未唱歌词的不透明度统一为 70%，当前句保持 100%。点击 **Sync** 恢复上表分层。
 
 所有语言共用这套设置，间奏空行不计入句数。实际粗细取决于所选字体支持的字重。
 
 ## 致谢与许可
 
-基于 [twinni6glass](https://github.com/john-json/twinni6glass) 与 [Dribbblish](https://github.com/spicetify/spicetify-themes/tree/master/Dribbblish)。配色参考 [Ghostty](https://ghostty.org/docs/features/theme)。原版展示使用了 [No Controls](https://github.com/ohitstom/spicetify-extensions)。原创部分采用 [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)，第三方素材保留原许可。
+基于 [twinni6glass](https://github.com/john-json/twinni6glass) 与 [Dribbblish](https://github.com/spicetify/spicetify-themes/tree/master/Dribbblish)。配色参考 [Ghostty](https://ghostty.org/docs/features/theme) 和 [VS Code、Obsidian、Neovim 社区主题](PALETTES.md#additional-palettes--补充配色)。原版展示使用了 [No Controls](https://github.com/ohitstom/spicetify-extensions)。原创部分采用 [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)，第三方素材保留原许可。

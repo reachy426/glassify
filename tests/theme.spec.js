@@ -23,9 +23,20 @@ function schemeTokens(name) {
 
 const schemeNames = Array.from(readFileSync(join(theme, "color.ini"), "utf8").matchAll(/^\[(.+)\]$/gm), (match) => match[1]);
 const lightSchemes = new Set([
+  "Pure White",
   "Grok Day", "GitHub", "Nord Light", "Catppuccin Latte", "Rose Pine Dawn",
   "Apple System Colors Light", "Atom One Light", "GitHub Light Default", "Flexoki Light",
   "Gruvbox Light", "iTerm2 Solarized Light",
+  "AnuPpuccin Material Mint", "Ayu Light", "Bamboo Light", "Bearded Milkshake Blueberry",
+  "Bearded Milkshake Raspberry", "Blue Topaz Lilac", "Border Mint", "Bubble Space Cotton Candy Pink",
+  "Dayfox", "Dune 1", "Edge Light", "Everforest Light Soft",
+  "Evergarden Summer", "Fancy-a-Story Art Deco", "Horizon Bright", "Iceberg Light",
+  "ITS DnD", "Kanagawa Lotus", "Light Owl", "Maple Light",
+  "Melange Light", "Mini Spring", "Modus Operandi Tinted", "No Clown Fiesta Light",
+  "Noctis Hibernus", "Noctis Lilac", "OneNord Light", "Ono Sendai",
+  "Origami Umbra", "Primary", "Prism Periwinkle", "Rainglow Gloom",
+  "Rainglow Hyrule", "Rainglow Rebellion", "Soft Era", "TokyoNight Day",
+  "Typomagical Ficus Ruby", "Ukiyo", "Vitesse Light", "Wyrd",
 ]);
 
 function schemeVars(name) {
@@ -131,6 +142,131 @@ test("navigation still hides the library after the toolbar is rebuilt", async ({
   }
 });
 
+const volumeGroup = `<div class="main-nowPlayingBar-right"><div class="volume-bar">
+  <button data-testid="volume-bar-toggle-mute-button"></button>
+  <div class="volume-bar__slider-container"><input type="range" max="1" step="0.1" value="0.423"></div>
+</div></div>`;
+
+async function startVolume(page, preferred = "compact") {
+  await setScheme(page, "Pure White");
+  await page.evaluate(mode => {
+    localStorage.setItem("glassify:player-mode", mode);
+    window.volumeChanges = [];
+    Spicetify.Player.setVolume = value => window.volumeChanges.push(value);
+  }, preferred);
+  await page.locator(bar).evaluate(el => {
+    el.insertAdjacentHTML("afterbegin", '<div class="main-nowPlayingBar-left"><a data-testid="context-item-link">Kaiju</a></div>');
+    el.querySelector(".main-nowPlayingBar-center").insertAdjacentHTML("afterbegin",
+      '<div class="player-controls__buttons" style="text-align:center"><button id="play">Play</button></div>');
+  });
+  await page.addScriptTag({ path: join(theme, "theme.js") });
+}
+
+test("compact volume replaces the caption without moving Play or stealing the bottom seek bar", async ({ page }) => {
+  await startVolume(page);
+  const player = page.locator(bar);
+  const caption = player.locator(".glass-track-caption");
+  const slider = player.getByRole("slider", { name: "Volume" });
+  const control = player.locator(".glass-compact-volume");
+  const play = page.locator("#play");
+  await expect(caption).toHaveText("Kaiju");
+  const before = await play.boundingBox();
+  const dot = await page.locator(mode).boundingBox();
+  const title = await caption.boundingBox();
+  await player.evaluate((el, html) => el.insertAdjacentHTML("beforeend", html), volumeGroup);
+  await expect(control).toHaveCSS("opacity", "0");
+  await expect(control).toHaveCSS("pointer-events", "none");
+  await play.hover();
+  await expect(caption).toBeHidden();
+  await expect(control).toHaveCSS("opacity", "1");
+  await expect(control).toHaveText("42%");
+  expect(await play.boundingBox()).toEqual(before);
+  expect(await page.locator(mode).boundingBox()).toEqual(dot);
+  const box = await slider.boundingBox();
+  const y = box.y + box.height / 2;
+  expect(box.x + box.width / 2).toBeCloseTo(before.x + before.width / 2, 0);
+  expect(y).toBeCloseTo(title.y + title.height / 2, 0);
+  expect(await control.evaluate(el => getComputedStyle(el, "::before").content)).toBe('"Vol"');
+  const last = () => page.evaluate(() => window.volumeChanges.at(-1));
+  await page.mouse.move(box.x + box.width / 2, y, { steps: 8 });
+  await page.mouse.down();
+  expect(await last()).toBeCloseTo(0.5, 1);
+  await page.mouse.move(box.x - 40, y);
+  expect(await last()).toBe(0);
+  await page.mouse.move(box.x + box.width + 80, y);
+  expect(await last()).toBe(1);
+  await expect(control).toHaveText("100%");
+  await page.mouse.up();
+  await expect(caption).toBeVisible();
+  const seek = player.locator(".playback-bar");
+  await expect(seek.locator("input")).toHaveValue("1000");
+  const { width, height } = page.viewportSize();
+  for (const x of [5, width / 2, width - 5]) {
+    await page.mouse.move(x, height - 3);
+    await expect(player.locator(".prog-tooltip")).toHaveCSS("opacity", "1");
+    await expect(control).toHaveCSS("opacity", "0");
+  }
+  await page.mouse.move(10, 10);
+  await page.locator(mode).focus();
+  await page.keyboard.press("Tab");
+  await expect(slider).toBeFocused();
+  await expect(control).toHaveCSS("opacity", "1");
+  await page.keyboard.press("ArrowLeft");
+  expect(await last()).toBe(0.99);
+  const changes = await page.evaluate(() => window.volumeChanges);
+  await player.locator(".volume-bar input").evaluate(el => el.setAttribute("value", "0.65"));
+  await expect(slider).toHaveAttribute("aria-valuetext", "65%");
+  expect(await page.evaluate(() => window.volumeChanges)).toEqual(changes);
+});
+
+test("compact volume follows device availability, replacements and temporary library mode", async ({ page }) => {
+  await page.setViewportSize({ width: 480, height: 640 });
+  await startVolume(page, "auto");
+  const player = page.locator(bar);
+  const control = player.locator(".glass-compact-volume");
+  const side = page.locator(".Root__nav-bar");
+  await player.evaluate((el, html) => el.insertAdjacentHTML("beforeend", html), volumeGroup);
+  await expect(control).toHaveCount(0);
+  await side.evaluate(el => { el.style.width = "280px"; });
+  await expect(control).toHaveText("42%");
+  await page.locator("#play").hover();
+  const mute = player.getByTestId("volume-bar-toggle-mute-button");
+  await mute.evaluate(el => { el.disabled = true; });
+  await expect(control).toBeHidden();
+  await expect(player.locator(".glass-track-caption")).toBeVisible();
+  await mute.evaluate(el => { el.disabled = false; });
+  await expect(control).toHaveCSS("opacity", "1");
+  const native = player.locator(".volume-bar input");
+  await native.evaluate(el => { el.outerHTML = '<input type="range" max="1" value="0">'; });
+  await expect(control).toHaveText("0%");
+  await native.evaluate(el => el.remove());
+  await expect(control).toHaveCount(0);
+  await expect(player.locator(".glass-track-caption")).toBeVisible();
+  await player.evaluate((el, html) => { el.outerHTML = html; }, controls);
+  await player.evaluate((el, html) => el.insertAdjacentHTML("beforeend", html), volumeGroup);
+  await expect(control).toHaveText("42%");
+  await side.evaluate(el => { el.style.width = "72px"; });
+  await expect(player).toHaveAttribute("data-player-mode", "auto");
+  await expect(control).toHaveCount(0);
+  await expect(native).toBeVisible();
+  await page.locator(mode).click();
+  await expect(control).toHaveCount(1);
+  await page.locator(mode).click();
+  await expect(player).toHaveAttribute("data-player-mode", "fixed");
+  await expect(control).toHaveCount(0);
+  expect(await page.evaluate(() => window.volumeChanges)).toEqual([]);
+});
+
+test("compact volume leaves the caption available without a volume API", async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem("glassify:player-mode", "compact"));
+  await page.locator(bar).evaluate((el, html) => el.insertAdjacentHTML("beforeend", html +
+    '<div class="main-nowPlayingBar-left"><a data-testid="context-item-link">Kaiju</a></div>'), volumeGroup);
+  await start(page);
+  await page.locator(bar).hover();
+  await expect(page.locator(".glass-track-caption")).toBeVisible();
+  await expect(page.locator(".glass-compact-volume")).toHaveCount(0);
+});
+
 test("compact color follows a late preview and clears on removal", async ({ page }) => {
   await page.evaluate(() => localStorage.setItem("glassify:player-mode", "compact"));
   await start(page);
@@ -149,6 +285,144 @@ test("compact color follows a late preview and clears on removal", async ({ page
   expect(await color()).toBe("blue");
   await preview.evaluate((e) => e.remove());
   expect(await color()).toBe("");
+});
+
+test("monochrome palettes ignore song colors in lyrics and compact controls until switched back", async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem("glassify:player-mode", "compact"));
+  await loadAppearance(page);
+  await page.locator(".Root__top-container").evaluate(root => {
+    const colors = "--lyrics-color-background:red;--lyrics-color-active:#777777;--lyrics-color-inactive:#888888;--lyrics-color-passed:#999999;--lyrics-color-messaging:pink";
+    root.insertAdjacentHTML("beforeend", `
+      <aside class="Root__right-sidebar"><div data-npv-root><div data-testid="lyrics-npv-section" style="${colors}">Sidebar</div></div></aside>
+      <section data-testid="lyrics-container" style="${colors}">Page</section>
+      <div id="lyrics-cinema"><div style="${colors}">Cinema</div></div>`);
+  });
+  const preview = page.getByTestId("lyrics-npv-section");
+  const player = page.locator(bar);
+  await chooseAppearance(page, "Glass Dark");
+  await expect(player).toHaveCSS("--preview-color", "red");
+  for (const [name, background, text] of [["OLED Black", "#000000", "#ffffff"], ["Pure White", "#ffffff", "#000000"]]) {
+    await chooseAppearance(page, name);
+    for (const token of Object.values(schemeTokens(name))) expect(token).toMatch(/^([0-9a-f]{2})\1\1$/);
+    await preview.evaluate(el => el.style.setProperty("--lyrics-color-background", "blue"));
+    await expect(player).toHaveCSS("--preview-color", "");
+    expect(await player.evaluate(el => getComputedStyle(el, "::before").getPropertyValue("--shade").trim())).toBe(background);
+    for (const surface of [preview, page.getByTestId("lyrics-container"), page.locator("#lyrics-cinema > div")]) {
+      await expect(surface).toHaveCSS("--lyrics-color-background", background);
+      await expect(surface).toHaveCSS("--lyrics-color-active", text);
+      await expect(surface).toHaveCSS("--lyrics-color-messaging", text);
+      await expect(surface).toHaveCSS("--lyrics-color-inactive", /72%/);
+      await expect(surface).toHaveCSS("--lyrics-color-passed", /45%/);
+    }
+  }
+  await chooseAppearance(page, "Glass Dark");
+  await expect(player).toHaveCSS("--preview-color", "blue");
+  await expect(preview).toHaveCSS("--lyrics-color-active", "#ffffff");
+});
+
+test("dynamic themes build a tonal ladder from the album and refresh on song change", async ({ page }) => {
+  await loadAppearance(page);
+  await page.evaluate(() => {
+    Spicetify.Player.data = { item: { uri: "spotify:track:a" } };
+    Spicetify.colorExtractor = async () => ({ DARK_VIBRANT: "#b0483a" });
+    document.body.insertAdjacentHTML("beforeend",
+      '<section data-testid="lyrics-container" style="--lyrics-color-background:red;--lyrics-color-active:#ffaa33">Lyrics</section>' +
+      '<div id="cinema-art" style="--cinema-mode-bg-color-from:black;--cinema-mode-bg-image:url(x.png)"></div>');
+  });
+  const lum = (hex) => {
+    const [r, g, b] = hex.match(/../g).map((v) => parseInt(v, 16) / 255)
+      .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const token = (name) => page.evaluate((n) =>
+    getComputedStyle(document.documentElement).getPropertyValue("--spice-" + n).trim().replace("#", ""), name);
+  await chooseAppearance(page, "Dynamic Dark");
+  await expect(page.locator("html")).toHaveAttribute("data-glass-dynamic", "dark");
+  await expect(page.locator("html")).not.toHaveAttribute("data-glass-light");
+  await expect.poll(() => token("main")).not.toBe("000000");
+  const dark = [await token("main"), await token("card"), await token("highlight"), await token("selected-row")];
+  expect(dark.map(lum)).toEqual([...dark.map(lum)].sort((a, b) => a - b));
+  expect(lum(dark[0])).toBeLessThan(0.2);
+  expect(lum(await token("text"))).toBeGreaterThan(0.8);
+  await expect(page.locator('[data-testid="lyrics-container"]')).toHaveCSS("background-image", /linear-gradient/);
+  await expect(page.locator('[data-testid="lyrics-container"]')).toHaveCSS("--lyrics-color-active", "#" + await token("text"));
+  const art = await page.locator("#cinema-art").evaluate((e) => {
+    const s = getComputedStyle(e);
+    return [s.getPropertyValue("--cinema-mode-bg-color-from").trim(), s.getPropertyValue("--cinema-mode-bg-color-to").trim()];
+  });
+  expect(art[0]).not.toBe(art[1]);
+  await chooseAppearance(page, "Dynamic Light");
+  await expect(page.locator("html")).toHaveAttribute("data-glass-dynamic", "light");
+  await expect(page.locator("html")).toHaveAttribute("data-glass-light", "");
+  await expect.poll(async () => lum(await token("main"))).toBeGreaterThan(0.8);
+  await page.evaluate(() => {
+    Spicetify.Player.data = { item: { uri: "spotify:track:b" } };
+    Spicetify.colorExtractor = async () => ({ DARK_VIBRANT: "#2a6db0" });
+    Spicetify.Player.dispatchEvent(new Event("songchange"));
+  });
+  await expect.poll(async () => {
+    const [r, g, b] = (await token("main")).match(/../g).map((v) => parseInt(v, 16));
+    return b > r;
+  }).toBe(true);
+  await page.reload();
+  await loadAppearance(page);
+  await expect(page.locator("html")).toHaveAttribute("data-glass-dynamic", "light");
+  await chooseAppearance(page, "Glass Dark");
+  await expect(page.locator("html")).not.toHaveAttribute("data-glass-dynamic");
+});
+
+test("dynamic themes share pending extraction, ignore stale results and retry missing colors", async ({ page }) => {
+  await loadAppearance(page);
+  await page.evaluate(() => {
+    Spicetify.Player.data = { item: { uri: "spotify:track:a" } };
+    window.change = (id) => {
+      Spicetify.Player.data.item.uri = `spotify:track:${id}`;
+      Spicetify.Player.dispatchEvent(new Event("songchange"));
+    };
+    window.requests = 0;
+    Spicetify.colorExtractor = (uri) => {
+      if (uri.endsWith(":a")) {
+        window.requests++;
+        return new Promise((resolve) => { window.finish = resolve; });
+      }
+      if (uri.endsWith(":b")) return { VIBRANT: "#0044ff" };
+      return null;
+    };
+  });
+  await chooseAppearance(page, "Dynamic Dark");
+  await page.evaluate(() => { change("a"); change("b"); });
+  expect(await page.evaluate(() => window.requests)).toBe(1);
+  const main = () => page.locator("html").evaluate(el => el.style.getPropertyValue("--spice-main"));
+  const blue = await main();
+  expect(blue).toMatch(/^#[0-9a-f]{6}$/);
+  await page.evaluate(() => window.finish({ VIBRANT: "#ff4400" }));
+  expect(await main()).toBe(blue);
+  await page.evaluate(() => change("c"));
+  await page.evaluate(() => {
+    Spicetify.colorExtractor = () => ({ VIBRANT: "#0044ff" });
+    change("c");
+  });
+  expect(await main()).toBe(blue);
+  await chooseAppearance(page, "Glass Dark");
+  expect(await main()).toBe("");
+  await chooseAppearance(page, "Dynamic Dark");
+  expect(await main()).toBe(blue);
+});
+
+test("normal progress keeps fractional position and refreshes duration within a second", async ({ page }) => {
+  await start(page);
+  await page.locator(`${bar} .playback-bar`).hover();
+  const range = page.locator(`${bar} input`);
+  const tip = page.locator(".prog-tooltip");
+  await range.evaluate(el => el.setAttribute("value", "1500"));
+  await expect(tip).toHaveCSS("--progress", "0.625%");
+  await range.evaluate(el => { el.max = "120000"; el.setAttribute("value", "2000"); });
+  await expect(tip).toHaveText("2s / 120s");
+  await range.evaluate(el => { el.max = "100000"; });
+  await expect(tip).toHaveText("2s / 100s");
+  await expect(tip).toHaveCSS("--progress", "2%");
+  await range.evaluate(el => { el.max = "0"; });
+  await expect(tip).toHaveCSS("--progress", "0%");
 });
 
 test("only normal progress animates, not seeks or track changes", async ({ page }) => {
@@ -497,21 +771,30 @@ test("search hides hints and wraps suggestions in reading order only on wide win
 async function installMenu(page) {
   await page.evaluate(() => {
     window.Spicetify ??= {};
+    window.Spicetify.React = {
+      createElement: (component, props) => () => component(props),
+      cloneElement: (element, props, children) => children
+        ? { label: element.label, get items() { return children(); } }
+        : Object.assign(element, props),
+    };
     window.Spicetify.Menu = {
       Item: class {
         constructor(label, checked, choose) {
           Object.assign(this, { label, checked, choose });
         }
+        _render() { return this; }
         setState(checked) { this.checked = checked; }
       },
       SubMenu: class {
         constructor(label, items) { this.label = label; this.items = items; }
+        _render() { return this; }
         register() {
           if (this.label !== "Appearance") return;
-          window.themes = this.items.find((menu) => menu.label === "Themes").items;
+          const menus = this._render().items;
+          window.themes = menus.find((menu) => menu.label === "Themes").items;
           window.choices = window.themes.flatMap((entry) => entry.items ?? entry);
-          window.effects = this.items.find((menu) => menu.label === "Effects").items;
-          window.fontsMenu = this.items.find((menu) => menu.label === "Fonts").items;
+          window.effects = menus.find((menu) => menu.label === "Effects").items;
+          window.fontsMenu = menus.find((menu) => menu.label === "Fonts").items;
         }
       },
     };
@@ -662,7 +945,7 @@ test("appearance follows live system changes unless a saved palette is selected"
     <section data-testid="lyrics-container" style="--lyrics-color-background:red">歌词</section>
     <aside data-testid="lyrics-npv-section" style="--lyrics-color-background:red">歌词</aside>`));
   const line = page.locator("#line");
-  await expect(line).toHaveCSS("--lyrics-color-active", "white");
+  await expect(line).toHaveCSS("--lyrics-color-active", "#ffffff");
   await page.emulateMedia({ colorScheme: "light" });
   await background(light);
   await expect(line).toHaveCSS("--lyrics-color-active", "#262626");
@@ -674,7 +957,7 @@ test("appearance follows live system changes unless a saved palette is selected"
   await choose("Glass Dark");
   await background(dark);
   await expect(line).toHaveCSS("--lyrics-color-background", "#000000");
-  await expect(line).toHaveCSS("--lyrics-color-active", "white");
+  await expect(line).toHaveCSS("--lyrics-color-active", "#ffffff");
   await page.reload();
   await loadAppearance(page);
   await background(dark);
@@ -693,6 +976,8 @@ test("Appearance switches every palette and lyric surface without reloading, eve
     [label, items?.map((item) => item.label).sort() ?? []]));
   expect(groups).toEqual([
     ["Follow System", []],
+    ["Dynamic Dark", []],
+    ["Dynamic Light", []],
     ["Light", [...lightSchemes].sort()],
     ["Dark", schemeNames.filter((name) => !lightSchemes.has(name)).map((name) => name.replace("-dark", " Dark")).sort()],
   ]);
@@ -722,9 +1007,9 @@ test("Appearance switches every palette and lyric surface without reloading, eve
     await expect(page.locator("html")).toHaveCSS("color-scheme", lightSchemes.has(name) ? "light" : "dark");
   }
   await chooseAppearance(page, "Glass Dark");
-  await expect(cinema).toHaveCSS("--lyrics-color-active", "#666666");
+  await expect(cinema).toHaveCSS("--lyrics-color-active", "#" + schemeTokens("Glass-dark").text);
   await chooseAppearance(page, "C64");
-  await expect(cinema).toHaveCSS("--lyrics-color-active", "#ffffff");
+  await expect(cinema).toHaveCSS("--lyrics-color-active", "#" + schemeTokens("C64").text);
   await page.reload();
   await loadAppearance(page, "Solarized-dark");
   expect(await selected()).toEqual(["C64"]);
@@ -752,6 +1037,27 @@ test("profile updates collapse when empty and stay compact when populated", asyn
   await updates.evaluate((el) => el.textContent = "New release");
   await expect(updates).toBeVisible();
   await expect(updates).toHaveCSS("width", "220px");
+});
+
+test("search results replace the hidden loading dropdown without losing input focus", async ({ page }) => {
+  const nav = page.locator(".Root__globalNav");
+  await nav.evaluate(el => {
+    el.innerHTML = `<input class="main-topBar-searchBar" type="search" aria-expanded="true" aria-controls="search-dropdown">
+      <div id="search-suggestions-loading-dropdown" role="listbox"><div class="main-actionBar-ActionBarContainer">
+        <div aria-hidden="true">Loading</div></div></div>`;
+  });
+  const input = nav.getByRole("searchbox");
+  await input.fill("b");
+  const dropdown = nav.locator('[role="listbox"]');
+  await expect(dropdown).toBeHidden();
+  await dropdown.evaluate(el => {
+    el.id = "search-dropdown";
+    el.firstElementChild.innerHTML = '<button>Bon Iver</button>';
+  });
+  await expect(input).toBeFocused();
+  await expect(input).toHaveValue("b");
+  await nav.getByRole("button", { name: "Bon Iver" }).click();
+  await expect(nav.getByRole("button", { name: "Bon Iver" })).toBeFocused();
 });
 
 test("search results center on the window and do not cover playback", async ({ page }) => {
@@ -807,12 +1113,12 @@ test("fullscreen lyrics distinguish past, current and upcoming lines without cha
   const words = "> div:not(.JraMqx9ZQax6C3ZIaMn2)";
   const cinema = `#lines ${words}`;
   const english = page.locator("#lines span:lang(en)");
-  await expect(english.last()).toHaveCSS("font-family", /^"Glassify Montreal Medium"/);
+  await expect(english.last()).toHaveCSS("font-family", /^"Neue Montreal"/);
   await expect(english.nth(2)).toHaveCSS("font-family", /^"Neue Montreal"/);
   await expect(page.locator("#lines span:lang(ja)").last()).toHaveCSS("font-family", /^"GenRyuMin2 JP"/);
   expect(await state(cinema)).toEqual([
-    ["400", "0.15", false], ["400", "0.35", false], ["700", "1", false],
-    ["550", "0.75", false], ["550", "0.5", false],
+    ["700", "0.15", false], ["700", "0.35", false], ["700", "1", false],
+    ["700", "0.75", false], ["700", "0.5", false],
   ]);
   expect(await state(`[data-testid="lyrics-npv-section"] ${words}`)).toEqual([
     ["400", "0.5", false], ["400", "0.5", false], ["700", "1", false],
@@ -823,9 +1129,83 @@ test("fullscreen lyrics distinguish past, current and upcoming lines without cha
     current.className = past.className;
   });
   expect(await state(cinema)).toEqual([
-    ["400", "0.15", false],
-    ["400", "0.15", false], ["400", "0.35", false], ["700", "1", false], ["550", "0.75", false],
+    ["700", "0.15", false],
+    ["700", "0.15", false], ["700", "0.35", false], ["700", "1", false], ["700", "0.75", false],
   ]);
+});
+
+test("fullscreen lyrics taper symmetrically across timing gaps without rewrapping", async ({ page }) => {
+  await page.evaluate(() => {
+    const past = "NToFVceZLenbhmfcDb3s", next = "tixQoLB1xUrPglVJ91J4", gap = "JraMqx9ZQax6C3ZIaMn2";
+    const lines = [past, past, `${past} ${gap}`, past, "xp5WpqjB3u9hFHWKn2aE", next, `${next} ${gap}`, next, next]
+      .map(state => `<div class="MFEBmMwUCW5Qmg8VwGim ${state}">${state.includes(gap) ? "" : "A long line wrapping onto several lines"}</div>`).join("");
+    document.body.insertAdjacentHTML("beforeend", `<div id="lyrics-cinema" style="width:160px;font-size:20px">${lines}</div>
+      <aside data-testid="lyrics-npv-section">${lines}</aside>`);
+  });
+  const rows = page.locator("#lyrics-cinema > div:not(.JraMqx9ZQax6C3ZIaMn2)");
+  const geometry = () => rows.evaluateAll(lines => lines.map(el => {
+    const rect = el.getBoundingClientRect();
+    const offset = rect.left - el.parentElement.getBoundingClientRect().left;
+    return [Math.round(100 * rect.width / el.offsetWidth), Number(offset.toFixed(1))];
+  }));
+  const near = [96, 1.6], middle = [92, 3.2], far = [88, 4.8], current = [100, 0];
+  expect(await geometry()).toEqual([far, middle, near, current, near, middle, far]);
+  await expect(rows.nth(3)).toHaveCSS("margin-bottom", "6px");
+  await expect(page.getByTestId("lyrics-npv-section").locator("div").first()).toHaveCSS("scale", "none");
+  const height = await rows.nth(4).evaluate(el => el.offsetHeight);
+  await rows.evaluateAll(lines => {
+    lines[3].className = lines[2].className;
+    lines[4].className = "MFEBmMwUCW5Qmg8VwGim xp5WpqjB3u9hFHWKn2aE";
+  });
+  expect(await geometry()).toEqual([far, far, middle, near, current, near, middle]);
+  expect(await rows.nth(4).evaluate(el => el.offsetHeight)).toBe(height);
+});
+
+test("fullscreen lyrics stay readable while browsing until Sync or automatic follow", async ({ page }) => {
+  await loadAppearance(page);
+  await page.evaluate(() => {
+    window.fontsMenu.find(menu => menu.label === "Lyrics · English").items.find(item => item.label === "Neue Montreal").choose();
+    const lines = ["NToFVceZLenbhmfcDb3s", "NToFVceZLenbhmfcDb3s", "xp5WpqjB3u9hFHWKn2aE",
+      "tixQoLB1xUrPglVJ91J4", "tixQoLB1xUrPglVJ91J4"].map(state =>
+      `<div class="MFEBmMwUCW5Qmg8VwGim ${state}" style="height:60px"><span>Lyrics</span></div>`).join("");
+    document.body.insertAdjacentHTML("beforeend", `
+      <section style="position:fixed;inset:0;z-index:9999">
+        <div id="port" style="overflow:auto;height:180px">
+          <div style="--cinema-mode-bg-color-from:black"><div id="verse" style="--lyrics-color-background:black;--lyrics-color-active:white">${lines}</div></div>
+        </div>
+        <div class="over-cinema-scroll"><div class="oynDTc2WWuxgQr7bKZ9x"><button>Sync</button></div></div>
+      </section>`);
+  });
+  const port = page.locator("#port");
+  const lines = page.locator("#verse > div");
+  const styles = () => lines.evaluateAll(rows => rows.map(row =>
+    [getComputedStyle(row.firstChild).fontWeight, getComputedStyle(row).opacity]));
+  const synced = [["700", "0.15"], ["700", "0.35"], ["700", "1"], ["700", "0.75"], ["700", "0.5"]];
+  const browsing = [["700", "0.7"], ["700", "0.7"], ["700", "1"], ["700", "0.7"], ["700", "0.7"]];
+  const follow = () => port.evaluate(el => new Promise(resolve => {
+    el.addEventListener("scrollend", () => resolve(), { once: true });
+    el.querySelector(".xp5WpqjB3u9hFHWKn2aE").scrollIntoView({ block: "center" });
+  }));
+  await follow();
+  expect(await styles()).toEqual(synced);
+  await page.mouse.move(50, 90);
+  await page.mouse.wheel(0, 55);
+  await expect.poll(styles).toEqual(browsing);
+  await expect(lines.last().locator("span")).toHaveCSS("font-family", /^"Neue Montreal"/);
+  await page.getByRole("button", { name: "Sync" }).click();
+  expect(await styles()).toEqual(synced);
+  await follow();
+  await page.mouse.move(50, 90);
+  await page.mouse.down();
+  await port.evaluate(el => { el.scrollTop = 10; });
+  await expect.poll(styles).toEqual(browsing);
+  await page.mouse.up();
+  await follow();
+  expect(await styles()).toEqual(synced);
+  await page.mouse.wheel(0, 55);
+  await expect.poll(styles).toEqual(browsing);
+  await page.evaluate(() => Spicetify.Player.dispatchEvent(new Event("songchange")));
+  expect(await styles()).toEqual(synced);
 });
 
 test("current lyrics stay shadow-free across views and song changes", async ({ page }) => {
@@ -867,7 +1247,7 @@ test("current lyrics stay shadow-free across views and song changes", async ({ p
   await expect(surfaces[0].locator("p").last()).toHaveCSS("text-shadow", "none");
 });
 
-test("lyrics use Solarized backgrounds and album colors with white fallback", async ({ page }) => {
+test("lyrics use theme backgrounds and a grayscale text ladder, never album colors", async ({ page }) => {
   await setScheme(page, "Solarized-dark");
   await page.evaluate(() => {
     document.body.insertAdjacentHTML(
@@ -893,17 +1273,18 @@ test("lyrics use Solarized backgrounds and album colors with white fallback", as
       style.getPropertyValue("--lyrics-color-passed").trim(),
     ];
   });
-  expect(lyricVars).toEqual(["#002b36", "#ffaa33", "#ffcc66", "#ffdd88"]);
+  const text = schemeTokens("Solarized-dark").text;
+  expect(lyricVars[0]).toBe("#002b36");
+  expect(lyricVars[1]).toBe("#" + text);
+  expect(lyricVars[2]).toMatch(/72%/);
+  expect(lyricVars[3]).toMatch(/45%/);
   await expect(page.locator("#lyrics-cinema")).toHaveCSS("background-color", "rgb(0, 43, 54)");
-  await expect(page.locator("#cinema")).not.toHaveAttribute("data-glass-lyric-white");
-  expect(
-    await page.locator("#preview").evaluate((e) => getComputedStyle(e).getPropertyValue("--lyrics-color-background").trim()),
-  ).toBe("#002b36");
-  await expect(page.locator("#preview")).not.toHaveAttribute("data-glass-lyric-white");
-  expect(
-    await page.locator("#cinema-lyrics").evaluate((e) => getComputedStyle(e).getPropertyValue("--lyrics-color-background").trim()),
-  ).toBe("#002b36");
-  await expect(page.locator("#cinema-lyrics")).not.toHaveAttribute("data-glass-lyric-white");
+  for (const id of ["#preview", "#cinema-lyrics"]) {
+    expect(
+      await page.locator(id).evaluate((e) => getComputedStyle(e).getPropertyValue("--lyrics-color-background").trim()),
+    ).toBe("#002b36");
+    await expect(page.locator(id)).toHaveCSS("--lyrics-color-active", "#" + text);
+  }
   const cinemaArt = await page.locator("#cinema-art").evaluate((e) => {
     const style = getComputedStyle(e);
     return [
@@ -915,35 +1296,10 @@ test("lyrics use Solarized backgrounds and album colors with white fallback", as
   });
   expect(cinemaArt).toEqual(["#002b36", "#002b36", "#002b36", "linear-gradient(transparent, transparent)"]);
 
-  await page.locator("#cinema").evaluate((e) => {
-    e.style.setProperty("--lyrics-color-active", "#002b36");
-  });
-  await expect(page.locator("#cinema")).toHaveAttribute("data-glass-lyric-white", "");
-  await expect(page.locator("#cinema")).toHaveCSS("--lyrics-color-active", "#ffffff");
-  await expect(page.locator("#cinema")).toHaveCSS("--lyrics-color-inactive", "#ffffff");
-
-  await page.locator("#preview").evaluate((e) => {
-    e.style.setProperty("--lyrics-color-active", "#073642");
-  });
-  await expect(page.locator("#preview")).toHaveAttribute("data-glass-lyric-white", "");
-
-  await page.locator("#cinema").evaluate((e) => {
-    e.style.setProperty("--lyrics-color-active", "#ffaa33");
-  });
-  await expect(page.locator("#cinema")).not.toHaveAttribute("data-glass-lyric-white");
-  await expect(page.locator("#cinema")).toHaveCSS("--lyrics-color-active", "#ffaa33");
-
-  await page.locator("#cinema-lyrics").evaluate((e) => {
-    e.style.setProperty("--lyrics-color-active", "#002b36");
-  });
-  await expect(page.locator("#cinema-lyrics")).toHaveAttribute("data-glass-lyric-white", "");
-
-  await page.addStyleTag({ content: ":root{--spice-main:#f5f5f5;--spice-text-light:#262626}" });
-  await page.locator("#cinema").evaluate((e) => {
-    e.style.setProperty("--lyrics-color-active", "#f5f5f5");
-  });
-  await expect(page.locator("#cinema")).toHaveAttribute("data-glass-lyric-dark", "");
-  await expect(page.locator("#cinema")).not.toHaveAttribute("data-glass-lyric-white");
+  // Album inline colors are ignored even when they would have been readable.
+  await page.locator("#cinema").evaluate((e) => e.style.setProperty("--lyrics-color-active", "#ffaa33"));
+  await expect(page.locator("#cinema")).toHaveCSS("--lyrics-color-active", "#" + text);
+  await page.addStyleTag({ content: ":root{--spice-text:#262626}" });
   await expect(page.locator("#cinema")).toHaveCSS("--lyrics-color-active", "#262626");
 });
 
@@ -990,9 +1346,10 @@ test("bundled Ghostty schemes keep their palette colors", () => {
   expect(schemeTokens("TokyoNight")["selected-row"]).toBe("33467c");
 });
 
-for (const name of ["Solarized-dark", "Urple", "Grok Day", "Hardcore", "GitHub", "Nord Light",
+for (const name of ["OLED Black", "Pure White", "Solarized-dark", "Urple", "Grok Day", "Hardcore", "GitHub", "Nord Light",
   "Cyberpunk", "Adventure Time", "Alien Blood", "Black Metal", "C64", "Django",
-  "Catppuccin Mocha", "Catppuccin Latte", "Dracula+", "iTerm2 Default"]) {
+  "Catppuccin Mocha", "Catppuccin Latte", "Dracula+", "iTerm2 Default",
+  "Noctis Lilac", "Typomagical Ficus Ruby", "Kanagawa Lotus", "Miasma"]) {
   test(`${name} takes precedence over saved and system appearance`, async ({ page }) => {
     const light = lightSchemes.has(name);
     const colors = schemeTokens(name);
@@ -1007,7 +1364,7 @@ for (const name of ["Solarized-dark", "Urple", "Grok Day", "Hardcore", "GitHub",
     await expect(root).toHaveCSS("color-scheme", light ? "light" : "dark");
     await expect(root).toHaveCSS("--spice-main", "#" + colors.main);
     await expect(root).toHaveCSS("--spice-accent", "#" + colors.accent);
-    await expect(page.locator("#lyrics-cinema p")).toHaveCSS("--lyrics-color-active", light ? "#" + colors["text-light"] : "#ffffff");
+    await expect(page.locator("#lyrics-cinema p")).toHaveCSS("--lyrics-color-active", "#" + colors.text);
     await expect(page.locator(".Root__top-container")).toHaveCSS("--content-dim", light ? "0%" : "15%");
     await page.emulateMedia({ colorScheme: light ? "light" : "dark" });
     await expect(root).toHaveCSS("--spice-main", "#" + colors.main);
@@ -1096,6 +1453,57 @@ test("traditional lyrics keep shared Han and split words together across lyric s
     await section.evaluate((node) => node.innerHTML = "<div>让一切成灰</div><div>一切成灰</div>");
     await expect(section.locator("div").last()).toHaveCSS("font-family", /^system-ui, "PingFang SC"/);
   }
+});
+
+test("lyric edits rebalance shared Han, respect lang changes and clean up replaced roots", async ({ page }) => {
+  await start(page);
+  await page.evaluate(() => document.body.insertAdjacentHTML("beforeend", `
+    <section data-testid="lyrics-container"><p><span>難</span><span>以</span></p><p>一切成灰</p></section>
+    <section style="--lyrics-color-background:black;--lyrics-color-active:white"><p>誰も</p></section>`));
+  const root = page.getByTestId("lyrics-container");
+  const word = root.locator("span").first();
+  const shared = root.locator("p").last();
+  const attr = "data-glass-lyric-script";
+  await expect(shared).toHaveAttribute(attr, "hant");
+  await word.evaluate(el => { el.firstChild.data = "难"; });
+  await expect(shared).toHaveAttribute(attr, "hans");
+  await word.evaluate(el => { el.textContent = "誰も"; });
+  await expect(root.locator("p").first()).toHaveAttribute(attr, "ja");
+  await expect(shared).not.toHaveAttribute(attr);
+  await shared.evaluate(el => { el.lang = "ja"; });
+  await expect(shared).toHaveAttribute(attr, "ja");
+  await shared.evaluate(el => el.removeAttribute("lang"));
+  await expect(shared).not.toHaveAttribute(attr);
+  await root.evaluate(el => { window.oldRoot = el; el.outerHTML = '<section data-testid="lyrics-container"><p>让</p></section>'; });
+  await expect(root.locator("p")).toHaveAttribute(attr, "hans");
+  expect(await page.evaluate(() => oldRoot.querySelector("[data-glass-lyric-script]") === null)).toBe(true);
+  await expect(page.locator('section[style*="--lyrics-color-background"] p')).toHaveAttribute(attr, "ja");
+});
+
+test("lyrics follow moved words, lang boundaries and late cinema panels without stale votes", async ({ page }) => {
+  await start(page);
+  const shell = page.locator(".Root__top-container");
+  await shell.evaluate(el => el.append(document.createElement("section")));
+  const panel = shell.locator(":scope > section");
+  await panel.evaluate(el => el.innerHTML = `<div style="--lyrics-color-background:black;--lyrics-color-active:white">
+    <p><span>難</span><span>誰</span></p><p>让</p><p>一切成灰</p></div>`);
+  const scripts = () => panel.locator("p, span").evaluateAll(nodes => nodes.map(el => el.dataset.glassLyricScript ?? null));
+  expect(await scripts()).toEqual(["hant", null, null, "hans", null]);
+  await panel.evaluate(el => {
+    const [first, second] = el.querySelectorAll("p");
+    second.replaceChildren(first.firstChild);
+    first.firstChild.lang = "ja";
+  });
+  expect(await scripts()).toEqual([null, "ja", "hant", null, "hant"]);
+  await panel.locator("span").first().evaluate(el => el.removeAttribute("lang"));
+  await panel.locator("span").last().evaluate(el => el.firstChild.data = " ");
+  expect(await scripts()).toEqual(["hant", null, null, null, "hant"]);
+  await panel.locator("p").first().evaluate(el => el.replaceChildren());
+  expect(await scripts()).toEqual([null, null, null, null]);
+  await panel.locator("span").evaluate(el => el.replaceChildren("让"));
+  expect(await scripts()).toEqual([null, "hans", null, "hans"]);
+  await panel.evaluate(el => { window.oldPanel = el; el.remove(); });
+  expect(await page.evaluate(() => oldPanel.querySelector("[data-glass-lyric-script]") === null)).toBe(true);
 });
 
 test("Japanese lyrics keep one Mincho family across highlighted words and weights", async ({ page }) => {

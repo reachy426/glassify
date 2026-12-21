@@ -1,11 +1,13 @@
 ---
 name: glassify-performance
-description: 评估和优化 Glassify / Spicetify 的 CPU、内存、滚动、玻璃模糊、菜单响应、Canvas 解码与 DOM 观察器。用于比较 Spotify 原生、Standard、Blur、Blur All、收缩播放和失焦；区分实测与推测。
+description: 诊断 Glassify 专属的性能问题，定位玻璃效果、菜单、歌词、动态配色、收缩播放栏和 Canvas 的开销。用于对比 Spotify 原生与 Glassify Standard、Blur、Blur All 的 CPU、内存、滚动及失焦表现。
 ---
 
 # 性能诊断
 
 先分清是要求解释、测量还是修改。只问“是否有开销”就给代码路径、频率和未知量，不自行关效果、改字体、切换客户端或把旧基准当今天的实测。
+
+通用 CSS 渲染、强制布局和订阅生命周期审计见 `spicetify-perf`。以下路径针对 Glassify。
 
 ## 症状 → 首查路径
 
@@ -13,7 +15,8 @@ description: 评估和优化 Glassify / Spicetify 的 CPU、内存、滚动、�
 | --- | --- | --- |
 | 滚动歌单 CPU 高 | `watchSlot`、`watchLyricLanguage`、`@container scroll-state` | 界面只用 Spotify `lang`，不要恢复全页文字扫描。歌词检测局限于各根，逐词整行合并；不随高亮 class 重扫。 |
 | 菜单打开卡或消失 | `createFontsMenu` 的 `faces`、`Choice`、原生 `[role=menu]` | 迟加载本地切体、复用原生菜单、只改两个勾。不要给每项预览字体、用多层包装虚拟化或截断列表。 |
-| 歌词切歌后占用升高 | `watchLyricContrast` 内联 style 监听、自写属性、`parseColor` | 比较后再写，区分歌曲原生色和 computed 主题色；不可用去掉对比保护换性能。替换歌词根必须释放旧标记与监听。 |
+| 歌词切歌后占用升高 | `watchLyricLanguage`、`watchLyricBrowsing`、`--lyrics-color-*` | 歌词颜色由 CSS 覆盖。检查更换歌词根时的解绑，以及普通、侧栏和全屏共存时各自的触发频率。 |
+| 动态配色随切歌出现卡顿或内存增长 | `albumSeed`、`seedCache`、`applyDynamic`、`writeTokens` | 对比动态与静态主题。分开测取色等待、根变量更新后的样式重算和缓存增长；检查快速切歌时旧请求是否覆盖新结果。 |
 | 静止播放仍持续绘制 | `attachTooltip`, `--progress-timing`, `data-glass-hidden` | 进度跟原生 range；hover 才格式化时间；跳转不补间，不再起定时拉取 Player 或独立 rAF。 |
 | 收缩比完整条贵 | `watchCaption`、`watchPreview`、`[data-player-mode="compact"]::before` | 只在 compact 装观察器，切出要断；静态光晕、组级阴影，不给每个图标或文字叠多层滤镜。 |
 | 失焦或遮住后仍耗电 | `syncWindowFocus`、`applyEffect`、`watchCanvas` | blur 不等于 hidden。Blur All 失焦留玻璃是约定；只暂停离屏且符合条件的 Canvas，不控制播客/画中画。 |

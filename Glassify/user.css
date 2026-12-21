@@ -132,35 +132,49 @@ html {
   }
 }
 
-/* At 550 Chromium picks Bold over the closer Medium in this static family. */
-@font-face {
-  font-family: "Glassify Montreal Medium";
-  src: local("NeueMontreal-Medium"), local("PPNeueMontreal-Medium");
-  font-weight: 550;
-}
-
 /* Cinema can mount lyrics beside the scroll pane. Skip empty timing rows. */
 :is(#lyrics-cinema, .over-cinema-scroll, [style*="--cinema-mode-bg-color-from"]) .MFEBmMwUCW5Qmg8VwGim {
+  &:not(.JraMqx9ZQax6C3ZIaMn2) {
+    /* Keep wrapping and scroll targets stable as the active line moves. */
+    font-weight: 700;
+    scale: 1;
+    /* A shared pivot indents smaller lines proportionally, even on wide screens. */
+    transform-origin: min(25%, 5em) center;
+
+    &:not(:has(+ .JraMqx9ZQax6C3ZIaMn2)) {
+      margin-bottom: 0.3em;
+    }
+
+    &:where(.NToFVceZLenbhmfcDb3s, .tixQoLB1xUrPglVJ91J4) {
+      scale: 0.88;
+    }
+
+    &:where(:nth-last-child(2 of .NToFVceZLenbhmfcDb3s:not(.JraMqx9ZQax6C3ZIaMn2)),
+            :nth-child(2 of .tixQoLB1xUrPglVJ91J4:not(.JraMqx9ZQax6C3ZIaMn2))) {
+      scale: 0.92;
+    }
+  }
+
   &.NToFVceZLenbhmfcDb3s {
-    font-weight: 400;
     opacity: 0.15;
 
-    &:nth-last-child(1 of .NToFVceZLenbhmfcDb3s:not(.JraMqx9ZQax6C3ZIaMn2)) {
+    &:where(:nth-last-child(1 of .NToFVceZLenbhmfcDb3s:not(.JraMqx9ZQax6C3ZIaMn2))) {
       opacity: 0.35;
+      scale: 0.96;
     }
   }
 
   &.tixQoLB1xUrPglVJ91J4 {
-    font-weight: 550;
     opacity: 0.5;
 
-    html[data-glass-lyrics-montreal] & {
-      --glass-font-lyrics: "Glassify Montreal Medium", "Neue Montreal", "PP Neue Montreal";
-    }
-
-    &:nth-child(1 of .tixQoLB1xUrPglVJ91J4:not(.JraMqx9ZQax6C3ZIaMn2)) {
+    &:where(:nth-child(1 of .tixQoLB1xUrPglVJ91J4:not(.JraMqx9ZQax6C3ZIaMn2))) {
       opacity: 0.75;
+      scale: 0.96;
     }
+  }
+
+  &:is([data-glass-lyric-browse] > *):is(.NToFVceZLenbhmfcDb3s, .tixQoLB1xUrPglVJ91J4) {
+    opacity: 0.7;
   }
 }
 
@@ -285,6 +299,11 @@ body {
   .main-nowPlayingBar-left .main-nowPlayingWidget-coverArtButton {
     opacity: 0;
   }
+}
+
+/* Spotify mounts a separate six-row placeholder before the full-screen results. */
+#search-suggestions-loading-dropdown {
+  display: none;
 }
 
 /* Center Spotify's native listbox without blocking outside clicks. */
@@ -770,6 +789,21 @@ body {
   }
 }
 
+/* Fade Canvas into the panel before the related videos heading, not mid-caption. */
+.Root__right-sidebar [data-npv-root]:has([data-canvas-surface]) [style*="--carousel-shelf-element-width"] {
+  position: relative;
+  isolation: isolate;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: calc(-1 * var(--full-bleed-gap)) calc(-1 * var(--full-bleed-gap)) 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(transparent, var(--panel-surface) var(--full-bleed-gap));
+  }
+}
+
 .Root__right-sidebar [data-npv-root] > div:first-child:has(.main-trackInfo-overlay) {
   top: var(--nav-clearance);
   animation: none;
@@ -973,15 +1007,37 @@ body {
     --shade: color-mix(in oklab, var(--spice-card) 70%, var(--preview-color, var(--spice-card)));
   }
 
+  :root[data-glass-monochrome] &::before {
+    --shade: var(--spice-main);
+  }
+
   .player-controls__buttons {
     gap: 6px !important;
     filter: drop-shadow(0 0 1px #0009) drop-shadow(0 2px 3px #0006);
   }
 
+  --caption-center: calc(var(--player-bottom) / 2 - 2px);
+
+  /* A short theme-colored fade behind the caption and volume, not the controls. */
+  &::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(204px, 100vw);
+    height: var(--player-bottom);
+    background: linear-gradient(to top, rgba(var(--spice-rgb-main), 0.72),
+      rgba(var(--spice-rgb-main), 0.52) 55%, transparent);
+    mask-image: linear-gradient(to right, transparent, black 18%, black 82%, transparent);
+  }
+
   > .glass-track-caption {
     position: absolute;
     margin: 0 !important;
-    top: calc(100% + var(--player-bottom) / 2 - 2px);
+    top: calc(100% + var(--caption-center));
     left: 50%;
     transform: translate(-50%, -50%);
     max-width: calc(100vw - 64px);
@@ -996,6 +1052,81 @@ body {
     text-shadow: var(--overlay-shadow);
     pointer-events: none;
     user-select: none;
+  }
+
+  /* Share the caption lane; leave the bottom edge to Spotify's seek bar. */
+  > .glass-compact-volume:not([hidden]) {
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    margin: 0 !important;
+    box-sizing: border-box;
+    /* Keep the hover path continuous down to the caption's centerline. */
+    padding-top: calc(var(--caption-center) - 12px);
+    display: grid;
+    grid-template-columns: 32px 84px 32px;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    text-align: left;
+    color: var(--spice-text);
+    text-shadow: var(--overlay-shadow);
+    opacity: 0;
+    pointer-events: none;
+
+    &::before {
+      content: "Vol";
+      text-align: right;
+    }
+
+    input {
+      appearance: none;
+      width: 100%;
+      height: 24px;
+      min-width: 0;
+      margin: 0;
+      padding: 0;
+      border: 0 !important;
+      box-shadow: none;
+      cursor: pointer;
+
+      &:focus-visible {
+        outline: 2px solid var(--spice-accent);
+      }
+
+      &::-webkit-slider-runnable-track {
+        height: 2px;
+        border-radius: 999px;
+        background: linear-gradient(to right, var(--spice-accent) var(--glass-volume),
+          rgba(var(--spice-rgb-text), 0.3) var(--glass-volume));
+      }
+
+      &::-webkit-slider-thumb {
+        appearance: none;
+        width: 8px;
+        height: 8px;
+        margin-top: -3px;
+        border-radius: 50%;
+        background: var(--spice-accent);
+      }
+    }
+  }
+
+  &:has(> .glass-compact-volume:not([hidden])):is(
+    :hover:not(:has(.playback-bar:hover, > .glass-player-mode:hover)),
+    :has(> .glass-compact-volume :focus-visible):not(:has(.playback-bar:hover)),
+    :has(> .glass-compact-volume[data-dragging])
+  ) {
+    > .glass-compact-volume:not([hidden]) {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    > .glass-track-caption, .prog-tooltip {
+      visibility: hidden;
+    }
   }
 
   &:has(.playback-bar:hover) > .glass-track-caption {
@@ -1295,6 +1426,15 @@ input {
   }
 }
 
+/* Encore's accent buttons otherwise turn green on hover and press. */
+:root[data-glass-monochrome] .encore-bright-accent-set {
+  --background-highlight: var(--spice-subtext);
+  --background-press: var(--spice-subdued);
+  --background-elevated-base: var(--spice-text);
+  --background-elevated-highlight: var(--spice-subtext);
+  --background-elevated-press: var(--spice-subdued);
+}
+
 /* A track can change its lyric foreground, never the page behind it. */
 :is(#lyrics-cinema, [data-testid="lyrics-container"], [data-testid="lyrics-npv-section"]) {
   background: var(--spice-main) !important;
@@ -1304,16 +1444,13 @@ input {
   --lyrics-color-background: var(--spice-main) !important;
 }
 
-[data-glass-lyric-white] {
-  --lyrics-color-active: #ffffff !important;
-  --lyrics-color-inactive: #ffffff !important;
-  --lyrics-color-passed: #ffffff !important;
-}
-
-[data-glass-lyric-dark] {
-  --lyrics-color-active: var(--spice-text-light) !important;
-  --lyrics-color-inactive: var(--spice-text-light) !important;
-  --lyrics-color-passed: var(--spice-text-light) !important;
+/* Grayscale ladder: current line full strength, upcoming softer, passed faintest. */
+:where(#lyrics-cinema, [data-testid="lyrics-container"], [data-testid="lyrics-npv-section"],
+  [style*="--lyrics-color-"]) {
+  --lyrics-color-active: var(--spice-text) !important;
+  --lyrics-color-inactive: color-mix(in srgb, var(--spice-text) 72%, transparent) !important;
+  --lyrics-color-passed: color-mix(in srgb, var(--spice-text) 45%, transparent) !important;
+  --lyrics-color-messaging: var(--spice-text) !important;
 }
 
 :root[data-glass-palette], :root:has(#lyrics-cinema) {
@@ -1323,6 +1460,18 @@ input {
     --background-base: var(--spice-main) !important;
     --cinema-mode-bg-image: linear-gradient(transparent, transparent) !important;
   }
+}
+
+/* Dynamic themes step the album hue into a vertical ladder instead of one flat fill. */
+:root[data-glass-dynamic] :is(#lyrics-cinema, [data-testid="lyrics-container"], [data-testid="lyrics-npv-section"]) {
+  background: linear-gradient(180deg, var(--spice-main), var(--spice-card)) !important;
+}
+
+:root[data-glass-dynamic] :where([style*="--cinema-mode-bg-color-from"], [style*="--cinema-mode-bg-image"]) {
+  --cinema-mode-bg-color-from: var(--spice-main) !important;
+  --cinema-mode-bg-color-to: var(--spice-highlight) !important;
+  --background-base: var(--spice-main) !important;
+  --cinema-mode-bg-image: linear-gradient(180deg, var(--spice-main), var(--spice-highlight)) !important;
 }
 
 /* Cinema fills the window independently of the normal shell's grid gaps. */

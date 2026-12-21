@@ -1,11 +1,11 @@
 // Run from the Glassify checkout. Never writes files: patch outputs a reviewable unified diff.
 import { readFileSync } from 'node:fs';
-import { basename } from 'node:path';
+import { sources } from './sources.mjs';
 import { spawnSync } from 'node:child_process';
 
-const usage = `node palette.mjs check [--top50 GHOSTTY_THEME_DIR]
-node palette.mjs patch [--name "Menu name"] FILE [FILE ...]
-Sources: Ghostty theme, Windows Terminal scheme or Base16 JSON. Run at the repo root.`;
+const usage = `node palette.mjs check [--top50 GHOSTTY_THEME_DIR | FILE ...]
+node palette.mjs convert|patch [--variant light|dark] [--name "Menu name"] FILE [FILE ...]
+Sources: Ghostty, Windows Terminal, Base16, VS Code JSONC, Obsidian CSS, Vim/Lua literals or a JSON array.`;
 const read = path => readFileSync(path, 'utf8');
 const requireThat = (ok, message) => { if (!ok) throw new Error(message); };
 const rgb = hex => hex.match(/../g).map(pair => parseInt(pair, 16));
@@ -21,29 +21,6 @@ function ratio(a, b) {
 function mix(a, b, fraction) {
   const dest = rgb(b);
   return rgb(a).map((x, i) => Math.round(x * (1 - fraction) + dest[i] * fraction).toString(16).padStart(2, '0')).join('');
-}
-
-function source(path) {
-  const raw = read(path).trim();
-  const json = raw.startsWith('{') ? JSON.parse(raw) : null;
-  const c = json?.palette ?? json ?? Object.fromEntries(
-    [...raw.matchAll(/^\s*(?:palette\s*=\s*)?([\w-]+)\s*=\s*([^\s]+)\s*$/gm)].map(m => [m[1], m[2]])
-  );
-  function color(key, value) {
-    requireThat(typeof value === 'string' && /^#?[\da-f]{6}$/i.test(value), `${path}: missing or invalid ${key} (expected RRGGBB)`);
-    return value.replace('#', '').toLowerCase();
-  }
-  const selection = c['selection-background'] ?? c.selectionBackground ?? c.base02;
-  return {
-    name: json?.name ?? json?.scheme ?? basename(path).replace(/\.(json|ghostty|conf)$/i, ''),
-    background: color('background', c.background ?? c.base00),
-    foreground: color('foreground', c.foreground ?? c.base05),
-    red: color('ANSI 1 / red', c[1] ?? c.red ?? c.base08),
-    green: color('ANSI 2 / green', c[2] ?? c.green ?? c.base0B),
-    blue: color('ANSI 4 / blue', c[4] ?? c.blue ?? c.base0D),
-    magenta: color('ANSI 5 / magenta', c[5] ?? c.magenta ?? c.purple ?? c.base0E),
-    selection: selection === undefined ? null : color('selection', selection),
-  };
 }
 
 // The same sRGB rounding, mixing order and contrast targets as the Ghostty Top 50 import.
@@ -137,53 +114,95 @@ function diff(file, next) {
 }
 function main([command, ...args]) {
   if (!command || command === '--help') return console.log(usage);
+  let variant, override;
+  while (args[0] === '--variant' || args[0] === '--name') {
+    const [flag, value] = args.splice(0, 2);
+    requireThat(value, usage);
+    if (flag === '--variant') {
+      requireThat(['light', 'dark'].includes(value), usage);
+      variant = value;
+    } else override = value;
+  }
+  const top50 = command === 'check' && args[0] === '--top50';
+  if (!top50) requireThat(args.every(arg => !arg.startsWith('--')), usage);
+  const inputs = top50 ? [] : args.flatMap(file => sources(file, variant));
+  if (override) {
+    requireThat(inputs.length === 1, '--name requires exactly one palette');
+    inputs[0].name = override;
+  }
+  if (command === 'convert') {
+    requireThat(inputs.length, usage);
+    return console.log(JSON.stringify(inputs, null, 2));
+  }
   const ini = read(iniPath), js = read(jsPath), spec = read(specPath);
   const { tokens, entries, labels, days, nights } = inspect(ini, js, spec);
   if (command === 'check') {
-    if (args.length) {
-      requireThat(args.length === 2 && args[0] === '--top50', usage);
+    if (top50) {
+      requireThat(args.length === 2, usage);
       const section = read('PALETTES.md').split('## Ghostty Top 50')[1]?.split('\n## ')[0];
       const names = [...section.matchAll(/^\| \d+ \| ([^|]+) \|/gm)].map(m => m[1]);
       requireThat(names.length === 50 && new Set(names).size === 50, 'Expected the 50 ranked Ghostty names');
       for (const name of names) {
         const current = entries.get(name.toLowerCase());
         requireThat(current && !/[/\\]/.test(name) && name !== '..', `Unexpected ranked name: ${name}`);
-        const generated = mapColors(source(`${args[1]}/${name}`));
+        const generated = mapColors(sources(`${args[1]}/${name}`)[0]);
         requireThat(rows(tokens, generated, name) === rows(tokens, current.colors, name), `${name}: imported colors differ; check Ghostty version`);
       }
       console.log(`Ghostty: 50 × ${tokens.length} source colors reproduced`);
     }
+    for (const input of inputs) {
+      const current = entries.get(input.name?.toLowerCase());
+      requireThat(current && rows(tokens, mapColors(input), input.name) === rows(tokens, current.colors, input.name),
+        `${input.name}: missing or different from source`);
+    }
+    if (inputs.length) console.log(`Reproduced ${inputs.length} palettes from source`);
     return console.log(`${entries.size} palettes × ${tokens.length} tokens; Light ${days}, Dark ${nights}`);
   }
-  requireThat(command === 'patch' && args.length, usage);
-  let override;
-  if (args[0] === '--name') {
-    requireThat(args.length === 3, usage);
-    [, override] = args.splice(0, 2);
-  }
+  requireThat(command === 'patch' && inputs.length, usage);
   const sections = [], scripts = [], addedLight = [], docs = [];
-  for (const file of args) {
-    const input = source(file), name = override ?? input.name;
+  const signatures = new Set([...entries.values()].map(e => rows(tokens, e.colors, e.name)));
+  for (const input of inputs) {
+    const { name, source, community, stars, installs } = input;
     requireThat(typeof name === 'string' && /^[\p{L}\p{N}][\p{L}\p{M}\p{N} .+_()'-]*$/u.test(name) && name.trim() === name && !name.includes('-dark'), `Use --name with a safe, unambiguous menu name: ${name}`);
     const key = name.toLowerCase();
-    requireThat(!entries.has(key) && !labels.has(key) && !['system', 'follow system', 'light', 'dark'].includes(key), `Duplicate or reserved name: ${name}`);
+    requireThat(!entries.has(key) && !labels.has(key) && !['system', 'follow system', 'light', 'dark', 'dynamic light', 'dynamic dark'].includes(key), `Duplicate or reserved name: ${name}`);
     labels.add(key);
     const colors = mapColors(input), day = light(colors.main);
     const values = rows(tokens, colors, name);
+    requireThat(!signatures.has(values), `Duplicate colors: ${name}`);
+    signatures.add(values);
     sections.push(`[${name}]\n` + tokens.map(k => `${k.padEnd(18)} = ${colors[k]}`).join('\n'));
     scripts.push(`    "${key}": ["${name}", "${values}"],`);
     if (day) addedLight.push(JSON.stringify(name));
-    docs.push(`| ${name} | ${day ? 'Light' : 'Dark'} | \`#${colors.main}\` | \`#${colors.text}\` | \`#${colors.accent}\` | \`spicetify config color_scheme "${name}"\` |`);
+    let origin = '—';
+    if (source) {
+      requireThat(/^https:\/\/[^\s|()[\]<>]+$/.test(source) && /^[\w .+-]+$/.test(community ?? ''), `Invalid source or community: ${name}`);
+      const count = installs ?? input.downloads ?? stars;
+      requireThat(count == null || (Number.isSafeInteger(count) && count > 0), `Invalid adoption count: ${name}`);
+      origin = `[${community}](${source})`;
+      if (count) {
+        const unit = installs ? 'installs' : input.downloads ? 'downloads' : 'stars';
+        let metric = `${count.toLocaleString('en-US')} ${unit}`;
+        if (input.market) {
+          requireThat(/^[\w-]+\.[\w.-]+$/.test(input.market), `Invalid extension ID: ${name}`);
+          metric = `[${metric}](https://marketplace.visualstudio.com/items?itemName=${input.market})`;
+        }
+        origin += ` · ${metric}`;
+      }
+    }
+    docs.push(`| ${name} | ${day ? 'Light' : 'Dark'} | ${origin} | \`#${colors.main}\` | \`#${colors.text}\` | \`#${colors.accent}\` | \`spicetify config color_scheme "${name}"\` |`);
   }
   const newIni = ini.trimEnd() + '\n\n' + sections.join('\n\n') + '\n';
   const newJs = js.replace(paletteBlock, (_, body) => `  const palettes = {\n${body}\n${scripts.join('\n')}\n  };`);
-  const newSpec = addedLight.length ? spec.replace(lightList, (_, list) => `const lightSchemes = new Set([${list}  ${addedLight.join(', ')},\n]);`) : spec;
+  const lines = [];
+  for (let i = 0; i < addedLight.length; i += 4) lines.push(`  ${addedLight.slice(i, i + 4).join(', ')},`);
+  const newSpec = lines.length ? spec.replace(lightList, (_, list) => `const lightSchemes = new Set([${list}${lines.join('\n')}\n]);`) : spec;
   const counts = inspect(newIni, newJs, newSpec);
   const guide = (l, d) => `${l} light and ${d} dark palettes`;
   const guideZh = (l, d) => `${l} 套浅色、${d} 套深色`;
   const reference = read('PALETTES.md');
   const title = '## Additional palettes / 补充配色';
-  const header = reference.includes(title) ? '' : `${title}\n\n| Name | Mode | Background | Text | Accent | CLI |\n| --- | --- | --- | --- | --- | --- |\n`;
+  const header = reference.includes(title) ? '' : `${title}\n\n| Name | Mode | Source · 来源 | Background | Text | Accent | CLI |\n| --- | --- | --- | --- | --- | --- | --- |\n`;
   const nextReference = replaceOnce(reference, '\n\n## Base palette\n', `${header ? '\n\n' : '\n'}${header}${docs.join('\n')}\n\n## Base palette\n`);
   const results = [[iniPath, newIni], [jsPath, newJs], [specPath, newSpec], ['PALETTES.md', nextReference]];
   for (const [file, phrase] of [['GUIDE.md', guide], ['GUIDE.zh-CN.md', guideZh]]) {

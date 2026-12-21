@@ -9,7 +9,9 @@ Open **profile picture → Appearance**. Each selection takes effect immediately
 | Menu | Behavior |
 | --- | --- |
 | **Themes → Follow System** | Grok Day in light mode and Glass Dark in dark mode. |
-| **Themes → Light / Dark** | 11 light and 52 dark palettes. Each group lists the original palettes first, then the additions in rank order. [Colors and rankings](PALETTES.md) |
+| **Themes → Light / Dark** | 52 light and 58 dark palettes. [Colors and rankings](PALETTES.md) |
+| **Dynamic Dark / Dynamic Light** | Top-level in Themes. Background, surfaces and accent are stepped from the current album's color; lyrics use a vertical tonal gradient. Changes with each track. |
+| **Pure White / OLED Black** | Pure white or black backgrounds. Lyrics and compact controls ignore album colors. Artwork and Canvas stay in color. |
 | **Effects → Standard** | The default. Only the full player uses glass. Navigation and sidebars remain transparent. |
 | **Effects → Blur** | Adds glass to navigation, sidebars, search and menus. Glass turns off when you switch apps. |
 | **Effects → Blur All** | Keeps glass when you switch apps without extra dimming. |
@@ -24,13 +26,13 @@ Select a section under **Appearance → Fonts**, then a font. **Reset to Default
 - **Album & Playlist Titles / Times & Track Numbers** control headings and numeric labels separately.
 - The interface defaults to Spotify’s fonts. Language overrides follow Spotify’s language tags. Untagged titles inherit the interface language rather than triggering text detection.
 - Lyrics still detect kana and distinguish Simplified and Traditional Chinese. The default first choices are Songti SC for Chinese, GenRyuMin2 JP for Japanese and the system UI font for English.
-- Lyrics use the palette background without text shadows. Fullscreen weights are 400 for past lines, 700 for the current line and 550 for upcoming lines.
+- Lyrics never use album colors for text: a grayscale ladder (current full, upcoming 72%, passed 45%) keeps them readable on every palette. Backgrounds follow the theme, without text shadows. In fullscreen, all lines use weight 700. The farther a line is from the current one, the smaller it gets and the farther right it sits. Scrolling raises or lowers past and upcoming lines to 70% opacity. Select **Sync** to resume following the song.
 
 Fonts must be installed locally. If a selection looks unchanged, check the family name and weight, then restart Spotify. See [adding a font](INSTALL.md#add-fonts-and-palettes) or [using New York on macOS](INSTALL.md#new-york).
 
 ## Player and library
 
-Click the dot above Play to cycle through **Fixed** (solid dot, always visible), **Auto-hide** (ring, hides while scrolling) and **Compact** (ring with a dot, controls and a caption). In Compact, drag the progress bar along the bottom edge to seek.
+Click the dot above Play to cycle through **Fixed** (solid dot, always visible), **Auto-hide** (ring, hides while scrolling) and **Compact** (ring with a dot, controls and a caption). In Compact, hover over the playback controls to replace the caption with a volume slider. Drag it or use Tab and the arrow keys. The bottom edge still controls playback position.
 
 | Sidebar button next to Back | Action |
 | --- | --- |

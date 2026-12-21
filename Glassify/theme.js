@@ -112,74 +112,233 @@
     "點黨黲黴黶黷黽黿鼇鼈鼉鼕鼴齊齋齎齏齒齔齕齗齘齙齜齟齠齡齣齦齧齩齪齬齮齯齲齶齷齼龍龎龐龑龔龕龜",
   );
   const kana = /[\p{Script=Hiragana}\p{Script=Katakana}]/u;
-  const lyricRoots = ['[data-testid="lyrics-container"]', '[data-testid="lyrics-npv-section"]', '#lyrics-cinema'];
+  const lyricRoots = '[data-testid="lyrics-container"], [data-testid="lyrics-npv-section"], #lyrics-cinema';
   const lyricColors = '[style*="--lyrics-color-background:"][style*="--lyrics-color-active:"]';
 
-  function watchLyricLanguage(root) {
-    let marked = new Map();
-    function refresh() {
-      const active = new Map();
-      let balance = 0;
-      const ambiguous = [];
-      const blocks = new Set();
-      const nodes = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-      while (nodes.nextNode()) {
-        if (!/\S/.test(nodes.currentNode.data)) continue;
-        const parent = nodes.currentNode.parentElement;
-        if (!parent) continue;
-        let line = parent;
-        // Spotify can set dir on each highlighted word, not just on the line.
-        while (line !== root && line.parentElement !== root && line.matches("span:not([lang])")) {
-          line = line.parentElement;
-        }
-        blocks.add(line);
+  // Cinema can mount beside the main view, with its scroller and lyrics in separate branches.
+  function watchLyrics(shell, player) {
+    const selector = `${lyricRoots}, ${lyricColors}, .over-cinema-scroll`;
+    const mounted = new Map();
+    function attach(root) {
+      if (mounted.has(root)) return;
+      if (root.matches(".over-cinema-scroll")) {
+        mounted.set(root, watchLyricBrowsing(root.parentElement, player));
+        return;
       }
-      for (const line of blocks) {
-        const content = line.textContent || "";
-        if (kana.test(content) || (line.matches(":lang(ja)") && root.contains(line.closest("[lang]")))) {
-          active.set(line, "ja");
-          continue;
-        }
-        let simplified = 0;
-        let traditional = 0;
-        for (const char of content) {
-          if (traditionalOnly.has(char)) traditional += 1;
-          else if (simplifiedOnly.has(char)) simplified += 1;
-        }
-        if (traditional !== simplified) {
-          const sign = Math.sign(traditional - simplified);
-          balance += sign;
-          active.set(line, sign > 0 ? "hant" : "hans");
-        } else if (/\p{Script=Han}/u.test(content)) ambiguous.push(line);
-      }
-      // Shared Han and ties follow this lyric block, not the Spotify interface locale.
-      if (balance) {
-        for (const line of ambiguous) {
-          const language = line.closest("[lang]");
-          if (language && root.contains(language) && language.matches(":lang(zh), :lang(ja)")) continue;
-          active.set(line, balance > 0 ? "hant" : "hans");
-        }
-      }
-      for (const line of marked.keys()) {
-        if (!active.has(line)) line.removeAttribute("data-glass-lyric-script");
-      }
-      for (const [line, script] of active) {
-        if (marked.get(line) !== script) line.dataset.glassLyricScript = script;
-      }
-      marked = active;
+      if (!root.matches(lyricRoots) && root.parentElement.closest(`${lyricRoots}, ${lyricColors}`)) return;
+      const stopLanguage = watchLyricLanguage(root);
+      const stopBrowsing = root.id === "lyrics-cinema" && watchLyricBrowsing(root, player);
+      mounted.set(root, () => {
+        if (stopBrowsing) stopBrowsing();
+        stopLanguage();
+      });
     }
-
-    const observer = new MutationObserver(refresh);
-    observer.observe(root, { childList: true, characterData: true, subtree: true, attributeFilter: ["lang"] });
-    refresh();
+    function observePanels() {
+      observer.disconnect();
+      observer.observe(document.body, { childList: true });
+      observer.observe(shell, { childList: true });
+      for (const panel of shell.children) {
+        if (!panel.matches(".Root__globalNav, .Root__nav-bar, .Root__now-playing-bar")) {
+          observer.observe(panel, { childList: true, subtree: true });
+        }
+      }
+    }
+    const observer = new MutationObserver((records) => {
+      if (records.some((record) => record.target === shell)) observePanels();
+      if (mounted.size && records.some((record) => record.removedNodes.length)) {
+        for (const [root, stop] of mounted) {
+          if (document.body.contains(root)) continue;
+          stop();
+          mounted.delete(root);
+        }
+      }
+      for (const record of records) {
+        if (!record.addedNodes.length || record.target.closest('[role="grid"], [role="menu"]')) continue;
+        for (const node of record.addedNodes) {
+          if (node.nodeType !== 1 || !node.isConnected) continue;
+          if (node.matches(selector)) attach(node);
+          if (node.firstElementChild) node.querySelectorAll(selector).forEach(attach);
+        }
+      }
+    });
+    observePanels();
+    document.body.querySelectorAll(selector).forEach(attach);
     return () => {
       observer.disconnect();
-      for (const line of marked.keys()) line.removeAttribute("data-glass-lyric-script");
+      for (const stop of mounted.values()) stop();
     };
   }
 
-  // Spotify's lyric colors come from the album. Keep them over palette
-  // backgrounds unless they are too hard to read (WCAG large-text 3:1).
+  function watchLyricBrowsing(cinema, player) {
+    const events = new AbortController();
+    const options = { capture: true, passive: true, signal: events.signal };
+    let browsing, dragging = false, lastInput = -Infinity;
+
+    function sync() {
+      lastInput = -Infinity;
+      browsing?.removeAttribute("data-glass-lyric-browse");
+      browsing = null;
+    }
+
+    // Native auto-follow also scrolls. Only user input can start browsing.
+    function intent() {
+      lastInput = performance.now();
+    }
+    cinema.addEventListener("wheel", intent, options);
+    cinema.addEventListener("keydown", (event) => {
+      if (["PageUp", "PageDown", "ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) intent();
+    }, options);
+    cinema.addEventListener("pointerdown", () => { dragging = true; }, options);
+    function release() {
+      dragging = false;
+    }
+    window.addEventListener("pointerup", release, options);
+    window.addEventListener("pointercancel", release, options);
+    cinema.addEventListener("scroll", ({ target }) => {
+      if (browsing?.isConnected || (!dragging && performance.now() - lastInput > 200)) return;
+      const line = target.querySelector(".MFEBmMwUCW5Qmg8VwGim");
+      if (!line) return;
+      browsing = line.parentElement;
+      browsing.setAttribute("data-glass-lyric-browse", "");
+    }, options);
+    cinema.addEventListener("scrollend", ({ target }) => {
+      if (!browsing || !target.contains(browsing)) return;
+      lastInput = -Infinity;
+      // Spotify centers the active line when it resumes following playback.
+      const line = browsing.querySelector(".xp5WpqjB3u9hFHWKn2aE");
+      if (!line) return;
+      const rect = line.getBoundingClientRect();
+      const center = target.getBoundingClientRect().top + target.clientHeight / 2;
+      if (Math.abs(rect.top + rect.height / 2 - center) < 2) sync();
+    }, options);
+    cinema.addEventListener("click", ({ target }) => {
+      // The Sync button is portaled beside the scroller, not inside the lyrics.
+      if (target.closest(".oynDTc2WWuxgQr7bKZ9x, .MFEBmMwUCW5Qmg8VwGim")) sync();
+    }, options);
+    player.addEventListener("songchange", sync);
+    return () => {
+      events.abort();
+      player.removeEventListener("songchange", sync);
+      sync();
+    };
+  }
+
+  function watchLyricLanguage(root) {
+    const owners = new WeakMap();
+    const lines = new Map();
+    const dirty = new Set();
+    const shared = new Set();
+    let balance = 0, sharedScript = null;
+
+    function block(line) {
+      // Spotify can set dir on each highlighted word, not just on the line.
+      while (line !== root && line.parentElement !== root && line.matches("span:not([lang])")) {
+        line = line.parentElement;
+      }
+      return line;
+    }
+
+    function classify(line) {
+      const content = line.textContent;
+      if (kana.test(content)) return "ja";
+      const language = line.closest("[lang]");
+      const local = language && root.contains(language);
+      if (local && language.matches(":lang(ja)")) return "ja";
+      if (!/\p{Script=Han}/u.test(content)) return null;
+      let score = 0;
+      for (const char of content) {
+        if (traditionalOnly.has(char)) score++;
+        else if (simplifiedOnly.has(char)) score--;
+      }
+      if (score) return score > 0 ? "hant" : "hans";
+      return local && language.matches(":lang(zh)") ? null : "shared";
+    }
+
+    function mark(line, script) {
+      if (script) {
+        if (line.dataset.glassLyricScript !== script) line.dataset.glassLyricScript = script;
+      } else if (line.hasAttribute("data-glass-lyric-script")) {
+        line.removeAttribute("data-glass-lyric-script");
+      }
+    }
+
+    function update(line) {
+      const state = lines.get(line);
+      const script = state.words ? classify(line) : null;
+      const old = state.script;
+      if (!state.words) lines.delete(line);
+      if (script === old) return;
+      if (old === "shared") shared.delete(line);
+      if (old === "hant") balance--;
+      if (old === "hans") balance++;
+      state.script = script;
+      if (script === "hant") balance++;
+      if (script === "hans") balance--;
+      if (script === "shared") {
+        shared.add(line);
+        mark(line, sharedScript);
+      } else mark(line, script);
+    }
+
+    // A word can move between blocks or disappear before the observer runs.
+    // Count its final owner once, even when both removal and insertion were reported.
+    function visit(text) {
+      const old = owners.get(text);
+      const line = root.contains(text) && /\S/.test(text.data) ? block(text.parentElement) : null;
+      if (old && old !== line) {
+        lines.get(old).words--;
+        owners.delete(text);
+        dirty.add(old);
+      }
+      if (!line) return;
+      if (old !== line) {
+        owners.set(text, line);
+        if (!lines.has(line)) lines.set(line, { words: 0, script: undefined });
+        lines.get(line).words++;
+      }
+      dirty.add(line);
+    }
+
+    function scan(node) {
+      if (node.nodeType === 3) return visit(node);
+      if (!node.firstChild) return;
+      const nodes = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+      while (nodes.nextNode()) visit(nodes.currentNode);
+    }
+
+    function sync(records) {
+      for (const record of records) {
+        if (record.type === "childList") {
+          record.removedNodes.forEach(scan);
+          record.addedNodes.forEach(scan);
+        } else scan(record.target);
+        // A parent with its own words also classifies nested text.
+        let parent = record.target.nodeType === 3 ? record.target.parentElement : record.target;
+        while (parent) {
+          if (lines.has(parent)) dirty.add(parent);
+          if (parent === root) break;
+          parent = parent.parentElement;
+        }
+      }
+      dirty.forEach(update);
+      dirty.clear();
+      // Shared Han and ties follow this lyric block, not the Spotify interface locale.
+      const script = balance > 0 ? "hant" : balance < 0 ? "hans" : null;
+      if (script === sharedScript) return;
+      sharedScript = script;
+      for (const line of shared) mark(line, script);
+    }
+
+    const observer = new MutationObserver(sync);
+    observer.observe(root, { childList: true, characterData: true, subtree: true, attributeFilter: ["lang"] });
+    scan(root);
+    sync([]);
+    return () => {
+      observer.disconnect();
+      for (const line of lines.keys()) mark(line, null);
+    };
+  }
+
   let colorProbe;
   function parseColor(value) {
     if (!value) return null;
@@ -208,54 +367,56 @@
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   }
 
-  function contrastRatio(foreground, background) {
-    const alpha = foreground[3] ?? 1;
-    const mixed = [0, 1, 2].map((i) => foreground[i] * alpha + background[i] * (1 - alpha));
-    const a = luminance(mixed);
-    const b = luminance(background);
-    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  function hslOf(hex) {
+    const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+    const l = (max + min) / 2;
+    if (!d) return [0, 0, l];
+    const s = d / (1 - Math.abs(2 * l - 1));
+    let h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    h = (h * 60 + 360) % 360;
+    return [h, s, l];
   }
 
-  function watchLyricContrast(root) {
-    const selector = '[style*="--lyrics-color-background"], [style*="--lyrics-color-active"]';
-    let marked = new Set();
-    function clear(element) {
-      element.removeAttribute("data-glass-lyric-white");
-      element.removeAttribute("data-glass-lyric-dark");
-    }
-    function refresh() {
-      const targets = new Set();
-      if (root.matches(selector)) targets.add(root);
-      for (const element of root.querySelectorAll(selector)) targets.add(element);
-      const background = targets.size && parseColor(getComputedStyle(document.documentElement).getPropertyValue("--spice-main"));
-      const lightBackground = background && luminance(background) > 0.5;
-      for (const element of targets) {
-        const colors = ["--lyrics-color-active", "--lyrics-color-inactive", "--lyrics-color-passed"]
-          .map((name) => parseColor(element.style.getPropertyValue(name)))
-          .filter(Boolean);
-        const conflict = Boolean(background) && colors.some((color) => contrastRatio(color, background) < 3);
-        element.toggleAttribute("data-glass-lyric-white", conflict && !lightBackground);
-        element.toggleAttribute("data-glass-lyric-dark", conflict && lightBackground);
-      }
-      for (const element of marked) {
-        if (!targets.has(element)) clear(element);
-      }
-      marked = targets;
-    }
+  function hexOf(h, s, l) {
+    const c = (1 - Math.abs(2 * l - 1)) * s;
+    const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+    const m = l - c / 2;
+    const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x]
+      : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+    return [r, g, b].map((v) => Math.round((v + m) * 255).toString(16).padStart(2, "0")).join("");
+  }
 
-    const observer = new MutationObserver(refresh);
-    observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["style"] });
-    observer.observe(document.documentElement, { attributeFilter: ["data-glass-palette", "data-glass-light"] });
-    refresh();
-    return () => {
-      observer.disconnect();
-      for (const element of marked) clear(element);
+  const isDynamic = (name) => name === "dynamic dark" || name === "dynamic light";
+
+  // One album hue, stepped lightness: surfaces rise away from the page so hierarchy reads.
+  function dynamicPalette(seed, light) {
+    const [h, seedS] = hslOf(seed);
+    const s = Math.min(0.6, Math.max(0.16, seedS));
+    const tone = (l, sat = s * 0.5) => hexOf(h, sat, l);
+    const accent = hexOf(h, Math.max(s, 0.55), light ? 0.38 : 0.62);
+    const text = tone(light ? 0.1 : 0.97, s * 0.12);
+    const main = tone(light ? 0.97 : 0.06);
+    const card = tone(light ? 0.93 : 0.1);
+    return {
+      main, sidebar: main, player: card, card, shadow: light ? text : "000000",
+      "main-elevated": tone(light ? 0.9 : 0.14), highlight: tone(light ? 0.9 : 0.14),
+      "highlight-elevated": tone(light ? 0.86 : 0.18), notification: card,
+      "notification-error": hexOf(0, 0.6, light ? 0.4 : 0.6),
+      text, subtext: tone(light ? 0.3 : 0.78, s * 0.2), "sidebar-text": text,
+      accent, accent_inactive: tone(light ? 0.6 : 0.4), button: accent, "button-text": main,
+      "button-active": accent, "button-disabled": tone(light ? 0.6 : 0.4), "header-play": accent,
+      "text-light": text, "selected-row": tone(light ? 0.82 : 0.22), "tab-active": tone(light ? 0.82 : 0.22),
+      misc: tone(light ? 0.3 : 0.78, s * 0.2), border: tone(light ? 0.6 : 0.4),
+      subdued: tone(light ? 0.45 : 0.65, s * 0.2),
     };
   }
 
   // Spotify doesn't always serve spicetify-config.json. Bundle the color.ini rows in token order.
   const colorTokens = "main sidebar player card shadow main-elevated highlight highlight-elevated notification notification-error text subtext sidebar-text accent accent_inactive button button-text button-active button-disabled header-play text-light selected-row tab-active misc border subdued".split(" ");
   const palettes = {
+    "oled black": ["OLED Black", "000000 000000 000000 101010 000000 191919 202020 303030 191919 bbbbbb ffffff c8c8c8 ffffff ffffff 666666 ffffff 000000 ffffff 666666 ffffff ffffff 343434 343434 c8c8c8 666666 a6a6a6"],
+    "pure white": ["Pure White", "ffffff ffffff ffffff ffffff 000000 ffffff f0f0f0 e6e6e6 ffffff 444444 000000 444444 000000 000000 999999 000000 ffffff 000000 999999 000000 000000 dedede dedede 444444 999999 666666"],
     "grok day": ["Grok Day", "f5f5f5 f5f5f5 ffffff ffffff 262626 ffffff eaeaea e2e2e2 dedede cd3048 262626 444444 262626 2f64d2 bbbbbb 2f64d2 f5f5f5 378e23 767676 7d4bc6 262626 dedede dedede 444444 767676 767676"],
     "github": ["GitHub", "f4f4f4 f4f4f4 ffffff ffffff 3e3e3e ffffff e6edf6 d5e2f3 ffffff 970b16 3e3e3e 535353 3e3e3e 003e8a b2b2b2 003e8a f4f4f4 2e6cba b2b2b2 970b16 3e3e3e e6edf6 e6edf6 535353 b2b2b2 666666"],
     "nord light": ["Nord Light", "e5e9f0 e5e9f0 eceff4 eceff4 3b4252 eceff4 d8dee9 cdd5e2 eceff4 bf616a 414858 4c566a 414858 4c566a a5abb6 4c566a e5e9f0 3b4252 a5abb6 416c80 414858 d8dee9 d8dee9 4c566a a5abb6 58657a"],
@@ -319,14 +480,61 @@
     "flexoki dark": ["Flexoki Dark", "100f0f 100f0f 1b1a1a 1b1a1a 060606 1b1a1a 201f1e 292826 1b1a1a d14d41 cecdc3 a4a39b cecdc3 4787bf 585753 4787bf 100f0f 879a39 585753 ce5d97 cecdc3 403e3c 403e3c a4a39b 585753 8c8b84"],
     "monokai pro": ["Monokai Pro", "2d2a2e 2d2a2e 363437 363437 121112 363437 3f3c3f 484549 363437 ff6188 fcfcfa cececd fcfcfa fc9867 7c7a7c fc9867 2d2a2e a9dc76 7c7a7c ab9df2 fcfcfa 333134 333134 cececd 7c7a7c b4b3b3"],
     "iterm2 default": ["iTerm2 Default", "000000 000000 0b0b0b 0b0b0b 000000 0b0b0b 161616 212121 0b0b0b c91b00 ffffff c7c7c7 ffffff 6d6fd8 616161 6d6fd8 000000 00c200 616161 ca30c7 ffffff 1b1f24 1b1f24 c7c7c7 616161 a6a6a6"],
+    "anuppuccin material mint": ["AnuPpuccin Material Mint", "bdd6db bdd6db e2edef e2edef 05090a e2edef adc5c9 a5bbc0 e2edef 923e56 05090a 2d3638 05090a 376068 77888c 376068 bdd6db 336b2e 77888c 903d7a 05090a adc5c9 adc5c9 2d3638 77888c 455153"],
+    "ayu light": ["Ayu Light", "ffe294 ffe294 fff2d0 fff2d0 5d5841 fff2d0 f1d68d ead089 fff2d0 d15d5e 5d5841 675e42 5d5841 8f590e c1ae74 8f590e ffe294 529133 c1ae74 1c8ac2 5d5841 d9ce9e d9ce9e 675e42 c1ae74 6f6546"],
+    "bamboo light": ["Bamboo Light", "fafae0 fafae0 fdfdf1 fdfdf1 3a4238 fdfdf1 eaead2 e1e2ca fdfdf1 c72a3c 3a4238 646a5d 3a4238 167c8e b1b4a0 167c8e fafae0 27850b b1b4a0 8a4adf 3a4238 eeeed7 eeeed7 646a5d b1b4a0 6f7466"],
+    "bearded milkshake blueberry": ["Bearded Milkshake Blueberry", "dad9eb dad9eb efeef6 efeef6 07060c efeef6 c8c7d8 bfbece efeef6 d12525 07060c 35343d 07060c 422eb0 8a8996 422eb0 dad9eb 008b17 8a8996 c121a4 07060c bcb7df bcb7df 35343d 8a8996 51505a"],
+    "bearded milkshake raspberry": ["Bearded Milkshake Raspberry", "f1e8eb f1e8eb f9f5f6 f9f5f6 15070b f9f5f6 ded5d8 d4cbce f9f5f6 d12525 15070b 45383c 15070b cd174d 9d9396 cd174d f1e8eb 008b17 9d9396 7522d3 15070b ebbecc ebbecc 45383c 9d9396 625659"],
+    "blue topaz lilac": ["Blue Topaz Lilac", "d7c4f2 d7c4f2 ede5f9 ede5f9 0e0e0e ede5f9 c6b5df bdacd4 ede5f9 c4483b 0e0e0e 3a3640 0e0e0e 6203a2 8b7f9b 6203a2 d7c4f2 85668f 8b7f9b ab43c0 0e0e0e bca3df bca3df 3a3640 8b7f9b 544e5e"],
+    "border mint": ["Border Mint", "8de0a6 8de0a6 cdf1d8 cdf1d8 222222 cdf1d8 84d09b 7fc795 cdf1d8 ae5959 222222 3a4c3f 222222 196350 649874 196350 8de0a6 178417 649874 bf4778 222222 84d09b 84d09b 3a4c3f 649874 425e4a"],
+    "bubble space cotton candy pink": ["Bubble Space Cotton Candy Pink", "f8dcfa f8dcfa fcf0fd fcf0fd 7b517b fcf0fd f3d4f5 f0cff2 fcf0fd ce6060 7b517b 775877 7b517b 8f508b c9a7ca 8f508b f8dcfa 4b924a c9a7ca 438ba6 7b517b f3d4f5 f3d4f5 775877 c9a7ca 785e78"],
+    "dayfox": ["Dayfox", "dbd1dd dbd1dd efebf0 efebf0 3d2b5a efebf0 cec3d2 c6bbcc efebf0 a5222f 3d2b5a 5b4c71 3d2b5a 6e33ce 9f92ab 6e33ce dbd1dd 396847 9f92ab ac5402 3d2b5a e7d2be e7d2be 5b4c71 9f92ab 635674"],
+    "dune 1": ["Dune 1", "eae6c3 eae6c3 f6f4e5 f6f4e5 000000 f6f4e5 d6d2b2 ccc8aa f6f4e5 cc3333 000000 33332b 000000 3c6a8e 918f79 3c6a8e eae6c3 4d9108 918f79 b33b00 000000 eed58c eed58c 33332b 918f79 525144"],
+    "edge light": ["Edge Light", "e5eee4 e5eee4 f4f8f3 f4f8f3 4b505b f4f8f3 d8e1d8 d1d9d2 f4f8f3 d05858 4b505b 5e6368 4b505b 31756f aab2b0 31756f e5eee4 608e32 aab2b0 b05ccc 4b505b d8e1d8 d8e1d8 5e6368 aab2b0 666b6e"],
+    "everforest light soft": ["Everforest Light Soft", "e5e6c5 e5e6c5 f4f4e5 f4f4e5 515d64 f4f4e5 d9dbbe d3d6ba f4f4e5 e24d4b 515d64 59605e 515d64 247254 adb2a0 247254 e5e6c5 798a01 adb2a0 c45ca4 515d64 e1e4bd e1e4bd 59605e adb2a0 616762"],
+    "evergarden summer": ["Evergarden Summer", "e6e1d3 e6e1d3 f4f2ec f4f2ec 2b3034 f4f2ec d6d2c5 cecabe f4f2ec a77273 2b3034 545757 2b3034 4b6963 9f9e97 4b6963 e6e1d3 748662 9f9e97 97768e 2b3034 ceccbd ceccbd 545757 9f9e97 636563"],
+    "fancy-a-story art deco": ["Fancy-a-Story Art Deco", "d8d7cb d8d7cb eeede8 eeede8 060a24 eeede8 c6c6bd bdbcb5 eeede8 9a304b 060a24 343749 060a24 1f38ad 88898c 1f38ad d8d7cb 0b5a2c 88898c 8c7819 060a24 c6c6bd c6c6bd 343749 88898c 50525e"],
+    "horizon bright": ["Horizon Bright", "fadad1 fadad1 fdefeb fdefeb 333333 fdefeb e9ccc4 e0c4bc fdefeb ea3c58 333333 5f5856 333333 c60f39 ae9b95 c60f39 fadad1 1c8f67 ae9b95 1d8991 333333 f9cbbe f9cbbe 5f5856 ae9b95 6c615e"],
+    "iceberg light": ["Iceberg Light", "dcdfe7 dcdfe7 f0f1f4 f0f1f4 33374c f0f1f4 ced1da c6c9d3 f0f1f4 cc517a 33374c 55596b 33374c 2d539e 9c9fac 2d539e dcdfe7 638a3b 9c9fac 7759b4 33374c c9cdd7 c9cdd7 55596b 9c9fac 5f6270"],
+    "its dnd": ["ITS DnD", "dfefe6 dfefe6 f1f8f4 f1f8f4 525b64 f1f8f4 d5e5dd d0dfd9 f1f8f4 772d2d 525b64 5c6468 525b64 49725c a9b7b5 49725c dfefe6 599049 a9b7b5 a5823e 525b64 e1cec8 e1cec8 5c6468 a9b7b5 626b6e"],
+    "kanagawa lotus": ["Kanagawa Lotus", "f2ecbc f2ecbc f9f7e2 f9f7e2 525262 f9f7e2 e5dfb5 ddd8b1 f9f7e2 c84053 525262 626163 525262 624c83 b5b19a 624c83 f2ecbc 6f894e b5b19a b35b79 525262 b5cbd2 b5cbd2 626163 b5b19a 6c6a65"],
+    "light owl": ["Light Owl", "d3e8f8 d3e8f8 ecf5fc ecf5fc 403f53 ecf5fc c7daea c0d2e3 ecf5fc de3d3b 403f53 595d6f 403f53 1d716a 9ba8b9 1d716a d3e8f8 08916a 9ba8b9 d6438a 403f53 b3d9f6 b3d9f6 595d6f 9ba8b9 616676"],
+    "maple light": ["Maple Light", "e1e7db e1e7db f2f4ef f2f4ef 475569 f2f4ef d4dbd1 cdd4cc f2f4ef bd5151 475569 56606b 475569 11744c a6b0b0 11744c e1e7db 547000 a6b0b0 b26b1f 475569 c5cfbe c5cfbe 56606b a6b0b0 5f676e"],
+    "melange light": ["Melange Light", "e9e1db e9e1db f5f2ef f5f2ef 54433a f5f2ef dcd4cd d6ccc6 f5f2ef bf0021 54433a 675a52 54433a a04e00 b0a59e a04e00 e9e1db 3a684a b0a59e 904180 54433a d9d3ce d9d3ce 675a52 b0a59e 6e635c"],
+    "mini spring": ["Mini Spring", "e0e4de e0e4de f1f3f0 f1f3f0 2c2e33 f1f3f0 d1d5cf c9ccc8 f1f3f0 700015 2c2e33 545659 2c2e33 2e5e00 9c9f9d 2e5e00 e0e4de 006d3f 9c9f9d 600051 2c2e33 c0c4be c0c4be 545659 9c9f9d 626566"],
+    "modus operandi tinted": ["Modus Operandi Tinted", "f8e6f5 f8e6f5 fcf4fb fcf4fb 000000 fcf4fb e3d2e0 d8c8d5 fcf4fb a60000 000000 373336 000000 721045 9a8f98 721045 f8e6f5 006300 9a8f98 0031a9 000000 e3d2e0 e3d2e0 373336 9a8f98 575156"],
+    "no clown fiesta light": ["No Clown Fiesta Light", "c6d5de c6d5de e6edf0 e6edf0 151515 e6edf0 b7c5cd afbcc4 e6edf0 984936 151515 3c3f41 151515 3e5f66 838c92 3e5f66 c6d5de 677940 838c92 96678c 151515 b7c5cd b7c5cd 3c3f41 838c92 53585b"],
+    "noctis hibernus": ["Noctis Hibernus", "caedf2 caedf2 e8f7f9 e8f7f9 005661 e8f7f9 b9e0e6 b0d9df e8f7f9 e34e1c 005661 266870 005661 007474 7db4bb 007474 caedf2 009858 7db4bb e04d80 005661 b6e1e7 b6e1e7 266870 7db4bb 396f76"],
+    "noctis lilac": ["Noctis Lilac", "e2dff6 e2dff6 f2f1fb f2f1fb 0c006b f2f1fb d0ccea c6c2e4 f2f1fb e34e1c 0c006b 3b318a 0c006b 5f52c8 918ac1 5f52c8 e2dff6 009355 918ac1 db4b7e 0c006b bcb6e7 bcb6e7 3b318a 918ac1 574e9c"],
+    "onenord light": ["OneNord Light", "dde6ee dde6ee f0f4f8 f0f4f8 2e3440 f0f4f8 ced7df c6cfd7 f0f4f8 cb4f53 2e3440 555b66 2e3440 1b40a6 9ba2ac 1b40a6 dde6ee 409336 9ba2ac e44675 2e3440 dcdee1 dcdee1 555b66 9ba2ac 606771"],
+    "ono sendai": ["Ono Sendai", "eeb157 eeb157 f8ddb5 f8ddb5 2e3338 f8ddb5 dea654 d5a153 f8ddb5 915555 2e3338 4a4235 2e3338 3e4b71 a5814b 3e4b71 eeb157 4d6d5c a5814b 912771 2e3338 f7dca1 f7dca1 4a4235 a5814b 584a34"],
+    "origami umbra": ["Origami Umbra", "dbc7db dbc7db efe6ef efe6ef 0b090a efe6ef c9b7c9 c0aec0 efe6ef 9a453c 0b090a 393338 0b090a 5f5170 8c7f8c 5f5170 dbc7db 61715b 8c7f8c 33538a 0b090a c9b7c9 c9b7c9 393338 8c7f8c 544b53"],
+    "primary": ["Primary", "eee7dd eee7dd f8f4f0 f8f4f0 593e22 f8f4f0 e1d9cd dbd1c5 f8f4f0 cd4242 593e22 715c46 593e22 7a644c b5a796 7a644c eee7dd 449366 b5a796 3079b0 593e22 e9e0d2 e9e0d2 715c46 b5a796 766653"],
+    "prism periwinkle": ["Prism Periwinkle", "dfe6f6 dfe6f6 f1f4fb f1f4fb 111f3b f1f4fb cdd5e6 c4ccde f1f4fb e04138 111f3b 3e4b64 111f3b 3462c6 919aaf 3462c6 dfe6f6 408f00 919aaf d83ba1 111f3b bcd1fa bcd1fa 3e4b64 919aaf 59657c"],
+    "rainglow gloom": ["Rainglow Gloom", "d8ebe5 d8ebe5 eef6f4 eef6f4 2a332b eef6f4 c9dbd5 c1d3cd eef6f4 ba0e2e 2a332b 505b54 2a332b b34127 96a59e b34127 d8ebe5 219292 96a59e 219292 2a332b e0cfc2 e0cfc2 505b54 96a59e 5f6a63"],
+    "rainglow hyrule": ["Rainglow Hyrule", "c0d5c1 c0d5c1 e3ede4 e3ede4 2d2c2b e3ede4 b4c7b4 adbfae e3ede4 ba0e2e 2d2c2b 4d514c 2d2c2b 36640d 889588 36640d c0d5c1 5a7e28 889588 8b7109 2d2c2b abca9f abca9f 4d514c 889588 545b54"],
+    "rainglow rebellion": ["Rainglow Rebellion", "ede8de ede8de f7f5f0 f7f5f0 443a27 f7f5f0 dfd9ce d7d1c6 f7f5f0 ba0e2e 443a27 675e4d 443a27 b44300 ada698 b44300 ede8de 8f8627 ada698 8f8627 443a27 f0cdb2 f0cdb2 675e4d ada698 6e685a"],
+    "soft era": ["Soft Era", "e4bcbf e4bcbf f3e2e3 f3e2e3 57425a f3e2e3 dab3b9 d5afb5 f3e2e3 915f6e 57425a 5a4755 57425a 534d6e ae8e99 534d6e e4bcbf 547171 ae8e99 547171 57425a eceafa eceafa 5a4755 ae8e99 614d59"],
+    "tokyonight day": ["TokyoNight Day", "d0d5e3 d0d5e3 eaedf3 eaedf3 2b4c97 eaedf3 c3cbe0 bcc6de eaedf3 c64343 2b4c97 3f5586 2b4c97 225baa 91a1c6 225baa d0d5e3 587539 91a1c6 9552ec 2b4c97 b7c1e3 b7c1e3 3f5586 91a1c6 4b5c84"],
+    "typomagical ficus ruby": ["Typomagical Ficus Ruby", "b0c6c2 b0c6c2 dce6e4 dce6e4 333834 dce6e4 a5bab6 a0b4b0 dce6e4 990000 333834 424946 333834 8b2f3d 81908c 8b2f3d b0c6c2 507160 81908c 834fc3 333834 dcbeb8 dcbeb8 424946 81908c 48514e"],
+    "ukiyo": ["Ukiyo", "e1c4a6 e1c4a6 f2e5d8 f2e5d8 564742 f2e5d8 d6ba9e d0b59a f2e5d8 cf1e33 564742 594b43 564742 800000 ac9580 800000 e1c4a6 018035 ac9580 5f38d6 564742 d4b596 d4b596 594b43 ac9580 605248"],
+    "vitesse light": ["Vitesse Light", "d4e3dd d4e3dd ecf3f0 ecf3f0 393a34 ecf3f0 c7d5cf c0cdc7 ecf3f0 ab5959 393a34 575b55 393a34 1c6b48 99a39d 1c6b48 d4e3dd 1e754f 99a39d a13865 393a34 c3d1cb c3d1cb 575b55 99a39d 5f655f"],
+    "wyrd": ["Wyrd", "c6c0cb c6c0cb e6e3e8 e6e3e8 48424e e6e3e8 bdb7c2 b8b2bd e6e3e8 cf1050 48424e 4d4852 48424e 673996 96909c 673996 c6c0cb 2d7a07 96909c 006f85 48424e bcaace bcaace 4d4852 96909c 524e57"],
+    "lyt mode": ["LYT Mode", "2d3039 2d3039 363942 363942 121317 363942 393c47 3f434f 363942 fc5f8e b9c3df 9da6bc b9c3df ff80b7 626878 ff80b7 2d3039 129377 626878 0dc8f2 b9c3df 3a4250 3a4250 9da6bc 626878 9ba2b3"],
+    "miasma": ["Miasma", "222222 222222 2c2c2c 2c2c2c 0e0e0e 2c2c2c 31302a 3a372f 2c2c2c b36d43 d7c483 afa06e d7c483 c28557 676047 c28557 222222 78824b 676047 78834b d7c483 2e2f28 2e2f28 afa06e 676047 9e926a"],
+    "noctis bordo": ["Noctis Bordo", "322a2d 322a2d 3b3436 3b3436 141112 3b3436 3f373a 463d40 3b3436 e66533 cbbec2 ab9fa3 cbbec2 f18eb0 6c6266 f18eb0 322a2d 49e9a6 6c6266 e4b781 cbbec2 544349 544349 ab9fa3 6c6266 a59c9f"],
+    "poimandres": ["Poimandres", "1b1e28 1b1e28 252832 252832 0b0c10 252832 2c303a 353943 252832 d0679d e4f0fb b8c2cd e4f0fb 5de4c7 676e78 5de4c7 1b1e28 5fb3a1 676e78 fcc5e9 e4f0fb 303340 303340 b8c2cd 676e78 9ea7b1"],
+    "synthwave 84": ["SynthWave 84", "262335 262335 302d3e 302d3e 0f0e15 302d3e 383646 42404f 302d3e fe4450 ffffff cfcfd3 ffffff ff7edb 787782 ff7edb 262335 72f1b8 787782 03edf9 ffffff 413f4e 413f4e cfcfd3 787782 b3b2b8"],
   };
 
   function isLightPalette(name) {
+    if (name === "dynamic light") return true;
+    if (name === "dynamic dark") return false;
     const main = parseInt(palettes[name][1].slice(0, 6), 16);
     return luminance([main >> 16, (main >> 8) & 255, main & 255]) > 0.5;
   }
 
-  function createFontsMenu(Menu, Choice) {
+  function createFontsMenu(Branch, Choice) {
     const families = (names) => Object.fromEntries(names.map((name) => [name, `"${name}"`]));
     const latin = {
       "SF Pro": "system-ui",
@@ -434,8 +642,6 @@
           if (name) uiOverrides.add(id);
           else uiOverrides.delete(id);
           document.documentElement.toggleAttribute("data-glass-ui-font", uiOverrides.size > 0);
-        } else if (id === "lyrics") {
-          document.documentElement.toggleAttribute("data-glass-lyrics-montreal", name === "Neue Montreal");
         } else if (id === "title" || id === "mono") {
           document.documentElement.toggleAttribute(`data-glass-${id}-font`, Boolean(name));
         }
@@ -463,10 +669,9 @@
         if (!name) item.divider = true;
         return item;
       });
-      // Spotify measures and navigates the direct children of each submenu.
-      return new Menu.SubMenu(label, items);
+      return new Branch(label, items);
     });
-    return new Menu.SubMenu("Fonts", menus);
+    return new Branch("Fonts", menus);
   }
 
   function setupAppearance() {
@@ -475,16 +680,15 @@
     const saved = localStorage.getItem(key);
     const preference = saved === "light" ? "grok day" : saved === "dark" ? "glass-dark" : saved;
     const fallback = base === "glass-dark" || !Object.hasOwn(palettes, base) ? "system" : base;
-    let mode = preference === "system" || Object.hasOwn(palettes, preference) ? preference : fallback;
+    const known = (name) => name === "system" || isDynamic(name) || Object.hasOwn(palettes, name);
+    let mode = known(preference) ? preference : fallback;
     const systemLight = matchMedia("(prefers-color-scheme: light)");
     const root = document.documentElement;
 
-    function applyAppearance() {
-      const name = mode === "system" ? (systemLight.matches ? "grok day" : "glass-dark") : mode;
-      // Inline overrides survive colors.css being reloaded after theme initialization.
-      // Clear them for the installed base so local color.ini edits remain effective.
-      const colors = name === base ? null : palettes[name][1].split(" ");
+    let previousColors;
+    function writeTokens(colors) {
       colorTokens.forEach((token, index) => {
+        if (previousColors !== undefined && previousColors?.[index] === colors?.[index]) return;
         const property = `--spice-${token}`;
         const rgbProperty = `--spice-rgb-${token}`;
         if (!colors) {
@@ -496,9 +700,67 @@
         root.style.setProperty(property, "#" + colors[index]);
         root.style.setProperty(rgbProperty, `${value >> 16},${(value >> 8) & 255},${value & 255}`);
       });
+      previousColors = colors;
+    }
+
+    const seedCache = new Map();
+    let dynamicSeq = 0, lastSeed, lastMode;
+    async function extractSeed(uri) {
+      try {
+        const presets = await Spicetify.colorExtractor(uri);
+        return presets?.DARK_VIBRANT || presets?.VIBRANT || presets?.PROMINENT || presets?.DESATURATED;
+      } catch {
+        return null;
+      }
+    }
+
+    async function albumSeed() {
+      const uri = globalThis.Spicetify?.Player?.data?.item?.uri;
+      if (uri && typeof Spicetify.colorExtractor === "function") {
+        // Share pending requests, but never pin a temporary fallback to the track.
+        const request = seedCache.get(uri) ?? extractSeed(uri);
+        seedCache.delete(uri);
+        seedCache.set(uri, request);
+        if (seedCache.size > 64) seedCache.delete(seedCache.keys().next().value);
+        const seed = await request;
+        if (seed) return seed.replace("#", "");
+        if (seedCache.get(uri) === request) seedCache.delete(uri);
+      }
+      const native = document.querySelector('[style*="--lyrics-color-background"], [style*="--background-base"]');
+      const raw = native?.style.getPropertyValue("--lyrics-color-background") || native?.style.getPropertyValue("--background-base");
+      const parsed = raw && parseColor(raw.trim());
+      return parsed ? parsed.slice(0, 3).map((v) => Math.round(v).toString(16).padStart(2, "0")).join("") : "808080";
+    }
+
+    async function applyDynamic(name) {
+      const seq = ++dynamicSeq;
+      const seed = await albumSeed();
+      if (seq !== dynamicSeq || mode !== name || (seed === lastSeed && name === lastMode)) return;
+      lastSeed = seed;
+      lastMode = name;
+      const palette = dynamicPalette(seed, name === "dynamic light");
+      writeTokens(colorTokens.map((token) => palette[token]));
+    }
+
+    function applyAppearance() {
+      const name = mode === "system" ? (systemLight.matches ? "grok day" : "glass-dark") : mode;
       if (name === "glass-dark") root.removeAttribute("data-glass-palette");
       else root.setAttribute("data-glass-palette", name);
       root.toggleAttribute("data-glass-light", isLightPalette(name));
+      root.toggleAttribute("data-glass-monochrome", name === "oled black" || name === "pure white");
+      if (isDynamic(name)) {
+        root.setAttribute("data-glass-dynamic", name === "dynamic light" ? "light" : "dark");
+        applyDynamic(name);
+      } else {
+        root.removeAttribute("data-glass-dynamic");
+        lastMode = null;
+        // Inline overrides survive colors.css being reloaded after theme initialization.
+        writeTokens(name === base ? null : palettes[name][1].split(" "));
+      }
+    }
+
+    function refreshDynamic() {
+      if (isDynamic(mode)) applyDynamic(mode);
     }
 
     function syncAppearance() {
@@ -531,9 +793,20 @@
           return Spicetify.React.cloneElement(super._render(context), { autoClose: false });
         }
       }
+      // Spicetify normally renders the entire tree on every profile click.
+      // Mount only the open list, with no DOM wrapper around Spotify's menu items.
+      class Branch extends Menu.SubMenu {
+        constructor(label, items) {
+          super(label, []);
+          this.Contents = ({ context, depth }) => items.map((item) => item._render(context, depth + 1));
+        }
+        _render(context, depth = 1) {
+          const { React } = Spicetify;
+          return React.cloneElement(super._render(context, depth), {}, React.createElement(this.Contents, { context, depth }));
+        }
+      }
       const items = new Map();
-      const light = [], dark = [];
-      for (const [name, [label]] of Object.entries({ system: ["Follow System"], ...palettes })) {
+      function themeChoice(name, label) {
         const item = new Choice(label, mode === name, () => {
           if (name === mode) return;
           const previous = mode;
@@ -543,9 +816,13 @@
           items.get(previous).setState(false);
           item.setState(true);
         });
-        if (name === "system") item.divider = true;
-        else (isLightPalette(name) ? light : dark).push(item);
+        if (name === "system" || name === "dynamic light") item.divider = true;
         items.set(name, item);
+        return item;
+      }
+      const light = [], dark = [];
+      for (const name in palettes) {
+        (isLightPalette(name) ? light : dark).push(themeChoice(name, palettes[name][0]));
       }
       const effectItems = new Map();
       for (const [name, label] of effects) {
@@ -559,17 +836,20 @@
         });
         effectItems.set(name, item);
       }
-      new Menu.SubMenu("Appearance", [
-        new Menu.SubMenu("Themes", [
-          items.get("system"),
-          new Menu.SubMenu("Light", light),
-          new Menu.SubMenu("Dark", dark),
+      new Branch("Appearance", [
+        new Branch("Themes", [
+          themeChoice("system", "Follow System"),
+          themeChoice("dynamic dark", "Dynamic Dark"),
+          themeChoice("dynamic light", "Dynamic Light"),
+          new Branch("Light", light),
+          new Branch("Dark", dark),
         ]),
-        new Menu.SubMenu("Effects", [...effectItems.values()]),
-        createFontsMenu(Menu, Choice),
+        new Branch("Effects", [...effectItems.values()]),
+        createFontsMenu(Branch, Choice),
       ]).register();
     }
     registerMenu();
+    return refreshDynamic;
   }
 
   function start(attempt = 0) {
@@ -590,20 +870,8 @@
     }
 
     watchCanvas();
-    for (const selector of lyricRoots) {
-      watchSlot(document.body, selector, (root) => {
-        const stopLanguage = watchLyricLanguage(root);
-        const stopContrast = watchLyricContrast(root);
-        return () => {
-          stopLanguage();
-          stopContrast();
-        };
-      });
-    }
-    watchSlot(document.body, lyricColors, (root) => {
-      if (!root.closest(lyricRoots.join(","))) return watchLyricLanguage(root);
-    });
-    watchSlot(document.body, '[style*="--lyrics-color-messaging"]', watchLyricContrast);
+    player.addEventListener("songchange", dynamicRefresh);
+    if (attempt) dynamicRefresh();
     document.addEventListener(
       "click",
       (event) => {
@@ -620,6 +888,7 @@
       true,
     );
     watchSlot(document.documentElement, ".Root__top-container", (shell) => {
+      const stopLyrics = watchLyrics(shell, player);
       const stopLibrary = watchSlot(
         shell,
         ".Root__nav-bar",
@@ -636,8 +905,9 @@
       );
       const stopArtwork = watchSlot(
         shell,
-        '.main-view-container [data-testid="entity-header"]',
-        watchArtwork,
+        ".Root__main-view",
+        (main) => watchSlot(main, '.main-view-container [data-testid="entity-header"]', watchArtwork),
+        true,
       );
       const stopRight = watchSlot(
         shell,
@@ -658,6 +928,7 @@
         true,
       );
       return () => {
+        stopLyrics();
         stopLibrary();
         stopArtwork();
         stopRight();
@@ -846,10 +1117,8 @@
   function watchPreview(shell, player) {
     function attach(preview) {
       function syncColor() {
-        player.style.setProperty(
-          "--preview-color",
-          preview.style.getPropertyValue("--lyrics-color-background"),
-        );
+        const color = preview.style.getPropertyValue("--lyrics-color-background");
+        if (player.style.getPropertyValue("--preview-color") !== color) player.style.setProperty("--preview-color", color);
       }
       const colors = new MutationObserver(syncColor);
       colors.observe(preview, { attributeFilter: ["style"] });
@@ -896,6 +1165,76 @@
     };
   }
 
+  // Spotify can switch its own slider to vertical dragging in narrow windows.
+  function watchCompactVolume(player) {
+    return watchSlot(player, ".main-nowPlayingBar-right .volume-bar__slider-container input[type=range]", (source) => {
+      const group = source.closest(".volume-bar");
+      if (!group) return;
+      const control = document.createElement("div");
+      control.className = "glass-compact-volume";
+      control.dir = "ltr";
+      const range = document.createElement("input");
+      range.type = "range";
+      range.min = "0";
+      range.max = "100";
+      range.step = "1";
+      range.setAttribute("aria-label", document.documentElement.lang.startsWith("zh") ? "音量" : "Volume");
+      const label = document.createElement("span");
+      label.setAttribute("aria-hidden", "true");
+      control.append(range, label);
+
+      function render() {
+        const percent = `${range.value}%`;
+        control.style.setProperty("--glass-volume", percent);
+        range.setAttribute("aria-valuetext", percent);
+        label.textContent = percent;
+      }
+
+      function sync() {
+        // Read the unrounded value, not the native slider's keyboard step.
+        const value = parseFloat(source.getAttribute("value"));
+        const max = Number(source.max);
+        const unavailable = group.querySelector('[data-testid="volume-bar-toggle-mute-button"]:is(:disabled, [aria-disabled=true])');
+        const disabled = source.matches(":disabled, [aria-disabled=true]") || Boolean(unavailable) ||
+          !Number.isFinite(max) || max <= 0 || !Number.isFinite(value) || value < 0 || value > max;
+        control.hidden = range.disabled = disabled;
+        if (disabled) {
+          control.removeAttribute("data-dragging");
+          return;
+        }
+        if (!control.hasAttribute("data-dragging")) {
+          range.value = Math.round(100 * value / max);
+          render();
+        }
+      }
+
+      range.addEventListener("input", () => {
+        render();
+        Spicetify.Player.setVolume(range.valueAsNumber / 100);
+      });
+      range.addEventListener("pointerdown", (event) => {
+        if (event.button !== 0) return;
+        range.setPointerCapture(event.pointerId);
+        control.setAttribute("data-dragging", "");
+      });
+      function release(event) {
+        control.removeAttribute("data-dragging");
+        if (event.type === "pointercancel") sync();
+      }
+      range.addEventListener("pointerup", release);
+      range.addEventListener("pointercancel", release);
+      range.addEventListener("lostpointercapture", release);
+      const observer = new MutationObserver(sync);
+      observer.observe(group, { subtree: true, childList: true, attributeFilter: ["value", "max", "disabled", "aria-disabled"] });
+      sync();
+      player.append(control);
+      return () => {
+        observer.disconnect();
+        control.remove();
+      };
+    });
+  }
+
   function setupPlayerMode(player, shell) {
     const key = "glassify:player-mode";
     const modes = ["fixed", "auto", "compact"];
@@ -906,7 +1245,13 @@
     toggle.className = "glass-player-mode";
 
     const stopProgress = watchSlot(player, ".playback-bar", (bar) => attachTooltip(player, bar));
-    let stopPreview, stopCaption, nextMode;
+    let stopPreview, stopCaption, stopVolume, nextMode;
+    function syncPreview() {
+      const enabled = player.dataset.playerMode === "compact" && !document.documentElement.hasAttribute("data-glass-monochrome");
+      if (enabled === Boolean(stopPreview)) return;
+      stopPreview?.();
+      stopPreview = enabled ? watchPreview(shell, player) : null;
+    }
     function setMode(mode) {
       if (mode === player.dataset.playerMode && nextMode) return;
       const index = modes.indexOf(mode);
@@ -914,10 +1259,12 @@
       nextMode = modes[nextIndex];
       const next = labels[nextIndex];
       player.dataset.playerMode = mode;
-      stopPreview?.();
+      syncPreview();
       stopCaption?.();
-      stopPreview = mode === "compact" ? watchPreview(shell, player) : null;
       stopCaption = mode === "compact" ? watchCaption(player) : null;
+      stopVolume?.();
+      stopVolume = mode === "compact" && typeof Spicetify.Player.setVolume === "function"
+        ? watchCompactVolume(player) : null;
       toggle.title = zh
         ? `播放栏：${labels[index]}。点击切换到${next}`
         : `Player: ${labels[index]}. Switch to ${next}`;
@@ -953,6 +1300,8 @@
     }
     const library = new MutationObserver(syncLibrary);
     library.observe(shell, { attributeFilter: ["data-library-open"] });
+    const palette = new MutationObserver(syncPreview);
+    palette.observe(document.documentElement, { attributeFilter: ["data-glass-monochrome"] });
     toggle.addEventListener("click", () => {
       preferred = nextMode;
       setMode(preferred);
@@ -963,7 +1312,9 @@
     player.append(toggle);
     return () => {
       library.disconnect();
+      palette.disconnect();
       stopCaption?.();
+      stopVolume?.();
       stopPreview?.();
       stopProgress();
       clearTimeout(timer);
@@ -979,25 +1330,29 @@
     progBar.append(tooltip);
 
     const stopTiming = watchSlot(progBar, 'input[type="range"]', (range) => {
+      let width = 0, duration = Number(range.max);
       function updateTiming() {
-        const steps = Math.ceil((2000 * progBar.offsetWidth * devicePixelRatio) / Number(range.max));
-        progBar.style.setProperty(
-          "--progress-timing",
-          steps > 0 && steps < 30 ? `steps(${Math.max(8, steps)})` : "linear",
-        );
+        const steps = Math.ceil((2000 * width * devicePixelRatio) / duration);
+        const timing = steps > 0 && steps < 30 ? `steps(${Math.max(8, steps)})` : "linear";
+        if (progBar.style.getPropertyValue("--progress-timing") !== timing) {
+          progBar.style.setProperty("--progress-timing", timing);
+        }
       }
 
       // The native range stores milliseconds. Its value property rounds to
       // podcast seek steps, so read the unrounded attribute instead.
       let last = Number(range.getAttribute("value"));
       let time = performance.now();
-      let hovered = false;
+      let hovered = false, shownSecond, durationText;
 
       function updateTooltip() {
-        const duration = Number(range.max);
-        const { formatTime } = Spicetify.Player;
         tooltip.style.setProperty("--progress", duration > 0 ? `${(last * 100) / duration}%` : "0%");
-        tooltip.textContent = `${formatTime(last)} / ${formatTime(duration)}`;
+        const second = Math.floor(last / 1000);
+        if (second === shownSecond && durationText !== undefined) return;
+        const { formatTime } = Spicetify.Player;
+        durationText ??= formatTime(duration);
+        shownSecond = second;
+        tooltip.textContent = `${formatTime(last)} / ${durationText}`;
       }
       function syncHover() {
         hovered = !document.hidden && progBar.matches(":hover");
@@ -1013,10 +1368,16 @@
       }
       Spicetify.Player.addEventListener("songchange", onTrackChange);
       const changes = new MutationObserver((records) => {
-        const durationChanged = records.some((record) => record.attributeName === "max");
-        if (durationChanged) updateTiming();
-        const now = performance.now();
+        const max = records.some((record) => record.attributeName === "max") ? Number(range.max) : duration;
+        const durationChanged = max !== duration;
         const value = Number(range.getAttribute("value"));
+        if (!durationChanged && value === last) return;
+        if (durationChanged) {
+          duration = max;
+          durationText = undefined;
+          updateTiming();
+        }
+        const now = performance.now();
         // Allow normal playback up to 3x, but not a seek after a long pause.
         const limit = Math.min(3500, (now - time) * 3 + 500);
         const jump = durationChanged || value < last || value - last > limit;
@@ -1025,8 +1386,11 @@
         time = now;
         if (hovered) updateTooltip();
       });
-      const size = new ResizeObserver(updateTiming);
-      size.observe(progBar);
+      const size = new ResizeObserver(([entry]) => {
+        width = Math.round(entry.borderBoxSize[0].inlineSize);
+        updateTiming();
+      });
+      size.observe(progBar, { box: "border-box" });
       changes.observe(range, { attributeFilter: ["max", "value"] });
       return () => {
         size.disconnect();
@@ -1051,6 +1415,6 @@
     };
   }
 
-  setupAppearance();
+  const dynamicRefresh = setupAppearance();
   start();
 })();
