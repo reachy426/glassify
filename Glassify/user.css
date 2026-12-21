@@ -141,30 +141,31 @@ html {
     transform-origin: left center;
 
     &:not(:has(+ .JraMqx9ZQax6C3ZIaMn2)) {
-      margin-bottom: 0.3em;
+      margin-bottom: 0.25em;
+    }
+  }
+
+  &.NToFVceZLenbhmfcDb3s:not(.JraMqx9ZQax6C3ZIaMn2) {
+    opacity: 0.35;
+    scale: 0.85;
+
+    &:where(:nth-last-child(2 of .NToFVceZLenbhmfcDb3s:not(.JraMqx9ZQax6C3ZIaMn2))) {
+      scale: 0.9;
     }
 
-    &:where(.NToFVceZLenbhmfcDb3s, .tixQoLB1xUrPglVJ91J4) {
-      scale: 0.88;
-    }
-
-    &:where(:nth-last-child(2 of .NToFVceZLenbhmfcDb3s:not(.JraMqx9ZQax6C3ZIaMn2)),
-            :nth-child(2 of .tixQoLB1xUrPglVJ91J4:not(.JraMqx9ZQax6C3ZIaMn2))) {
+    &:where(:nth-last-child(1 of .NToFVceZLenbhmfcDb3s:not(.JraMqx9ZQax6C3ZIaMn2))) {
+      opacity: 0.5;
       scale: 0.92;
     }
   }
 
-  &.NToFVceZLenbhmfcDb3s {
-    opacity: 0.15;
-
-    &:where(:nth-last-child(1 of .NToFVceZLenbhmfcDb3s:not(.JraMqx9ZQax6C3ZIaMn2))) {
-      opacity: 0.35;
-      scale: 0.96;
-    }
-  }
-
-  &.tixQoLB1xUrPglVJ91J4 {
+  &.tixQoLB1xUrPglVJ91J4:not(.JraMqx9ZQax6C3ZIaMn2) {
     opacity: 0.5;
+    scale: 0.88;
+
+    &:where(:nth-child(2 of .tixQoLB1xUrPglVJ91J4:not(.JraMqx9ZQax6C3ZIaMn2))) {
+      scale: 0.92;
+    }
 
     &:where(:nth-child(1 of .tixQoLB1xUrPglVJ91J4:not(.JraMqx9ZQax6C3ZIaMn2))) {
       opacity: 0.75;

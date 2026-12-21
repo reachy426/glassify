@@ -52,7 +52,7 @@ Click the dot above Play to cycle through Fixed, Auto-hide and Compact. Click th
 
 ## Fullscreen lyrics
 
-Fullscreen lyrics use tighter spacing and a single bold weight. The current line stays full size. Lines above and below it shrink to 96%, 92%, then 88% while keeping the same left edge. Past lines fade faster than upcoming lines so you can read ahead. The background follows your theme, not the song.
+Fullscreen lyrics use tighter spacing and a single bold weight. The current line stays full size. Moving away from it, past lines shrink to 92%, 90%, then 85%, and upcoming lines to 96%, 92%, then 88%. All lines keep the same left edge. The background follows your theme, not the song.
 
 ![Light theme with “Down to the wire” in bold and lighter lines above and below](Screenshots/fullscreen-lyrics-light.png)
 
