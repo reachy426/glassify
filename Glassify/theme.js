@@ -116,15 +116,15 @@
   const lyricColors = '[style*="--lyrics-color-background:"][style*="--lyrics-color-active:"]';
 
   // Cinema can mount beside the main view, with its scroller and lyrics in separate branches.
+  const mountedLyrics = new Map();
   function watchLyrics(shell) {
     const selector = `${lyricRoots}, ${lyricColors}`;
-    const mounted = new Map();
     function attach(root) {
-      if (mounted.has(root)) return;
+      if (mountedLyrics.has(root)) return;
       if (!root.matches(lyricRoots) && root.parentElement.closest(`${lyricRoots}, ${lyricColors}`)) return;
       const stopLanguage = watchLyricLanguage(root);
       const stopTranslation = translations.mount(root);
-      mounted.set(root, () => {
+      mountedLyrics.set(root, () => {
         stopLanguage();
         stopTranslation?.();
       });
@@ -141,11 +141,11 @@
     }
     const observer = new MutationObserver((records) => {
       if (records.some((record) => record.target === shell)) observePanels();
-      if (mounted.size && records.some((record) => record.removedNodes.length)) {
-        for (const [root, stop] of mounted) {
+      if (mountedLyrics.size && records.some((record) => record.removedNodes.length)) {
+        for (const [root, stop] of mountedLyrics) {
           if (document.body.contains(root)) continue;
           stop();
-          mounted.delete(root);
+          mountedLyrics.delete(root);
         }
       }
       for (const record of records) {
@@ -161,7 +161,8 @@
     document.body.querySelectorAll(selector).forEach(attach);
     return () => {
       observer.disconnect();
-      for (const stop of mounted.values()) stop();
+      for (const stop of mountedLyrics.values()) stop();
+      mountedLyrics.clear();
     };
   }
 
@@ -272,10 +273,10 @@
       for (const line of shared) mark(line, script);
     }
 
-    const observer = new MutationObserver(sync);
-    observer.observe(root, { childList: true, characterData: true, subtree: true, attributeFilter: ["lang"] });
     scan(root);
     sync([]);
+    const observer = new MutationObserver(sync);
+    observer.observe(root, { childList: true, characterData: true, subtree: true, attributeFilter: ["lang"] });
     return () => {
       observer.disconnect();
       for (const line of lines.keys()) mark(line, null);
@@ -1307,6 +1308,11 @@
     }
 
     watchCanvas();
+    const pip = window.documentPictureInPicture;
+    if (pip) {
+      pip.addEventListener("enter", ({ window }) => watchMiniPlayer(window, player));
+      if (pip.window) watchMiniPlayer(pip.window, player);
+    }
     player.addEventListener("songchange", dynamicRefresh);
     if (attempt) dynamicRefresh();
     document.addEventListener(
@@ -1551,6 +1557,426 @@
     watch(document.querySelector(selector));
   }
 
+  // Spotify renders its mini player in a separate Document PiP grid. Keep the
+  // native footer, transport, settings and drag targets in that document.
+  function watchMiniPlayer(win, player) {
+    const doc = win.document;
+    const root = document.documentElement;
+    const target = doc.documentElement;
+    const style = doc.createElement("style");
+    style.textContent = `
+      body, .encore-dark-theme:has([data-testid="document-pip-hover-element"]) {
+        background: var(--spice-main) !important;
+        color: var(--spice-text);
+        --extracted-background-color: var(--spice-main) !important;
+        --extracted-text-base: var(--spice-text) !important;
+        --extracted-text-subdued: var(--spice-subtext) !important;
+        --extracted-text-bright-accent: var(--spice-accent) !important;
+        --extracted-background-tinted: var(--spice-highlight) !important;
+        --text-base: var(--spice-text) !important;
+        --text-subdued: var(--spice-subtext) !important;
+      }
+      [style*="--cinema-mode-top-offset"] {
+        --window-header-bg-color: var(--spice-main) !important;
+      }
+      [data-glass-mini] {
+        --ink: var(--spice-text);
+        --shade: var(--spice-main);
+        --text-base: var(--ink);
+        --text-subdued: var(--ink);
+        --essential-base: var(--ink);
+        width: 100vw !important;
+        height: 100vh !important;
+        position: fixed !important;
+        inset: 0;
+        margin: 0 !important;
+        padding: 0 !important;
+        grid-template: "media" 100% / 100% !important;
+        overflow: hidden;
+        isolation: isolate;
+      }
+      [data-glass-mini] :is([data-testid="pip-hover-element"], .bZbahvfcpU50g8Bgtnp7),
+      [data-glass-mini] .SCaSogBVoxtfQ2MBmVk5,
+      [data-glass-mini] .kE5TqNLSJBDg5PUxNsEu [role="button"],
+      [data-glass-mini] .QvWLxeGYFYVlpgyk_B7D,
+      [data-glass-mini] .kE5TqNLSJBDg5PUxNsEu,
+      [data-glass-mini] [data-testid="document-pip-cover-art"],
+      [data-glass-mini] [data-testid="document-pip-cover-art"] img {
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        max-width: none !important;
+        max-height: none !important;
+        border-radius: 0 !important;
+        object-fit: cover;
+      }
+      [data-glass-mini]::after {
+        content: "";
+        position: absolute;
+        inset: auto 0 0;
+        height: 36px;
+        width: min(204px, 100vw);
+        margin: auto;
+        z-index: 1;
+        pointer-events: none;
+        background: linear-gradient(to top, rgba(var(--spice-rgb-main), .72),
+          rgba(var(--spice-rgb-main), .52) 55%, transparent);
+        mask-image: linear-gradient(to right, transparent, black 18%, black 82%, transparent);
+      }
+      :has(> [data-glass-mini]) > [style*="--mini-player-drag-display"] {
+        position: fixed;
+        inset: 0 0 auto;
+        padding: 2px 6px;
+        margin: 0;
+        opacity: 1;
+        transform: none;
+        color: var(--spice-text);
+        z-index: 4;
+      }
+      :has(> [data-glass-mini]) > [style*="--mini-player-drag-display"] > :not(:first-child, :last-child) {
+        visibility: hidden;
+      }
+      [data-glass-mini] > [data-testid="document-pip-hover-element"] {
+        position: absolute;
+        inset: auto 0 0;
+        height: 80px;
+        margin: 0;
+        padding: 0;
+        z-index: 2;
+        background: transparent !important;
+        transition: none !important;
+        opacity: 1 !important;
+        --text-base: var(--ink);
+        --essential-base: var(--ink);
+        --text-subdued: var(--ink);
+      }
+      [data-glass-mini] [data-testid="document-pip-player-controls"] {
+        position: absolute;
+        inset: auto auto 36px 50%;
+        transform: translateX(-50%);
+        margin: 0 !important;
+        width: 128px;
+        height: 44px;
+        justify-content: center;
+        align-items: center;
+        gap: 6px !important;
+      }
+      [data-glass-mini] [data-testid="document-pip-player-controls"]::before {
+        content: "";
+        position: absolute;
+        inset: -28px 0;
+        z-index: -1;
+        pointer-events: none;
+        background: radial-gradient(circle closest-side,
+          color-mix(in srgb, var(--mini-glow) 78%, transparent),
+          color-mix(in srgb, var(--mini-glow) 60%, transparent) 60%,
+          color-mix(in srgb, var(--mini-glow) 30%, transparent) 80%, transparent);
+      }
+      [data-glass-mini] [data-testid="document-pip-player-controls"] > :has(
+        [data-testid="control-button-playpause"], [data-testid^="control-button-skip-"]
+      ) {
+        display: grid !important;
+        grid-template: 32px / 32px;
+        place-items: center;
+        flex: 0 0 32px;
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+      }
+      [data-glass-mini] [data-testid="document-pip-player-controls"] :is(
+        button, [data-testid="control-button-playpause"] > :is(span, div)
+      ) {
+        box-sizing: border-box;
+        border: 0;
+        display: grid;
+        place-items: center;
+        grid-area: 1 / 1;
+        width: 32px !important;
+        height: 32px !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      [data-glass-mini] [data-testid="document-pip-player-controls"] button {
+        filter: drop-shadow(0 0 1px #0009) drop-shadow(0 2px 3px #0006);
+      }
+      [data-glass-mini] [data-testid="document-pip-player-controls"] button svg {
+        width: 16px;
+        height: 16px;
+      }
+      [data-glass-mini] [data-testid="document-pip-player-controls"] > :not(:has(
+        [data-testid="control-button-playpause"], [data-testid^="control-button-skip-"], button[aria-checked]:not([role])
+      )) { display: none }
+      [data-glass-mini] > :has([data-testid="context-item-info-title"]) {
+        position: absolute;
+        grid-area: auto;
+        inset: auto 8px 36px auto;
+        display: flex;
+        align-items: center;
+        padding: 0;
+        height: 44px;
+        margin: 0;
+        z-index: 3;
+      }
+      [data-glass-mini] > :has([data-testid="context-item-info-title"]) > :not(:has(button[aria-checked])),
+      [data-glass-mini] .aMYFDEFgs5t4R9snXvSZ button[role="switch"] { display: none }
+      [data-glass-mini] [data-testid="document-pip-hover-element"] > [data-hold-to-double-speed-interactive] {
+        display: flex;
+        position: absolute;
+        inset: auto 0 -7px;
+        margin: 0;
+        height: 16px;
+        align-items: center;
+        --progress-bar-height: 2px;
+        --essential-bright-accent: var(--spice-accent);
+      }
+      [data-glass-mini] .playback-bar { width: 100%; max-width: none; gap: 0 }
+      [data-glass-mini] .playback-bar__progress-time-elapsed,
+      [data-glass-mini] .main-playbackBarRemainingTime-container { display: none }
+      .glass-mini-caption, .glass-mini-lyrics {
+        position: absolute;
+        inset-inline: 0;
+        z-index: 2;
+        text-align: center;
+        pointer-events: none;
+        color: var(--ink);
+        user-select: none;
+      }
+      .glass-mini-caption {
+        bottom: 11px;
+        margin-inline: 16px;
+        font: 500 13px/18px system-ui;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .glass-mini-lyrics {
+        top: 0;
+        padding: 12px 40px 32px;
+        background: linear-gradient(rgba(var(--spice-rgb-main), .92),
+          rgba(var(--spice-rgb-main), .7) calc(100% - 32px), transparent);
+        text-shadow: 0 1px 4px var(--shade);
+        font: 700 clamp(16px, 5.8vmin, 24px)/1.32 var(--glass-font-lyrics, system-ui),
+          var(--glass-font-lyrics-hans, "Songti SC"), "Songti TC", sans-serif;
+        text-wrap: balance;
+        overflow-wrap: anywhere;
+      }
+      .glass-mini-lyrics:empty { display: none }
+      :not([data-glass-mini]) > .glass-compact-volume { display: none }
+      .glass-mini-caption, .glass-compact-volume { text-shadow: var(--overlay-shadow) }
+      [data-glass-mini] > .glass-compact-volume:not([hidden]) {
+        position: absolute;
+        z-index: 3;
+        bottom: 8px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: grid;
+        grid-template-columns: 32px 84px 32px;
+        align-items: center;
+        gap: 4px;
+        font: 11px system-ui;
+        font-variant-numeric: tabular-nums;
+        opacity: 0;
+        color: var(--ink);
+      }
+      .glass-compact-volume::before { content: "Vol"; text-align: right }
+      .glass-compact-volume input {
+        appearance: none;
+        width: 100%;
+        height: 24px;
+        margin: 0;
+        background: transparent;
+        cursor: pointer;
+      }
+      .glass-compact-volume input::-webkit-slider-runnable-track {
+        height: 2px;
+        background: linear-gradient(to right, var(--spice-accent) var(--glass-volume),
+          rgba(var(--spice-rgb-text), .3) var(--glass-volume));
+      }
+      .glass-compact-volume input::-webkit-slider-thumb {
+        appearance: none;
+        width: 8px;
+        height: 8px;
+        margin-top: -3px;
+        border-radius: 50%;
+        background: var(--spice-accent);
+      }
+      [data-glass-mini]:has(> .glass-compact-volume:not([hidden]):is(:hover, :has(:focus-visible), [data-dragging])) {
+        > .glass-mini-caption { visibility: hidden }
+        > .glass-compact-volume:not([hidden]) { opacity: 1 }
+      }
+      body:not(:hover, :has(:focus-visible, [data-dragging])) {
+        :has(> [data-glass-mini]) > [style*="--mini-player-drag-display"],
+        [data-glass-mini]::after,
+        [data-glass-mini] > :has([data-testid="context-item-info-title"]),
+        [data-glass-mini] [data-testid="document-pip-player-controls"],
+        .glass-mini-caption, .glass-compact-volume {
+          opacity: 0 !important;
+          pointer-events: none;
+        }
+      }
+      .glass-mini-lyrics[data-glass-lyric-script="ja"] {
+        font-family: var(--glass-font-lyrics-ja, "GenRyuMin2 JP"), "Hiragino Mincho ProN", "Yu Mincho", serif;
+      }
+      .glass-mini-lyrics[data-glass-lyric-script="hant"] {
+        font-family: var(--glass-font-lyrics, system-ui), var(--glass-font-lyrics-hant, "Songti TC"), serif;
+      }
+    `;
+
+    function syncTheme() {
+      const source = getComputedStyle(root);
+      for (const token of colorTokens) {
+        const name = `--spice-${token}`;
+        target.style.setProperty(name, source.getPropertyValue(name));
+        const rgb = `--spice-rgb-${token}`;
+        target.style.setProperty(rgb, source.getPropertyValue(rgb));
+      }
+      target.style.setProperty("--overlay-shadow", source.getPropertyValue("--overlay-shadow"));
+      const preview = source.getPropertyValue("--preview-color").trim();
+      target.style.setProperty("--mini-glow", root.hasAttribute("data-glass-monochrome") ? "var(--spice-main)"
+        : root.hasAttribute("data-glass-light") ? `color-mix(in oklab, var(--spice-card) 70%, ${preview || "var(--spice-card)"})`
+        : preview || "#333");
+      for (const suffix of ["", "-hans", "-hant", "-ja"]) {
+        const name = `--glass-font-lyrics${suffix}`;
+        target.style.setProperty(name, root.style.getPropertyValue(name));
+      }
+      for (const face of document.fonts) {
+        if (face.family.startsWith("Glassify ") && !doc.fonts.has(face)) doc.fonts.add(face);
+      }
+    }
+
+    const theme = new MutationObserver(syncTheme);
+    // Anchor to the artwork, not the transient hover controls or Player.data.
+    const stop = watchSlot(doc, '.SCaSogBVoxtfQ2MBmVk5, [data-testid="document-pip-cover-art"]', (art) => {
+      const frame = art.closest('[style*="--cinema-mode-top-offset"], .JQpolEIyZYKI45mcyx4H');
+      if (!frame) return;
+      const tall = win.matchMedia("(min-height: 171px)");
+      function layout() {
+        frame.toggleAttribute("data-glass-mini", tall.matches);
+      }
+      layout();
+      tall.addEventListener("change", layout);
+      frame.append(style);
+      syncTheme();
+      theme.observe(root, { attributeFilter: ["style", "data-glass-palette"] });
+      const stopLyrics = miniLyrics(frame, player, tall);
+      const stopVolume = typeof player.setVolume === "function"
+        ? watchSlot(document, ".main-nowPlayingBar-nowPlayingBar", bar => watchCompactVolume(bar, frame)) : null;
+      // Spotify requests 300×300. Chromium may restore a rectangle and only
+      // allows a PiP resize during a user gesture, never in the enter event.
+      function square() {
+        if (!frame.hasAttribute("data-glass-mini") || win.innerWidth === win.innerHeight ||
+            win !== win.top || !win.navigator.userActivation.isActive) return;
+        win.resizeBy(0, win.innerWidth - win.innerHeight);
+      }
+      win.addEventListener("click", square);
+      return () => {
+        win.removeEventListener("click", square);
+        tall.removeEventListener("change", layout);
+        frame.removeAttribute("data-glass-mini");
+        stopVolume?.();
+        stopLyrics();
+        theme.disconnect();
+        style.remove();
+      };
+    });
+    win.addEventListener("pagehide", stop, { once: true });
+  }
+
+  function miniLyrics(frame, player, tall) {
+    const doc = frame.ownerDocument;
+    const line = doc.createElement("div");
+    line.className = "glass-mini-lyrics";
+    line.dir = "auto";
+    const caption = doc.createElement("div");
+    caption.className = "glass-mini-caption";
+    caption.dir = "auto";
+    const stopLanguage = watchLyricLanguage(line);
+    let generation = 0, lines = [], current = -1, lastNative;
+    function show(text) {
+      if (line.textContent !== text) line.textContent = text;
+    }
+    function nativeLine() {
+      for (const root of mountedLyrics.keys()) {
+        const source = root.querySelector(".xp5WpqjB3u9hFHWKn2aE .tUO1WBVA3vpkKoCsTCU_");
+        if (source) return source;
+      }
+    }
+    function sync() {
+      if (!lines.length) {
+        const source = nativeLine();
+        if (source && source === lastNative?.source && source.textContent === lastNative.text) return;
+        lastNative = null;
+        show(source?.textContent.trim() ?? "");
+        return;
+      }
+      const ms = player.getProgress();
+      if (ms >= (lines[current]?.time ?? -Infinity) && ms < (lines[current + 1]?.time ?? Infinity)) return;
+      current = lines.findLastIndex(row => row.time <= ms);
+      show(lines[current]?.text ?? "");
+    }
+    function clear() {
+      ++generation;
+      player.removeEventListener("onprogress", sync);
+      player.removeEventListener("onplaypause", sync);
+      line.remove();
+      caption.remove();
+      show("");
+      lines = [];
+      current = -1;
+    }
+    async function load(event) {
+      clear();
+      if (!tall.matches) return;
+      const id = generation;
+      const item = player.data?.item;
+      const track = item?.uri?.match(/^spotify:track:([a-zA-Z0-9]{22})$/)?.[1];
+      const metadata = item?.metadata ?? {};
+      caption.textContent = [
+        metadata.artist_name || item?.artists?.map(a => a.name).join(", ") ||
+          frame.querySelector('[data-testid="context-item-info-subtitles"]')?.textContent,
+        metadata.title || item?.name || frame.querySelector('[data-testid="context-item-info-title"]')?.textContent,
+      ].filter(Boolean).join(" - ");
+      frame.append(line, caption);
+      if (!track) return;
+      const previous = event?.type === "songchange" && nativeLine();
+      lastNative = previous && { source: previous, text: previous.textContent };
+      player.addEventListener("onprogress", sync);
+      player.addEventListener("onplaypause", sync);
+      sync();
+      if (!Spicetify.CosmosAsync?.get) return;
+      const image = item.images?.[0]?.url || metadata.image_xlarge_url || metadata.image_url;
+      const path = image ? `/image/${encodeURIComponent(image)}` : "";
+      let lyrics;
+      try {
+        const url = `https://spclient.wg.spotify.com/color-lyrics/v2/track/${track}${path}`;
+        const response = await Spicetify.CosmosAsync.get(`${url}?format=json&vocalRemoval=false`);
+        lyrics = response?.lyrics ?? response?.body?.lyrics;
+      } catch {
+        // Offline or no timed lyrics: keep following Spotify's highlighted row.
+        return;
+      }
+      if (id !== generation || item.uri !== player.data?.item?.uri || !Array.isArray(lyrics?.lines) ||
+          !["LINE_SYNCED", "SYLLABLE_SYNCED"].includes(lyrics.syncType)) return;
+      for (const row of lyrics.lines) {
+        const time = Number(row.startTimeMs);
+        if (Number.isFinite(time) && time >= (lines.at(-1)?.time ?? 0)) lines.push({ time, text: row.words?.trim() ?? "" });
+      }
+      sync();
+    }
+    tall.addEventListener("change", load);
+    player.addEventListener("songchange", load);
+    load();
+    return () => {
+      tall.removeEventListener("change", load);
+      player.removeEventListener("songchange", load);
+      stopLanguage();
+      clear();
+    };
+  }
+
   function watchPreview(shell, player) {
     function attach(preview) {
       function syncColor() {
@@ -1602,8 +2028,34 @@
     };
   }
 
+  // Keep the native buttons mounted: shuffle menus, library state, tooltips
+  // and unavailable actions stay under Spotify's control.
+  function watchCompactActions(player) {
+    const corner = document.createElement("div");
+    corner.className = "glass-compact-corner";
+    player.append(corner);
+    function action(group, selector, name) {
+      return watchSlot(player, group, (area) => watchSlot(area, selector, (button) => {
+        button.dataset.glassAction = name;
+        return () => button.removeAttribute("data-glass-action");
+      }));
+    }
+    const shuffle = action(".player-controls__left",
+      'button[data-testid="control-button-shuffle"], button[aria-disabled]:not([data-testid])', "shuffle");
+    const lyrics = action(".main-nowPlayingBar-right", 'button[data-testid="lyrics-button"]', "lyrics");
+    // Hide is also aria-checked, but only gains data-feedback-curated after saving.
+    const save = action(".main-nowPlayingBar-left",
+      'button[data-testid="add-button"], button.main-addButton-button, .main-nowPlayingWidget-actionButtonWrapper button[aria-checked]:not([role="switch"], [data-feedback-curated])', "save");
+    return () => {
+      shuffle();
+      lyrics();
+      save();
+      corner.remove();
+    };
+  }
+
   // Spotify can switch its own slider to vertical dragging in narrow windows.
-  function watchCompactVolume(player) {
+  function watchCompactVolume(player, host = player) {
     return watchSlot(player, ".main-nowPlayingBar-right .volume-bar__slider-container input[type=range]", (source) => {
       const group = source.closest(".volume-bar");
       if (!group) return;
@@ -1664,7 +2116,7 @@
       const observer = new MutationObserver(sync);
       observer.observe(group, { subtree: true, childList: true, attributeFilter: ["value", "max", "disabled", "aria-disabled"] });
       sync();
-      player.append(control);
+      host.append(control);
       return () => {
         observer.disconnect();
         control.remove();
@@ -1682,7 +2134,7 @@
     toggle.className = "glass-player-mode";
 
     const stopProgress = watchSlot(player, ".playback-bar", (bar) => attachTooltip(player, bar));
-    let stopPreview, stopCaption, stopVolume, nextMode;
+    let stopPreview, stopCaption, stopVolume, stopActions, nextMode;
     function syncPreview() {
       const enabled = player.dataset.playerMode === "compact" && !document.documentElement.hasAttribute("data-glass-monochrome");
       if (enabled === Boolean(stopPreview)) return;
@@ -1699,6 +2151,8 @@
       syncPreview();
       stopCaption?.();
       stopCaption = mode === "compact" ? watchCaption(player) : null;
+      stopActions?.();
+      stopActions = mode === "compact" ? watchCompactActions(player) : null;
       stopVolume?.();
       stopVolume = mode === "compact" && typeof Spicetify.Player.setVolume === "function"
         ? watchCompactVolume(player) : null;
@@ -1751,6 +2205,7 @@
       library.disconnect();
       palette.disconnect();
       stopCaption?.();
+      stopActions?.();
       stopVolume?.();
       stopPreview?.();
       stopProgress();

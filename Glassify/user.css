@@ -6,6 +6,9 @@
   --nav-clearance: var(--nav-height);
   --player-bottom: 36px;
   --player-height: 60px;
+  --corner-inset: 16px;
+  --corner-button: 32px;
+  --corner-gap: 8px;
   --player-width: min(calc(100vw - 32px), clamp(860px, 88vw, 1000px));
   --glass-filter: blur(15px) saturate(1.2);
   --glass-edge: 1px solid rgba(255, 255, 255, 0.15);
@@ -1046,7 +1049,10 @@ body {
 
   .player-controls__buttons {
     gap: 6px !important;
-    filter: drop-shadow(0 0 1px #0009) drop-shadow(0 2px 3px #0006);
+    /* A filter on the group would trap the fixed-position shuffle button. */
+    button {
+      filter: drop-shadow(0 0 1px #0009) drop-shadow(0 2px 3px #0006);
+    }
   }
 
   --caption-center: calc(var(--player-bottom) / 2 - 2px);
@@ -1148,7 +1154,7 @@ body {
   }
 
   &:has(> .glass-compact-volume:not([hidden])):is(
-    :hover:not(:has(.playback-bar:hover, > .glass-player-mode:hover)),
+    :hover:not(:has(.playback-bar:hover, > .glass-player-mode:hover, .glass-compact-corner:hover, [data-glass-action]:hover)),
     :has(> .glass-compact-volume :focus-visible):not(:has(.playback-bar:hover)),
     :has(> .glass-compact-volume[data-dragging])
   ) {
@@ -1188,9 +1194,63 @@ body {
     background: currentColor;
   }
 
-  > :is(.main-nowPlayingBar-left, .main-nowPlayingBar-right),
-  :is(.player-controls__left, .player-controls__right) > :not([data-testid^="control-button-skip-"]) {
+  > :is(.main-nowPlayingBar-left, .main-nowPlayingBar-right) {
+    &, :has([data-glass-action]) {
+      display: contents !important;
+    }
+    :not([data-glass-action], [data-glass-action] *, :has([data-glass-action])) {
+      display: none !important;
+    }
+  }
+
+  :is(.player-controls__left, .player-controls__right) > :not(
+    [data-testid^="control-button-skip-"], [data-glass-action], :has([data-glass-action])
+  ) {
     display: none !important;
+  }
+
+  .player-controls__left > :has([data-glass-action]) {
+    display: contents !important;
+  }
+
+  /* The transformed compact bar is the containing block. Its center is Play. */
+  --corner-step: calc(var(--corner-button) + var(--corner-gap));
+  --corner-edge: calc(50% - 50vw);
+  > .glass-compact-corner {
+    position: absolute;
+    right: var(--corner-edge);
+    top: -20px;
+    bottom: calc(16px - var(--player-bottom));
+    width: calc(3 * var(--corner-step) + 2 * var(--corner-inset));
+    margin: 0 !important;
+    pointer-events: none;
+  }
+
+  &:has([data-glass-action]) > .glass-compact-corner {
+    pointer-events: auto;
+  }
+
+  [data-glass-action] {
+    position: fixed !important;
+    z-index: 1;
+    top: calc(50% - var(--corner-button) / 2);
+    right: calc(var(--corner-edge) + var(--corner-inset) + var(--slot, 0) * var(--corner-step));
+    width: var(--corner-button);
+    height: var(--corner-button);
+    margin: 0;
+    padding: 0;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    filter: drop-shadow(var(--overlay-shadow, 0 1px 2px #0006));
+
+    &[data-glass-action="shuffle"] { --slot: 2 }
+    &[data-glass-action="lyrics"] { --slot: 1 }
+  }
+
+  &:has(.glass-compact-corner:hover, [data-glass-action]:is(:hover, :focus-visible)) [data-glass-action] {
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    &:is(:disabled, [aria-disabled="true"]) { opacity: .45 !important }
   }
 
   > .main-nowPlayingBar-center {
@@ -1535,8 +1595,15 @@ body:has(.over-cinema-scroll) .body-drag-top {
 
   display: grid;
   grid-template-columns: 1fr minmax(0, max-content) 1fr;
-  padding-inline: 16px;
+  padding-inline: var(--corner-inset);
   column-gap: 16px;
+
+  :has(> button[aria-haspopup="menu"] + button + button:last-child) {
+    display: flex;
+    justify-self: end;
+    gap: var(--corner-gap);
+    > button { width: var(--corner-button); height: var(--corner-button) }
+  }
 
   > :first-child {
     grid-column: 2;

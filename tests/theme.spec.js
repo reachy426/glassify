@@ -162,6 +162,70 @@ async function startVolume(page, preferred = "compact") {
   await page.addScriptTag({ path: join(theme, "theme.js") });
 }
 
+test("compact volume stays separate from native corner actions aligned with Play and cinema", async ({ page }) => {
+  await startVolume(page);
+  await page.locator(bar).evaluate((player, volume) => {
+    player.insertAdjacentHTML("beforeend", volume);
+    player.querySelector(".main-nowPlayingBar-left").insertAdjacentHTML("beforeend", `
+      <div class="main-nowPlayingWidget-actionButtonWrapper">
+        <button role="switch" aria-checked="false" aria-label="Hide in this playlist">Hide</button>
+        <button aria-checked="false" aria-label="Save"><span>+</span></button>
+      </div>`);
+    player.querySelector(".main-nowPlayingBar-right").insertAdjacentHTML("beforeend",
+      '<div class="main-nowPlayingBar-extraControls"><button data-testid="lyrics-button">L</button></div>');
+    player.querySelector("#play").insertAdjacentHTML("beforebegin", `
+      <div class="player-controls__left" style="position:absolute">
+        <button aria-label="Shuffle" aria-disabled="false">S</button>
+      </div>`);
+    document.querySelector(".Root__top-container").insertAdjacentHTML("afterbegin", `
+      <section><header style="--header-text-color:white">
+        <div>Track</div><div><button aria-haspopup="menu">M</button><button>F</button><button>X</button></div>
+      </header><div class="over-cinema-scroll"></div></section>`);
+    window.clicked = [];
+    player.onclick = e => clicked.push(e.target.closest("button")?.dataset.glassAction);
+    player.querySelector('[aria-label="Save"]').onclick = ({ currentTarget }) => {
+      const saved = currentTarget.getAttribute("aria-checked") !== "true";
+      currentTarget.setAttribute("aria-checked", String(saved));
+      currentTarget.previousElementSibling.toggleAttribute("data-feedback-curated", saved);
+    };
+  }, volumeGroup);
+  const player = page.locator(bar);
+  const buttons = [page.getByLabel("Shuffle"), page.getByTestId("lyrics-button"), page.getByLabel("Save")];
+  const center = async el => {
+    const b = await el.boundingBox();
+    return [b.x + b.width / 2, b.y + b.height / 2];
+  };
+  for (const width of [1280, 480]) {
+    await page.setViewportSize({ width, height: 640 });
+    await page.locator("#play").hover();
+    for (const button of buttons) await expect(button).toHaveCSS("opacity", "0");
+    await page.mouse.move(width - 6, 610);
+    await expect(player.locator(".glass-compact-volume")).toHaveCSS("opacity", "0");
+    await expect(player.getByLabel("Hide in this playlist")).toBeHidden();
+    const [, y] = await center(page.locator("#play"));
+    for (const [i, button] of buttons.entries()) {
+      await expect(button).toHaveCSS("opacity", "1");
+      const [tx] = await center(page.locator("header button").nth(i));
+      expect(await center(button)).toEqual([tx, y]);
+      await button.click();
+    }
+    await expect(buttons[2]).toHaveAttribute("aria-checked", String(width === 1280));
+    await expect(buttons[2]).toBeVisible();
+    await page.mouse.move(width - 4, 638);
+    await expect(player.locator(".prog-tooltip")).toHaveCSS("opacity", "1");
+    await expect(buttons[0]).toHaveCSS("opacity", "0");
+  }
+  expect(await page.evaluate(() => clicked)).toEqual(["shuffle", "lyrics", "save", "shuffle", "lyrics", "save"]);
+  await buttons[1].evaluate(b => b.replaceWith(b.cloneNode(true)));
+  await page.mouse.move(10, 10);
+  await page.keyboard.press("Tab");
+  await buttons[1].focus();
+  await expect(buttons[0]).toHaveCSS("opacity", "1");
+  await page.locator(mode).click();
+  await expect(player.locator("[data-glass-action]")).toHaveCount(0);
+  await expect(buttons[2]).toBeVisible();
+});
+
 test("compact volume replaces the caption without moving Play or stealing the bottom seek bar", async ({ page }) => {
   await startVolume(page);
   const player = page.locator(bar);
@@ -813,6 +877,180 @@ async function loadAppearance(page, base = "Glass-dark") {
 function chooseAppearance(page, name) {
   return page.evaluate((label) => window.choices.find((item) => item.label === label).choose(), name);
 }
+
+test("mini player lyrics show only the current line over square artwork with native floating controls", async ({ page }, info) => {
+  await page.evaluate(() => {
+    Object.defineProperty(window, "documentPictureInPicture", { value: new EventTarget() });
+  });
+  await loadAppearance(page);
+  await page.evaluate(() => {
+    const frame = document.createElement("iframe");
+    frame.width = 380;
+    frame.height = 380;
+    frame.style.border = "none";
+    document.body.prepend(frame);
+    const win = frame.contentWindow;
+    window.progress = 2000;
+    window.play = (id, mediaType = "audio") => {
+      Spicetify.Player.data = { item: {
+        uri: "spotify:track:" + id.repeat(22), metadata: { artist_name: "Aster", title: "Evening Train" }, mediaType,
+      } };
+      Spicetify.Player.dispatchEvent(new Event("songchange"));
+    };
+    play("a");
+    Spicetify.Player.getProgress = () => progress;
+    Spicetify.Player.setVolume = value => window.miniVolume = value;
+    window.requests = [];
+    Spicetify.CosmosAsync = { get: async url => {
+      requests.push(url);
+      const song = ["雨が上がった", "The last train leaves", "车窗映着晚霞", "The lights turn blue", "海を渡る"];
+      const result = { lyrics: { syncType: "LINE_SYNCED", lines: song.map((words, i) => ({ startTimeMs: String(i * 1000), words })) } };
+      if (url.includes("/track/b")) await new Promise(resolve => { window.release = resolve; });
+      if (url.includes("/track/c")) return { lyrics: { syncType: "UNSYNCED", lines: result.lyrics.lines } };
+      return result;
+    } };
+    documentPictureInPicture.dispatchEvent(Object.assign(new Event("enter"), { window: win }));
+    win.document.body.style.margin = "0";
+    win.document.body.innerHTML = `<div class="encore-dark-theme" style="--extracted-background-color:red;position:relative;height:100vh">
+      <div style="--mini-player-drag-display:flex;display:flex;justify-content:space-between"><button>Close</button><button>Settings</button></div>
+      <main style='--cinema-mode-top-offset:-25px;display:grid;height:100vh;position:relative;grid-template:"media" 1fr "contextinfo" 64px / 1fr'>
+        <div data-testid="pip-hover-element" style="grid-area:media;position:relative;margin:4px 4px 0;overflow:hidden">
+          <div class="kE5TqNLSJBDg5PUxNsEu" style="height:calc(100vh - 70px);margin-top:-25px">
+            <div class="SCaSogBVoxtfQ2MBmVk5" role="button" style="box-sizing:border-box;padding:30px 4px;width:100%;height:100%">
+              <div data-testid="document-pip-cover-art" style="background:linear-gradient(135deg,#327388,#dd9981)"></div>
+            </div>
+          </div>
+        </div>
+        <div style="grid-area:contextinfo"><div data-testid="context-item-info-title">Evening Train</div><div><button aria-checked="false">Save</button></div></div>
+        <div style="grid-area:media" data-testid="document-pip-hover-element">
+          <div style="display:flex" data-testid="document-pip-player-controls">
+            <div><button data-testid="control-button-skip-back">Prev</button></div>
+            <div><button data-testid="control-button-playpause" style="min-width:48px;min-height:48px">
+              <span style="width:48px;height:48px">Play</span></button></div>
+            <div><button data-testid="control-button-skip-forward">Next</button></div>
+          </div>
+          <div data-hold-to-double-speed-interactive><input style="width:100%;margin:0" type="range"></div>
+        </div>
+      </main></div>`;
+    win.document.onclick = e => { window.lastButton = e.target.closest("button")?.textContent.trim(); };
+  });
+  const frame = page.frameLocator("iframe");
+  const active = frame.locator(".glass-mini-lyrics");
+  const panel = frame.locator("[data-glass-mini]");
+  await expect(active).toHaveText("车窗映着晚霞");
+  await expect(frame.locator(".glass-mini-caption")).toHaveText("Aster - Evening Train");
+  await page.locator(bar).evaluate((el, html) => el.insertAdjacentHTML("beforeend", html), volumeGroup);
+  const transport = frame.getByTestId("document-pip-player-controls");
+  const caption = frame.locator(".glass-mini-caption");
+  const volume = frame.locator(".glass-compact-volume");
+  const seekBar = frame.locator("[data-hold-to-double-speed-interactive] input");
+  await page.mouse.move(900, 500);
+  await expect(transport).toHaveCSS("opacity", "0");
+  await expect(caption).toHaveCSS("opacity", "0");
+  await expect(active).toBeVisible();
+  await expect(seekBar).toBeVisible();
+  const cover = await frame.getByTestId("document-pip-cover-art").boundingBox();
+  expect(cover.width).toBe(380);
+  expect(cover.height).toBe(380);
+  expect(cover).toEqual(await page.locator("iframe").boundingBox());
+  await page.mouse.move(cover.x + 190, cover.y + 190);
+  await expect(transport).toHaveCSS("opacity", "1");
+  await expect(transport).toHaveCSS("width", "128px");
+  await expect(transport).toHaveCSS("height", "44px");
+  for (const [i, name] of ["skip-back", "playpause", "skip-forward"].entries()) {
+    const button = frame.getByTestId(`control-button-${name}`);
+    const box = await button.boundingBox();
+    expect(box).toEqual({ x: cover.x + 174 + (i - 1) * 38, y: cover.y + 306, width: 32, height: 32 });
+    if (name === "playpause") expect(await button.locator("span").boundingBox()).toEqual(box);
+  }
+  await expect(caption).toHaveCSS("opacity", "1");
+  await expect(volume).toHaveCSS("opacity", "0");
+  await page.mouse.move(cover.x + 190, cover.y + 360);
+  await expect(volume).toHaveCSS("opacity", "1");
+  await expect(caption).toBeHidden();
+  await volume.locator("input").click();
+  await expect.poll(() => page.evaluate(() => window.miniVolume)).toBeCloseTo(.5, 1);
+  await page.mouse.move(cover.x + 190, cover.y + 190);
+  await expect(caption).toBeVisible();
+  await expect(volume).toHaveCSS("opacity", "0");
+  for (const name of ["Settings", "Save", "Play", "Close"]) {
+    const button = frame.getByRole("button", { name });
+    const box = await button.boundingBox();
+    expect(box.y).toBeGreaterThanOrEqual(cover.y);
+    expect(box.y + box.height).toBeLessThanOrEqual(cover.y + cover.height);
+    if (name === "Save") expect(box.y + box.height / 2).toBe(cover.y + 322);
+    await button.click();
+    expect(await page.evaluate(() => window.lastButton)).toBe(name);
+  }
+  const seek = await seekBar.boundingBox();
+  expect(seek.y + seek.height / 2).toBeCloseTo(cover.y + cover.height - 1, 0);
+  const topOffset = () => active.evaluate(p => p.getBoundingClientRect().top);
+  await expect.poll(topOffset).toBe(0);
+  const mismatch = await page.evaluate(async names => {
+    const mini = document.querySelector("iframe").contentDocument;
+    for (const name of names) {
+      choices.find(item => item.label === name.replace("-dark", " Dark")).choose();
+      await Promise.resolve();
+      const source = getComputedStyle(document.documentElement);
+      const style = getComputedStyle(mini.querySelector(".encore-dark-theme"));
+      if (style.getPropertyValue("--extracted-background-color") !== source.getPropertyValue("--spice-main") ||
+          style.getPropertyValue("--extracted-text-base") !== source.getPropertyValue("--spice-text")) return name;
+    }
+    return null;
+  }, schemeNames);
+  expect(mismatch).toBeNull();
+  for (const name of ["OLED Black", "Pure White"]) {
+    await chooseAppearance(page, name);
+    await page.locator("iframe").screenshot({ path: info.outputPath(name + ".png") });
+  }
+  await page.evaluate(() => {
+    progress = 4100;
+    Spicetify.Player.dispatchEvent(new Event("onprogress"));
+  });
+  await expect(active).toHaveText("海を渡る");
+  await expect.poll(topOffset).toBe(0);
+  await expect(active).toHaveAttribute("data-glass-lyric-script", "ja");
+  await page.evaluate(() => {
+    progress = 50;
+    Spicetify.Player.dispatchEvent(new Event("onprogress"));
+  });
+  await expect(active).toHaveText("雨が上がった");
+  await expect.poll(topOffset).toBe(0);
+  await page.evaluate(() => { play("b"); play("c"); release(); });
+  await expect(active).toBeEmpty();
+  await page.evaluate(() => document.querySelector(".Root__main-view").insertAdjacentHTML("beforeend",
+    '<section data-testid="lyrics-npv-section"><div class="xp5WpqjB3u9hFHWKn2aE"><div class="tUO1WBVA3vpkKoCsTCU_">Right panel line</div></div></section>'));
+  await page.evaluate(() => Spicetify.Player.dispatchEvent(new Event("onprogress")));
+  await expect(active).toHaveText("Right panel line");
+  await page.evaluate(() => {
+    Spicetify.Player.data = null;
+    Spicetify.Player.dispatchEvent(new Event("songchange"));
+  });
+  await expect(caption).toHaveText("Evening Train");
+  await expect(panel).toHaveCount(1);
+  expect(await frame.getByTestId("document-pip-cover-art").boundingBox()).toEqual(cover);
+  await frame.getByTestId("document-pip-hover-element").evaluate(el => el.replaceWith(el.cloneNode(true)));
+  await expect(panel).toHaveCount(1);
+  await frame.getByTestId("pip-hover-element").evaluate(el => {
+    window.art = el.firstElementChild;
+    el.innerHTML = '<div data-testid="video-player-document-pip"></div>';
+  });
+  await page.evaluate(() => play("d", "video"));
+  await expect(panel).toHaveCount(0);
+  await page.locator("iframe").evaluate(f => f.height = 130);
+  await page.waitForFunction(() => document.querySelector("iframe").contentWindow.matchMedia("(max-height: 170px)").matches);
+  await frame.getByTestId("pip-hover-element").evaluate(el => el.replaceChildren(window.art));
+  await page.evaluate(() => play("e"));
+  await expect.poll(() => page.evaluate(() => requests.length)).toBe(3);
+  await page.locator("iframe").evaluate(f => f.height = 360);
+  await expect(active).toHaveText("雨が上がった");
+  await page.evaluate(() => {
+    document.querySelector("iframe").contentWindow.dispatchEvent(new Event("pagehide"));
+    play("f");
+  });
+  await expect(panel).toHaveCount(0);
+  expect(await page.evaluate(() => requests.length)).toBe(4);
+});
 
 test("Effects keeps blur independent of themes, focus and Canvas sizing", async ({ page }) => {
   await loadAppearance(page);

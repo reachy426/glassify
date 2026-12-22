@@ -53,6 +53,24 @@ Online translation combines missing lines in song order into one numbered text r
 
 Click the dot above Play to cycle through **Fixed** (solid dot, always visible), **Auto-hide** (ring, hides while scrolling) and **Compact** (ring with a dot, controls and a caption). In Compact, hover over the playback controls to replace the caption with a volume slider. Drag it or use Tab and the arrow keys. The bottom edge still controls playback position.
 
+In **Compact**, hover near the lower-right corner or use Tab to reveal Spotify’s Shuffle, Lyrics and Save controls when available.
+
+Spotify’s **Mini Player** shows the current lyric at the top of the square artwork and the seek bar along the bottom. Hover over the window to show controls, then over the artist and title to adjust volume. If timed lyrics are unavailable it follows the highlighted Spotify line when present. Video and the short strip keep their native view. No translation companion is needed.
+
+**Three lyrics views for “more than words”** (Spotify for macOS)
+
+Mini Player shows the current line over the artwork, with the seek bar along the bottom.
+
+![Japanese lyrics in Mini Player](Screenshots/mini-player-lyrics.webp)
+
+On the artist page, the sidebar highlights the current line while compact controls sit at the bottom center.
+
+![Hitsujibungaku artist page with sidebar lyrics and compact controls](Screenshots/hitsujibungaku-sidebar.webp)
+
+In fullscreen, Chinese Translation places a smaller translation below each original line.
+
+![Fullscreen Japanese lyrics with Chinese translations](Screenshots/hitsujibungaku-translation.webp)
+
 | Sidebar button next to Back | Action |
 | --- | --- |
 | Click | Toggle the cover rail. |
