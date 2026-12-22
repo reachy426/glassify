@@ -52,7 +52,7 @@ Click the dot above Play to cycle through Fixed, Auto-hide and Compact. Click th
 
 ## Fullscreen lyrics
 
-Fullscreen lyrics use Spotify’s default line spacing and keep the same size and bold weight throughout. Past lines use Spotify’s default opacity, the current line 100%, and upcoming lines 96%, even while scrolling.
+Under **Appearance → Lyrics**, set line spacing independently for **Fullscreen Lyrics** and **Sidebar Lyrics**. Both start with Spotify’s default. Fullscreen lyrics keep the same size and bold weight throughout. Past lines use Spotify’s default opacity, the current line 100%, and upcoming lines 96%, even while scrolling.
 
 All languages use the same settings. Blank lines don’t count. Available weights depend on the font.
 

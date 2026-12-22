@@ -1,0 +1,96 @@
+{
+  // Glassify 全屏歌词 · 中文翻译（仅 macOS，需 Node.js 20 或更高版本及 npm）
+  // 从仓库根目录进入 companion：首次运行 npm ci --ignore-scripts，再运行 npm start。
+  // 保持助手在前台运行；Ctrl+C 停止，不会自动启动或重启。无需重启 Spotify 来修改设置。
+  // 首次配对：在另一终端进入同一 companion 目录，运行 npm run pair 复制本机令牌。
+  // 在 Spotify 的 Appearance → Lyrics → Chinese Translation 勾选并按提示粘贴，切勿粘贴模型密钥。
+  // 同一菜单的 Open Translation Settings… 打开实际文件（不是仓库中的示例）：
+  // ~/Library/Application Support/Glassify/translation.jsonc
+  // 保存后关掉再打开 Chinese Translation 即可重读；进入全屏、切歌也会重读。
+  // 请保留所有字段，不要添加其他字段。格式或值有误时暂停处理，可从菜单重新打开文件修正。
+  // 要恢复 Spotify 原样，取消勾选。配对令牌保存在 Spotify 本地存储，其他扩展也可能读取；
+  // 如需撤销，停止助手，删除上述目录中的 pairing-token，再启动助手并重新配对。
+
+  // true：优先使用 Spotify 已提供、已选中且当前显示的中文译文（繁体照原样显示），该句不送模型。
+  // 没有中文选项时无法强制获取。false：跳过原译，仍先查存档，缺句才联网。
+  // 每首歌的补译保存在 ~/Library/Application Support/Glassify/Translations/<曲目ID>.json。
+  // 仅保存原文指纹和中文译文。关闭联网仍可读取；删除相应文件后下次可能重新计费。
+  "preferNative": true,
+
+  // 候选语种（ISO 639-1）：[] 表示不处理任何语种。未标注时由本机逐句推断，未知跳过。
+  "sourceLanguages": ["ko", "ja", "en", "fr"],
+  // 不翻译的语种：保留代码表示跳过，用 // 注释该行表示允许翻译。默认只译韩、日。
+  // 排除优先于包含，中文原文始终不送译。此处不控制 Spotify 自己的翻译开关。
+  "excludeLanguages": [
+    "zh",
+    // "ko",  // 韩文
+    // "ja",  // 日文
+    "en",     // 英文
+    "fr",     // 法文
+  ],
+  // 机器翻译目标固定为简体中文。
+  "target": "zh-Hans",
+
+  // 只影响全屏中每句原文下的中文译文。句与句之间的距离仍由 Fullscreen Lyrics 控制。
+  "style": {
+    // 字号相对原文，0.25–1；0.25 表示原文 40px 时译文 10px。
+    "sizeEm": 0.25,
+    // 字重 100–900，步长 100；300 为细体。
+    "weight": 500,
+    // 不透明度 0–1，仍随整句高亮变化。
+    "opacity": 0.7,
+    // start 起始对齐、center 居中、end 末端对齐。
+    "align": "start",
+    // 原译间隔，-0.5–1 em，以译文字号为准。负值收紧行内留白，调大字号后如重叠请调回 0。
+    "gapEm": -0.05,
+    // 译文折行时的行高倍数，1–2，无单位。
+    "lineHeight": 1.35,
+    // 译文字距，-0.05–0.2 em，以译文字号为准。
+    "letterSpacingEm": 0
+  },
+
+  // 隐私与费用：勾选菜单只连接本机助手（127.0.0.1:43827），不等于同意联网。
+  // 本机接收曲目 ID、原文、行号、语种和有无中文原译的标记。只有 enabled 为 true 才调用模型。
+  // 模型会收到符合条件的原文、行号、目标语与翻译指令，不含原译、曲名、播放记录或 Spotify 凭证。
+  // 仅按原曲顺序合并去重后的缺句，使用“编号|原文”。每次最多 160 句或 6000 字符，超过时分段。
+  // 仅在有权外发这些内容、认可目标服务的数据政策和费用后开启。请求可能有延迟或产生费用；
+  // 设回 false 并保存即可停止后续补译，已发请求无法撤回。服务不可用时保留原文。
+  "online": {
+    "enabled": false,
+    // deepseek、openai、qwen 或 custom。不会自动切换服务、地区或模型。
+    "provider": "deepseek",
+    // 开启前请在服务商控制台确认账号可用的模型 ID，示例不保证可用。
+    "model": "deepseek-flash",
+    // 三个预设必须留空。custom 填完整的 OpenAI Chat Completions 兼容地址，以 /chat/completions 结尾。
+    // 只允许 HTTPS，唯有 127.0.0.1 或 [::1] 可用 HTTP。禁止用户名、密码、查询串、片段及重定向。
+    "endpoint": "",
+    // 单次请求超时，3000–60000 毫秒，不自动重试。
+    "timeoutMs": 60000
+  }
+
+  // 密钥：在服务商控制台创建 API 密钥，切勿写入此文件、端点地址、主题或配对框。
+  // 仅 deepseek 预设优先读取启动助手的进程环境变量 DEEPSEEK_API_KEY；更改环境变量后需重启助手。
+  // 未设置时以及其他服务均使用 macOS 钥匙串。远端缺密钥不请求；本机服务无密钥时不附鉴权。
+  // 打开“钥匙串访问”，选择“登录”钥匙串，文件 → 新建密码项目，创建通用密码：
+  // 钥匙串项目名称（服务）填 Glassify Lyrics，账户名称填下方对应账户，密码填 API 密钥。
+  // 账户格式为 provider@接口来源（协议、主机及非默认端口，不含路径或末尾斜杠）。
+  //
+  // 替换示例：任选一行替换上面整个 "online": { ... }，去掉该行开头的 //，确认后再把 enabled 改为 true。
+  //
+  // DeepSeek：https://api.deepseek.com/chat/completions （https://api-docs.deepseek.com/）
+  // 账户 deepseek@https://api.deepseek.com
+  // "online": { "enabled": false, "provider": "deepseek", "model": "deepseek-flash", "endpoint": "", "timeoutMs": 60000 }
+  //
+  // OpenAI：https://api.openai.com/v1/chat/completions （https://platform.openai.com/docs/api-reference/chat/create）
+  // 账户 openai@https://api.openai.com
+  // "online": { "enabled": false, "provider": "openai", "model": "gpt-4o-mini", "endpoint": "", "timeoutMs": 60000 }
+  //
+  // 阿里云百炼（北京）：https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions
+  // https://help.aliyun.com/zh/model-studio/compatibility-of-openai-with-dashscope ，专属域名请用 custom。
+  // 账户 qwen@https://dashscope.aliyuncs.com
+  // "online": { "enabled": false, "provider": "qwen", "model": "qwen-plus", "endpoint": "", "timeoutMs": 60000 }
+  //
+  // 自定义：以下为本机兼容服务示例，需自行启动服务并填写已安装的模型 ID。
+  // 账户 custom@http://127.0.0.1:11434
+  // "online": { "enabled": false, "provider": "custom", "model": "qwen2.5:7b", "endpoint": "http://127.0.0.1:11434/v1/chat/completions", "timeoutMs": 60000 }
+}

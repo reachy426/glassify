@@ -20,6 +20,8 @@ Effects work with any palette. In Standard and Blur, dark palettes dim when Spot
 
 ## Fonts and lyrics
 
+Under **Appearance → Lyrics**, choose **Fullscreen Lyrics** or **Sidebar Lyrics** to set line spacing independently. Each remembers **Default (0.6em)**, **Medium (0.3em)** or **Compact (0.25em)**. Instrumental breaks keep their original spacing.
+
 Select a section under **Appearance → Fonts**, then a font. **Reset to Default** resets just that section.
 
 - **Interface / Lyrics** have independent settings for English, Simplified Chinese, Traditional Chinese and Japanese. For a consistent regional family, try Sarasa UI SC, TC and J.
@@ -28,9 +30,24 @@ Select a section under **Appearance → Fonts**, then a font. **Reset to Default
 - Lyrics still detect kana and distinguish Simplified and Traditional Chinese. The default first choices are Songti SC for Chinese, GenRyuMin2 JP for Japanese and the system UI font for English.
 - Choose **Geist** for the English interface, titles or English lyrics. **Times & Track Numbers** also offers **Geist Mono**.
 - For [IBM Plex](https://github.com/IBM/plex), choose Sans SC, TC or JP in the corresponding language menu. The other families, including Mono and Math, are under English, titles and track numbers.
-- Fullscreen lyrics use one size and weight 700. Past lines use Spotify’s default opacity, the current line 100%, and upcoming lines 96%. Scrolling keeps these levels. Select **Sync** to resume following the song.
+- Fullscreen original lines use one size and weight 700. Past lines use Spotify’s default opacity, the current line 100%, and upcoming lines 96%. Scrolling keeps these levels. Select **Sync** to resume following the song.
 
 Fonts must be installed locally. If a selection looks unchanged, check the family name and weight, then restart Spotify. See [adding a font](INSTALL.md#add-fonts-and-palettes) or [using New York on macOS](INSTALL.md#new-york).
+
+### Chinese translation in fullscreen
+
+The optional companion requires macOS, Node.js 20+ and npm. By default it shows Chinese below Japanese and Korean lines at 25% of the original size, using the selected Chinese lyrics font at weight 500. It prefers Chinese already displayed by Spotify, then saved translations, then optional online translation for missing lines. Short lines may be misidentified. The sidebar and regular lyrics are unchanged.
+
+The companion saves successful model translations and source fingerprints in `~/Library/Application Support/Glassify/Translations/<track ID>.json`. The track ID stays local. Saved lines work offline, even after restarting. **Test Translation…** shows the counts by source. Delete a song's file to discard its translations; translating it again may incur charges.
+
+Online translation combines missing lines in song order into one numbered text request. Repeated lines share a translation. Longer songs split at 160 lines or 6,000 characters per request; lines loaded later may require another request. The model never receives timestamps. Spotify still controls playback and highlighting.
+
+1. From the repository root, run `cd companion`, then `npm ci --ignore-scripts` once and `npm start`. Leave it running in the foreground. `Ctrl+C` stops it; it won’t restart automatically.
+2. In a second terminal in the same `companion` directory, run `npm run pair`. Choose **Appearance → Lyrics → Chinese Translation** and paste the copied pairing token, not an API key. Spotify must allow access to `127.0.0.1:43827`.
+3. **Open Translation Settings…** opens `~/Library/Application Support/Glassify/translation.jsonc`. Edit the languages or layout, save, then toggle translation off and on to reload.
+4. **Test Translation…** checks the connection and shows the switch, online mode and fullscreen translation counts without calling a model. In `excludeLanguages`, uncomment a code to skip it, comment it out to allow it: Korean `ko`, Japanese `ja`, English `en`, French `fr`. English and French are skipped by default.
+
+**Online translation is off by default.** Original lines go to the local companion. Only set `online.enabled` to `true` if you may share eligible lines with the configured service and accept possible charges. Check model availability first. The DeepSeek preset (`deepseek-flash`) checks the companion’s `DEEPSEEK_API_KEY` environment variable first, then macOS Keychain. In Keychain Access, add a password named `Glassify Lyrics` with account `deepseek@https://api.deepseek.com` and the API key as its password. Never put keys in the settings file. See the [provider examples](companion/translation.example.jsonc) for other accounts.
 
 ## Player and library
 

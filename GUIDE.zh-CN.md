@@ -20,6 +20,8 @@
 
 ## 字体与歌词
 
+在 **Appearance → Lyrics** 下选择 **Fullscreen Lyrics**（全屏歌词）或 **Sidebar Lyrics**（右栏歌词）设置行距。两处独立保存 **Default (0.6em)**、**Medium (0.3em)** 或 **Compact (0.25em)**，间奏保留原生留白。
+
 在 **Appearance → Fonts** 中选择使用区域，再选择字体。**Reset to Default** 只重置该区域。
 
 - **Interface / Lyrics**：界面和歌词的英文、简体、繁体、日文可以分别设置。想让中日文字形风格接近，可以分别试用 Sarasa UI SC、TC、J。
@@ -28,9 +30,24 @@
 - 歌词会识别假名和简繁用字。中文默认优先使用 Songti SC，日文优先使用 GenRyuMin2 JP，英文使用系统界面字体。
 - 英文界面、标题和英文歌词可选 **Geist**。时间和曲目序号（**Times & Track Numbers**）还可选 **Geist Mono**。
 - [IBM Plex](https://github.com/IBM/plex) 的 Sans SC、TC、JP 分别在简中、繁中、日文菜单中。其他字族（含 Mono 和 Math）可在英文界面、英文歌词、标题、时间和曲目序号中选择。
-- 全屏歌词统一字号，字重 700。已唱歌词使用 Spotify 默认不透明度，当前句为 100%，未唱为 96%，手动滚动时保持不变。点击 **Sync** 恢复跟唱。
+- 全屏歌词原文统一字号，字重 700。已唱歌词使用 Spotify 默认不透明度，当前句为 100%，未唱为 96%，手动滚动时保持不变。点击 **Sync** 恢复跟唱。
 
 字体需安装在本机。选中后看不到变化时，先核对字体家族名和字重，再重启 Spotify。未列出的字体见[添加方法](INSTALL.md#添加字体和配色)。macOS 用户也可[启用 New York](INSTALL.md#new-york)。
+
+### 全屏歌词中文翻译
+
+可选的本机助手仅支持 macOS，需要 Node.js 20 以上（含 20）和 npm。默认在日、韩语原文下以原文字号的 25% 显示中文，跟随所选中文歌词字体，字重 500。逐句优先采用 Spotify 已显示的中文，再查本机存档，最后才按设置联网补译缺句。短句可能识别不准。普通歌词和右栏不变。
+
+助手将成功的模型译文和原文指纹保存在 `~/Library/Application Support/Glassify/Translations/<曲目 ID>.json`，曲目 ID 不发给模型。重启后或关闭联网时仍能复用。**Test Translation…** 显示各来源的行数。删除某首歌的文件即可清除对应存档，重新补译可能产生费用。
+
+联网时按原曲顺序合并缺句，以编号纯文本一次发送，重复句只译一次。每次最多 160 句或 6000 字符，超出时分段；之后才加载的歌词可能需要另发请求。时间标签不发送给模型，播放和高亮仍由 Spotify 控制。
+
+1. 在仓库根目录运行 `cd companion`，首次运行 `npm ci --ignore-scripts`，再用 `npm start` 启动助手。保持前台运行，按 `Ctrl+C` 停止，不会自动重启。
+2. 另开终端进入同一 `companion` 目录，运行 `npm run pair`。勾选 **Appearance → Lyrics → Chinese Translation**，按提示粘贴刚复制的配对令牌，不要粘贴 API 密钥。Spotify 需要能访问 `127.0.0.1:43827`。
+3. 点击 **Open Translation Settings…** 打开 `~/Library/Application Support/Glassify/translation.jsonc`。修改语种或排版后保存，关掉再打开翻译开关即可重读。
+4. **Test Translation…** 检查连接、开关、联网状态和全屏译文行数，不调用模型。`excludeLanguages` 中保留代码表示跳过，在行首加 `//` 表示允许翻译：韩文 `ko`、日文 `ja`、英文 `en`、法文 `fr`。默认跳过英文和法文。
+
+**默认不联网补译。** 原文会传给本机助手。仅在有权将符合条件的原文发给指定服务、接受可能的费用并确认模型可用后，才将 `online.enabled` 改为 `true`。DeepSeek 预设（`deepseek-flash`）优先读取助手进程的环境变量 `DEEPSEEK_API_KEY`，其次查找 macOS 钥匙串。可在“钥匙串访问”中新建密码项目，名称填 `Glassify Lyrics`，账户填 `deepseek@https://api.deepseek.com`，密码填 API 密钥。不要把密钥写入设置文件。其他服务见[配置示例](companion/translation.example.jsonc)。
 
 ## 播放栏与资料库
 

@@ -132,6 +132,21 @@ html {
   }
 }
 
+/* Leave native spacing intact before instrumental breaks. */
+:root[data-glass-fullscreen-spacing="medium"] :is(#lyrics-cinema, .over-cinema-scroll, [style*="--cinema-mode-bg-color-from"]),
+:root[data-glass-sidebar-spacing="medium"] [data-testid="lyrics-npv-section"] {
+  .MFEBmMwUCW5Qmg8VwGim:not(.JraMqx9ZQax6C3ZIaMn2):not(:has(+ .JraMqx9ZQax6C3ZIaMn2)) {
+    margin-bottom: 0.3em;
+  }
+}
+
+:root[data-glass-fullscreen-spacing="compact"] :is(#lyrics-cinema, .over-cinema-scroll, [style*="--cinema-mode-bg-color-from"]),
+:root[data-glass-sidebar-spacing="compact"] [data-testid="lyrics-npv-section"] {
+  .MFEBmMwUCW5Qmg8VwGim:not(.JraMqx9ZQax6C3ZIaMn2):not(:has(+ .JraMqx9ZQax6C3ZIaMn2)) {
+    margin-bottom: 0.25em;
+  }
+}
+
 /* Cinema can mount lyrics beside the scroll pane. Skip empty timing rows. */
 :is(#lyrics-cinema, .over-cinema-scroll, [style*="--cinema-mode-bg-color-from"]) .MFEBmMwUCW5Qmg8VwGim {
   &:not(.JraMqx9ZQax6C3ZIaMn2) {
@@ -144,6 +159,55 @@ html {
     &.tixQoLB1xUrPglVJ91J4 {
       opacity: 0.96;
     }
+  }
+}
+
+.MFEBmMwUCW5Qmg8VwGim {
+  & > :is([data-glass-translation], [data-glass-native-translation]) {
+    font-family: var(--lyric-chinese), sans-serif;
+    font-size: var(--glass-translation-size);
+    font-weight: var(--glass-translation-weight);
+    opacity: var(--glass-translation-opacity);
+    text-align: var(--glass-translation-align);
+    margin: var(--glass-translation-gap) 0 0;
+    line-height: var(--glass-translation-height);
+    letter-spacing: var(--glass-translation-tracking);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    pointer-events: none;
+  }
+  & > .ULuul4Syvtoi_fq4QdBs:has(~ [data-glass-translation]) {
+    display: none;
+  }
+}
+
+.glass-lyrics-pair {
+  display: grid;
+  gap: 16px;
+  max-width: 24rem;
+  line-height: 1.5;
+
+  & input {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    margin-top: 12px;
+    padding: 10px 12px;
+    border: 1px solid currentColor;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+  }
+
+  & button {
+    justify-self: end;
+    padding: 10px 24px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--spice-text);
+    color: var(--spice-main);
+    font-weight: 700;
+    cursor: pointer;
   }
 }
 

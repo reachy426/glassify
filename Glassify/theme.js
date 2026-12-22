@@ -122,7 +122,12 @@
     function attach(root) {
       if (mounted.has(root)) return;
       if (!root.matches(lyricRoots) && root.parentElement.closest(`${lyricRoots}, ${lyricColors}`)) return;
-      mounted.set(root, watchLyricLanguage(root));
+      const stopLanguage = watchLyricLanguage(root);
+      const stopTranslation = translations.mount(root);
+      mounted.set(root, () => {
+        stopLanguage();
+        stopTranslation?.();
+      });
     }
     function observePanels() {
       observer.disconnect();
@@ -220,6 +225,7 @@
     // A word can move between blocks or disappear before the observer runs.
     // Count its final owner once, even when both removal and insertion were reported.
     function visit(text) {
+      if (text.parentElement?.hasAttribute("data-glass-translation")) return;
       const old = owners.get(text);
       const line = root.contains(text) && /\S/.test(text.data) ? block(text.parentElement) : null;
       if (old && old !== line) {
@@ -621,6 +627,455 @@
     return new Branch("Fonts", menus);
   }
 
+  // Only the local companion can open the settings file or use model credentials.
+  function createLyricTranslation() {
+    const key = "glassify:lyrics:translation";
+    const pairing = "glassify:lyrics:pairing";
+    const roots = new Set();
+    const panels = new Map();
+    const visibility = new ResizeObserver(entries => {
+      for (const { target } of entries) syncPanel(target);
+    });
+    const rowSelector = ".MFEBmMwUCW5Qmg8VwGim:not(.JraMqx9ZQax6C3ZIaMn2)";
+    const original = ".tUO1WBVA3vpkKoCsTCU_";
+    const native = ".ULuul4Syvtoi_fq4QdBs";
+    const generated = "[data-glass-translation]";
+    const translated = "[data-glass-native-translation]";
+    const sidebar = '[data-testid="lyrics-npv-section"]';
+    const cinema = '#lyrics-cinema, .over-cinema-scroll, [style*="--cinema-mode-bg-color-from"]';
+    let enabled = localStorage.getItem(key) === "on";
+    let choice, current, connecting = false;
+    const track = () => Spicetify.Player.data?.item?.uri;
+    const notify = message => Spicetify.showNotification(message, true);
+
+    async function call(action, data, signal, token = localStorage.getItem(pairing)) {
+      const health = action === "health";
+      const timeout = AbortSignal.timeout(action === "translate" ? 65000 : 10000);
+      const response = await fetch(`http://127.0.0.1:43827/v1/${action}`, {
+        method: health ? "GET" : "POST",
+        headers: health ? { "X-Glassify": "1" } : { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: health ? undefined : JSON.stringify(data),
+        credentials: "omit", redirect: "error", targetAddressSpace: "loopback",
+        signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+      });
+      const result = await response.json();
+      if (response.status === 401) localStorage.removeItem(pairing);
+      if (!response.ok) throw new Error(result.code);
+      return result;
+    }
+
+    function report(error) {
+      const messages = {
+        PAIR: "Pair again with npm run pair in companion.",
+        CONFIG_INVALID: "Check translation.jsonc in Open Translation Settings…",
+        SETTINGS_CHANGED: "Settings changed. Turn Chinese Translation off and on again.",
+        OPEN_FAILED: "Could not open translation.jsonc. Restart the companion.",
+        MISSING_KEY: "Set the provider key in the companion environment or Keychain.",
+        PROVIDER_AUTH: "Check the model API key.",
+        PROVIDER_ERROR: "Check the model and endpoint in translation.jsonc.",
+        RATE_LIMIT: "Translation request limit reached.",
+        INVALID_RESPONSE: "The model returned an invalid translation.",
+        TIMEOUT: "Translation timed out.",
+        ARCHIVE_ERROR: "无法读写 Translations 目录中的歌曲存档，已暂停补译以免重复计费。",
+        UPDATE_HELPER: "请在 companion 目录停止旧助手并重新运行 npm start，以启用整曲翻译。",
+      };
+      notify(`Glassify Lyrics: ${messages[error.message] ?? "Run npm start in companion and allow local connections."}`);
+    }
+
+    function pair(action) {
+      const form = document.createElement("form");
+      form.className = "glass-lyrics-pair";
+      const label = document.createElement("label");
+      label.textContent = "Run npm run pair in the companion folder. Paste the local pairing token, not your API key.";
+      const input = document.createElement("input");
+      input.type = "password";
+      input.autocomplete = "off";
+      input.required = true;
+      input.pattern = "[A-Za-z0-9_\\-]{43}";
+      input.placeholder = "Pairing token";
+      label.append(input);
+      const submit = document.createElement("button");
+      submit.textContent = "Pair";
+      form.append(label, submit);
+      form.onsubmit = event => {
+        event.preventDefault();
+        const token = input.value;
+        input.value = "";
+        Spicetify.PopupModal.hide();
+        connect(action, token);
+      };
+      Spicetify.PopupModal.display({ title: "Pair Glassify Lyrics", content: form });
+    }
+
+    async function connect(action, token = localStorage.getItem(pairing)) {
+      if (connecting) return;
+      connecting = true;
+      try {
+        if (!(await call("health")).ok) throw new Error("Unavailable");
+        if (!token) return pair(action);
+        const result = await call(action, {}, null, token);
+        localStorage.setItem(pairing, token);
+        if (action === "settings") {
+          enabled = true;
+          choice.setState(true);
+          localStorage.setItem(key, "on");
+          for (const root of panels.keys()) observePanel(root);
+          if (!result.songLimits) report(new Error("UPDATE_HELPER"));
+          else Spicetify.showNotification(`中文翻译已开启 · ${result.preferNative ? "Spotify 原译 → " : ""}本机存档${result.onlineEnabled ? ` → ${result.provider}` : "（离线）"}`);
+        }
+      } catch (error) {
+        report(error);
+      } finally {
+        connecting = false;
+      }
+    }
+
+    function toggle() {
+      if (!enabled) return connect("settings");
+      enabled = false;
+      choice.setState(false);
+      localStorage.removeItem(key);
+      visibility.disconnect();
+      for (const observer of panels.values()) observer?.disconnect();
+      stopSession();
+      roots.clear();
+    }
+
+    function clear(root) {
+      root.querySelectorAll(generated).forEach(node => node.remove());
+      root.querySelectorAll(translated).forEach(node => node.removeAttribute("data-glass-native-translation"));
+      for (const name of ["size", "weight", "opacity", "align", "gap", "height", "tracking"]) {
+        root.style.removeProperty(`--glass-translation-${name}`);
+      }
+    }
+
+    function stopSession() {
+      if (!current) return;
+      current.observer.disconnect();
+      current.abort.abort();
+      clearTimeout(current.timer);
+      Spicetify.Player.removeEventListener("songchange", changeTrack);
+      document.removeEventListener("visibilitychange", schedule);
+      current = null;
+      roots.forEach(clear);
+    }
+
+    function changeTrack() {
+      if (track() === current.uri) return;
+      // Spotify can report the new track before replacing the old lyric rows.
+      const stale = current.seen;
+      for (const root of roots) {
+        for (const node of root.querySelectorAll(original)) {
+          if (current.stale?.get(node) === node.textContent.trim().normalize()) stale.set(node, current.stale.get(node));
+        }
+      }
+      stopSession();
+      startSession(stale);
+    }
+
+    function schedule() {
+      if (!current || current.timer || document.hidden) return;
+      if (current.running) {
+        current.dirty = true;
+        return;
+      }
+      const session = current;
+      session.timer = setTimeout(() => {
+        session.timer = 0;
+        run(session);
+      }, 0);
+    }
+
+    function observe(root) {
+      current.observer.observe(root, { childList: true, subtree: true, characterData: true, attributeFilter: ["lang"] });
+    }
+
+    function startSession(stale) {
+      const observer = new MutationObserver(records => {
+        for (const record of records) {
+          if (record.type === "childList" && !record.removedNodes.length &&
+              record.addedNodes.length === 1 && record.addedNodes[0].matches?.(generated)) continue;
+          // Do not leave a previous translation attached to a recycled Spotify row
+          // while another request is pending.
+          const parent = record.target.nodeType === 3 ? record.target.parentElement : record.target;
+          const row = parent?.closest(rowSelector);
+          if (row && current.running) {
+            const source = row.querySelector(original);
+            const alt = row.querySelector(native);
+            if (!source || current.seen.get(source) !== source.textContent.trim().normalize() ||
+                (current.settings?.preferNative && hasChinese(alt))) display(row, alt, null);
+          }
+          schedule();
+        }
+      });
+      current = {
+        uri: track(), id: crypto.randomUUID(), abort: new AbortController(), observer,
+        seen: new WeakMap(), stale, results: new Map(), misses: new Map(), readyAt: 0,
+      };
+      roots.forEach(observe);
+      Spicetify.Player.addEventListener("songchange", changeTrack);
+      document.addEventListener("visibilitychange", schedule);
+      schedule();
+    }
+
+    // Spotify keeps an empty, hidden #lyrics-cinema mounted even when the
+    // actual rows live in a separate panel. Only visible panels own a session.
+    function syncPanel(root) {
+      if (!enabled || !panels.has(root)) return;
+      const visible = root.isConnected && root.checkVisibility() && root.closest(cinema);
+      if (!visible) return detach(root);
+      if (roots.has(root)) return;
+      for (const parent of roots) if (parent.contains(root)) return;
+      roots.add(root);
+      if (current) {
+        observe(root);
+        schedule();
+      } else startSession();
+    }
+
+    function detach(root) {
+      if (!roots.delete(root)) return;
+      clear(root);
+      if (!roots.size) return stopSession();
+      current.observer.disconnect();
+      roots.forEach(observe);
+      schedule();
+    }
+
+    function observePanel(root) {
+      visibility.observe(root);
+      // Spotify applies the cinema background to the parent after first layout
+      // without resizing the lyric grid. Watch that parent, not the document.
+      panels.get(root)?.observe(root.parentElement, { attributeFilter: ["style"] });
+    }
+
+    function mount(root) {
+      if (root.closest(sidebar) || !(root.matches(lyricColors) || root.closest(cinema))) return;
+      const parentStyle = root.matches(lyricColors) ? new MutationObserver(() => syncPanel(root)) : null;
+      panels.set(root, parentStyle);
+      if (enabled) observePanel(root);
+      return () => {
+        parentStyle?.disconnect();
+        panels.delete(root);
+        visibility.unobserve(root);
+        detach(root);
+      };
+    }
+
+    function styleRoot(root, style) {
+      const css = root.style;
+      css.setProperty("--glass-translation-size", `${style.sizeEm}em`);
+      css.setProperty("--glass-translation-weight", style.weight);
+      css.setProperty("--glass-translation-opacity", style.opacity);
+      css.setProperty("--glass-translation-align", style.align);
+      css.setProperty("--glass-translation-gap", `${style.gapEm}em`);
+      css.setProperty("--glass-translation-height", style.lineHeight);
+      css.setProperty("--glass-translation-tracking", `${style.letterSpacingEm}em`);
+    }
+
+    function hasChinese(node) {
+      if (!node?.textContent.trim()) return false;
+      if (node.lang) return /^zh(?:-|$)/i.test(node.lang);
+      const text = node.textContent;
+      return /\p{Script=Han}/u.test(text) && !kana.test(text) && !/\p{Script=Hangul}/u.test(text);
+    }
+
+    function display(row, alt, result) {
+      alt?.toggleAttribute("data-glass-native-translation", result === true);
+      let node = row.querySelector(generated);
+      if (!result?.text) return node?.remove();
+      if (!node) {
+        node = document.createElement("div");
+        node.dataset.glassTranslation = result.archived ? "archive" : "online";
+        node.lang = "zh-Hans";
+        node.dir = "ltr";
+      }
+      if (node.textContent !== result.text) node.textContent = result.text;
+      if (!node.parentNode) row.append(node);
+    }
+
+    // Re-read the live rows before applying a completed batch. No retained DOM
+    // references across requests, and duplicate choruses share one result.
+    function collect(session) {
+      const { settings, results } = session;
+      const pending = new Map();
+      for (const root of roots) {
+        if (!root.isConnected || !root.checkVisibility({ visibilityProperty: true })) continue;
+        if (!root.style.getPropertyValue("--glass-translation-size")) styleRoot(root, settings.style);
+        for (const row of root.querySelectorAll(rowSelector)) {
+          if (row.closest(sidebar)) continue;
+          const source = row.querySelector(original);
+          const alt = row.querySelector(native);
+          const text = source?.textContent.trim().normalize();
+          if (!text || text.length > settings.songLimits.chars || !/\p{Letter}/u.test(text) || session.stale?.get(source) === text) {
+            display(row, alt, null);
+            continue;
+          }
+          session.seen.set(source, text);
+          const nativeAvailable = settings.preferNative && hasChinese(alt);
+          const lang = (source.lang || row.lang).toLowerCase().match(/^[a-z]{2}(?=-|$)/)?.[0] ?? "";
+          const key = `${nativeAvailable}:${lang}:${text}`;
+          display(row, alt, results.get(key));
+          if (results.has(key) || pending.has(key)) continue;
+          const detected = session.misses.get(key);
+          if (detected && session.providerFailed) continue;
+          pending.set(key, { key, nativeAvailable, lang: detected ?? lang, text, online: !!detected });
+        }
+      }
+      return [...pending.values()];
+    }
+
+    async function run(session) {
+      if (session !== current || session.running || document.hidden) return;
+      if (track() !== session.uri) return changeTrack();
+      if (!session.uri?.startsWith("spotify:track:") || session.failed) return;
+      if (![...roots].some(root => root.querySelector(rowSelector))) return;
+      session.running = true;
+      const { signal } = session.abort;
+      try {
+        if (!session.settings) {
+          const permission = await navigator.permissions?.query({ name: "loopback-network" }).catch(() => null);
+          if (permission && permission.state !== "granted") throw new Error("Permission denied");
+          if (!localStorage.getItem(pairing) || signal.aborted) return;
+          session.settings = await call("settings", {}, signal);
+          if (!session.settings.songLimits) throw new Error("UPDATE_HELPER");
+        }
+        while (!signal.aborted && session.uri === track() && !document.hidden) {
+          session.dirty = false;
+          const pending = collect(session);
+          if (!pending.length) return;
+          // Finish all local lookups before packing only eligible misses in song order.
+          const online = pending.every(line => line.online);
+          if (online && performance.now() < session.readyAt) {
+            session.timer = setTimeout(() => {
+              session.timer = 0;
+              schedule();
+            }, session.readyAt - performance.now());
+            return;
+          }
+          const batch = [];
+          let size = 0;
+          const { songLimits } = session.settings;
+          const candidates = online ? pending : pending.filter(line => !line.online);
+          for (const { key, text, lang, nativeAvailable } of candidates) {
+            size += text.length;
+            if (size > songLimits.chars || batch.length === songLimits.lines) break;
+            const id = batch.length + 1;
+            batch.push({ id, text, lang, nativeAvailable });
+            session.results.set(key, null);
+          }
+          let result;
+          try {
+            result = await call("translate", {
+              revision: session.settings.revision, session: session.id, lines: batch,
+              trackId: session.uri.slice("spotify:track:".length), archiveOnly: !online,
+            }, signal);
+          } catch (error) {
+            if (signal.aborted) return;
+            if (!online || !["MISSING_KEY", "PROVIDER_AUTH", "RATE_LIMIT", "PROVIDER_ERROR", "INVALID_RESPONSE", "TIMEOUT"].includes(error.message)) {
+              throw error;
+            }
+            session.providerFailed = true;
+            report(error);
+            continue;
+          }
+          if (signal.aborted) return;
+          for (const id of result.nativeIds) session.results.set(candidates[id - 1].key, true);
+          for (const item of result.translations) session.results.set(candidates[item.id - 1].key, item);
+          if (!online && result.missing.length) {
+            // Allow late Spotify rows/alternatives to settle before a paid request.
+            session.readyAt = performance.now() + 600;
+            for (const { id, lang } of result.missing) {
+              const key = candidates[id - 1].key;
+              session.misses.set(key, lang);
+              session.results.delete(key);
+            }
+          }
+        }
+      } catch (error) {
+        if (!signal.aborted) {
+          session.failed = true;
+          roots.forEach(clear);
+          report(error);
+        }
+      } finally {
+        session.running = false;
+        if (!signal.aborted && session.dirty) schedule();
+      }
+    }
+
+    async function testTranslation() {
+      const content = document.createElement("div");
+      content.setAttribute("role", "status");
+      content.style.lineHeight = "1.6";
+      const add = text => {
+        const line = document.createElement("p");
+        line.textContent = text;
+        content.append(line);
+      };
+      add(`全屏中文翻译：${enabled ? "已开启" : "已关闭"}`);
+      const progress = document.createElement("p");
+      progress.textContent = "正在连接本机助手…";
+      content.append(progress);
+      Spicetify.PopupModal.display({ title: "翻译自检", content });
+      try {
+        if (!(await call("health")).ok) throw new Error("Unavailable");
+        if (!localStorage.getItem(pairing)) {
+          add("助手在线，尚未配对。请点击 Chinese Translation，按提示运行 npm run pair。");
+          return;
+        }
+        const settings = await call("settings", {});
+        add("本机助手：连接和配对正常");
+        add(`原生中文：${settings.preferNative ? "优先" : "不使用"} · 联网补译：${settings.onlineEnabled ? settings.provider : "关闭"}`);
+        // Existing companions can classify these samples locally. Never send a
+        // sample if the current revision would route native lines to a model.
+        if (settings.preferNative) {
+          const samples = [["ko", "비가 그쳤어요", "韩文"], ["ja", "雨がやんだ", "日文"],
+            ["en", "The rain has stopped", "英文"], ["fr", "La pluie a cessé", "法文"]];
+          const { nativeIds } = await call("translate", {
+            revision: settings.revision, session: current?.id ?? crypto.randomUUID(), archiveOnly: true,
+            lines: samples.map(([lang, text], i) => ({ id: i + 1, lang, text, nativeAvailable: true })),
+          });
+          add(samples.map(([, , label], i) => `${label}：${nativeIds.includes(i + 1) ? "允许" : "跳过"}`).join(" · "));
+        }
+        if (!settings.songLimits) add("助手版本不支持整曲翻译，请停止旧助手并重新运行 npm start。");
+        let total = 0, reused = 0, archived = 0, added = 0;
+        for (const root of roots) {
+          if (!root.checkVisibility({ visibilityProperty: true })) continue;
+          for (const row of root.querySelectorAll(rowSelector)) {
+            if (!row.querySelector(original) || row.closest(sidebar)) continue;
+            total++;
+            if (row.querySelector(translated)) reused++;
+            const translation = row.querySelector(generated);
+            if (translation?.dataset.glassTranslation === "archive") archived++;
+            else if (translation) added++;
+          }
+        }
+        add(total ? `当前全屏：原文 ${total} 行，已采用原译 ${reused} 行，存档 ${archived} 行，联网补译 ${added} 行。` : "未检测到全屏歌词。请打开有歌词的歌曲并进入全屏。");
+        if (current?.failed || current?.settings && current.settings.revision !== settings.revision) {
+          add("当前会话已中断或配置已更改，请关闭再开启 Chinese Translation。");
+        } else if (!settings.onlineEnabled) {
+          add("联网已关闭。没有原译或存档时保留原文。需要补译请在设置中将 online.enabled 改为 true，保存后重新开启翻译。");
+        }
+        add("本次自检不调用模型，不验证 API 密钥。");
+      } catch (error) {
+        if (error.message === "PAIR") add("配对已失效，请重新运行 npm run pair 并配对。");
+        else if (error.message === "CONFIG_INVALID") add("配置无效，请打开 Open Translation Settings… 修正。");
+        else if (error.message === "RATE_LIMIT") add("助手正在处理歌词，请稍后再试。");
+        else add("无法完成自检。请确认 companion 中的 npm start 正在运行，且 Spotify 允许本机连接。");
+      } finally {
+        progress.remove();
+      }
+    }
+
+    function menu(Menu, Choice) {
+      choice = new Choice("Chinese Translation", enabled, toggle);
+      return [choice, new Menu.Item("Open Translation Settings…", false, () => connect("open-settings")),
+        new Menu.Item("Test Translation…", false, testTranslation)];
+    }
+    return { mount, menu };
+  }
+
   function setupAppearance() {
     const base = (globalThis.Spicetify?.Config?.color_scheme || "Glass-dark").toLowerCase();
     const key = base === "glass-dark" ? "glassify:appearance" : `glassify:appearance:${base}`;
@@ -783,6 +1238,36 @@
         });
         effectItems.set(name, item);
       }
+      const spacing = new Map([["default", "Default (0.6em)"], ["medium", "Medium (0.3em)"], ["compact", "Compact (0.25em)"]]);
+      function lyricSpacing(label, area) {
+        const key = `glassify:lyric-spacing:${area}`;
+        const attribute = `data-glass-${area}-spacing`;
+        const saved = localStorage.getItem(key);
+        const selected = spacing.has(saved) ? saved : "default";
+        if (selected !== "default") root.setAttribute(attribute, selected);
+        let current;
+        const options = [];
+        for (const [value, text] of spacing) {
+          const item = new Choice(text, selected === value, () => {
+            if (current === item) return;
+            if (value === "default") {
+              root.removeAttribute(attribute);
+              localStorage.removeItem(key);
+            } else {
+              root.setAttribute(attribute, value);
+              localStorage.setItem(key, value);
+            }
+            current.setState(false);
+            item.setState(true);
+            current = item;
+          });
+          if (selected === value) current = item;
+          options.push(item);
+        }
+        return new Branch(label, options);
+      }
+      const sidebarSpacing = lyricSpacing("Sidebar Lyrics", "sidebar");
+      sidebarSpacing.divider = true;
       new Branch("Appearance", [
         new Branch("Themes", [
           themeChoice("system", "Follow System"),
@@ -793,6 +1278,11 @@
         ]),
         new Branch("Effects", [...effectItems.values()]),
         createFontsMenu(Branch, Choice),
+        new Branch("Lyrics", [
+          lyricSpacing("Fullscreen Lyrics", "fullscreen"),
+          sidebarSpacing,
+          ...translations.menu(Menu, Choice),
+        ]),
       ]).register();
     }
     registerMenu();
@@ -1362,6 +1852,7 @@
     };
   }
 
+  const translations = createLyricTranslation();
   const dynamicRefresh = setupAppearance();
   start();
 })();

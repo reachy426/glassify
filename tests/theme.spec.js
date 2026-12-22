@@ -791,6 +791,7 @@ async function installMenu(page) {
         register() {
           if (this.label !== "Appearance") return;
           const menus = this._render().items;
+          window.lyricsMenu = menus.find((menu) => menu.label === "Lyrics").items;
           window.themes = menus.find((menu) => menu.label === "Themes").items;
           window.choices = window.themes.flatMap((entry) => entry.items ?? entry);
           window.effects = menus.find((menu) => menu.label === "Effects").items;
@@ -1098,6 +1099,324 @@ test("search results center on the window and do not cover playback", async ({ p
     .evaluate((e) => getComputedStyle(e, "::after").backgroundColor);
   expect(dim).toBe("rgba(0, 0, 0, 0.15)");
   await expect(page.locator(".main-topBar-searchBar")).toHaveCSS("color", "rgb(240, 240, 240)");
+});
+
+test("fullscreen and sidebar lyric spacing persist independently and preserve timing gaps", async ({ page }) => {
+  async function load() {
+    await loadAppearance(page);
+    await page.addStyleTag({ content: `
+      .MFEBmMwUCW5Qmg8VwGim { font-size: 20px; margin-bottom: .6em }
+      .MFEBmMwUCW5Qmg8VwGim:has(+ .JraMqx9ZQax6C3ZIaMn2) { margin-bottom: 1.4em }
+    ` });
+    await page.evaluate(() => {
+      const verse = `<div class="MFEBmMwUCW5Qmg8VwGim">First</div>
+        <div class="MFEBmMwUCW5Qmg8VwGim">Second</div><div class="JraMqx9ZQax6C3ZIaMn2"></div>`;
+      document.body.insertAdjacentHTML("beforeend", `<div id="lyrics-cinema">${verse}</div>
+        <aside data-testid="lyrics-npv-section">${verse}</aside><section data-testid="lyrics-container">${verse}</section>`);
+    });
+  }
+  const choose = (label, index) => page.evaluate(([name, i]) => {
+    window.lyricsMenu.find(menu => menu.label === name).items[i].choose();
+  }, [label, index]);
+  async function check(full, side) {
+    const result = await page.evaluate(() => ["Fullscreen Lyrics", "Sidebar Lyrics"].map(name =>
+      window.lyricsMenu.find(menu => menu.label === name).items.flatMap((item, i) => item.checked ? [i] : [])));
+    expect(result).toEqual([[full], [side]]);
+    for (const [selector, index] of [["#lyrics-cinema", full], ['[data-testid="lyrics-npv-section"]', side],
+      ['[data-testid="lyrics-container"]', 0]]) {
+      const lines = page.locator(`${selector} > .MFEBmMwUCW5Qmg8VwGim`);
+      await expect(lines.first()).toHaveCSS("margin-bottom", ["12px", "6px", "5px"][index]);
+      await expect(lines.last()).toHaveCSS("margin-bottom", "28px");
+    }
+  }
+  await load();
+  await check(0, 0);
+  await choose("Fullscreen Lyrics", 1);
+  await choose("Sidebar Lyrics", 2);
+  await check(1, 2);
+  await page.reload();
+  await load();
+  await check(1, 2);
+  await choose("Fullscreen Lyrics", 2);
+  await choose("Sidebar Lyrics", 1);
+  await check(2, 1);
+  await choose("Fullscreen Lyrics", 0);
+  await check(0, 1);
+  await choose("Sidebar Lyrics", 0);
+  await check(0, 0);
+});
+
+const translationRow = (source, translation = "") => `<div class="MFEBmMwUCW5Qmg8VwGim">
+  <div class="tUO1WBVA3vpkKoCsTCU_" lang="en">${source}</div>
+  ${translation ? `<div class="ULuul4Syvtoi_fq4QdBs">${translation}</div>` : ""}
+</div>`;
+const chooseTranslation = page => page.evaluate(() => lyricsMenu.find(item => item.label === "Chinese Translation").choose());
+
+async function translationPage(page, rows, { online = false, base, respond, failed, archive = {} } = {}) {
+  // A private browser context with an intercepted HTTPS document, no Spotify traffic.
+  const origin = "https://glassify.test";
+  await page.route(`${origin}/`, route => route.fulfill({ contentType: "text/html", body: `<!doctype html>${shell}` }));
+  await page.route(`${origin}/spicetify-config.json`, route => route.fulfill({ status: 404 }));
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Browser.setPermission", {
+    permission: { name: "loopback-network" }, setting: "granted", origin,
+    browserContextId: (await cdp.send("Target.getTargetInfo")).targetInfo.browserContextId,
+  });
+  const calls = [];
+  const token = "T".repeat(43);
+  await page.route("http://127.0.0.1:43827/v1/*", async route => {
+    const request = route.request();
+    const name = request.url().split("/").pop();
+    if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: {
+      "access-control-allow-origin": origin, "access-control-allow-headers": "authorization,content-type,x-glassify",
+      "access-control-allow-methods": "POST,GET",
+    } });
+    if (failed) return route.abort();
+    const send = (json, status = 200) => route.fulfill({ json, status, headers: { "access-control-allow-origin": origin } });
+    const data = request.postDataJSON();
+    calls.push({ name, data });
+    if (name === "health") return send({ ok: true });
+    if (request.headers().authorization !== `Bearer ${token}`) return send({ code: "PAIR" }, 401);
+    if (name === "open-settings") return send({ ok: true });
+    if (name === "settings") return send({
+      revision: "test", preferNative: true, onlineEnabled: online, songLimits: { lines: 160, chars: 6000 },
+      style: { sizeEm: 0.25, weight: 500, opacity: 0.7, align: "start", gapEm: -0.05, lineHeight: 1.35, letterSpacingEm: 0 },
+    });
+    const nativeIds = data.lines.filter(line => line.nativeAvailable).map(line => line.id);
+    const eligible = data.lines.filter(line => !line.nativeAvailable);
+    const translations = data.archiveOnly
+      ? eligible.filter(line => archive[line.text]).map(line => ({ id: line.id, text: archive[line.text], archived: true }))
+      : await respond(eligible);
+    const missing = online && data.archiveOnly
+      ? eligible.filter(line => !archive[line.text]).map(({ id, lang }) => ({ id, lang })) : [];
+    return send({ nativeIds, translations, missing });
+  });
+  async function load() {
+    await page.goto(`${origin}/`);
+    await loadAppearance(page, base);
+    await page.addStyleTag({ content: `
+      #lyrics-cinema { width: 560px; padding: 32px; background: var(--spice-main); color: var(--spice-text) }
+      .MFEBmMwUCW5Qmg8VwGim { font-size: 40px; line-height: 1.2; margin-bottom: .6em }
+      .ULuul4Syvtoi_fq4QdBs { font-size: .6em; opacity: .7 }
+    ` });
+    await page.evaluate(html => {
+      Spicetify.Player.data = { item: { uri: "spotify:track:a" } };
+      Spicetify.PopupModal = {
+        display: ({ content }) => {
+          const modal = document.createElement("dialog");
+          modal.append(content);
+          document.body.append(modal);
+          modal.showModal();
+        },
+        hide: () => document.querySelector("dialog").remove(),
+      };
+      Spicetify.showNotification = message => { window.notice = message; };
+      document.body.insertAdjacentHTML("beforeend", `<section id="lyrics-cinema">${html}</section>
+        <aside data-testid="lyrics-npv-section">${html}</aside><section data-testid="lyrics-container">${html}</section>`);
+    }, rows);
+  }
+  await load();
+  return { calls, load, async pair() {
+    await chooseTranslation(page);
+    await page.getByPlaceholder("Pairing token").fill(token);
+    await page.getByRole("button", { name: "Pair", exact: true }).click();
+    await page.waitForFunction(() => lyricsMenu.find(item => item.label === "Chinese Translation").checked);
+  } };
+}
+
+for (const base of ["OLED Black", "Pure White"]) {
+  test(`fullscreen lyrics pair once, resize native Chinese only and restore Spotify in ${base}`, async ({ page }, info) => {
+    const rows = translationRow("The rain has stopped", "雨停了") + translationRow("Light on the water", "水面泛着光") +
+      translationRow("No translation yet");
+    const { calls, load, pair } = await translationPage(page, rows, { base });
+    const translated = page.locator("#lyrics-cinema [data-glass-native-translation]");
+    expect(calls).toEqual([]);
+    await pair();
+    await expect(translated).toHaveText(["雨停了", "水面泛着光"]);
+    await page.evaluate(() => document.documentElement.style.setProperty("--glass-font-lyrics-hans", '"PingFang SC"'));
+    await expect(translated.first()).toHaveCSS("font-family", /^"PingFang SC"/);
+    await expect(translated.first()).toHaveCSS("font-size", "10px");
+    await expect(translated.first()).toHaveCSS("font-weight", "500");
+    await expect(translated.first()).toHaveCSS("margin-top", "-0.5px");
+    await expect(translated.first()).toHaveCSS("line-height", "13.5px");
+    await expect(translated.first()).toHaveCSS("opacity", "0.7");
+    await expect(page.locator("[data-testid] .ULuul4Syvtoi_fq4QdBs").first()).toHaveCSS("font-size", "24px");
+    expect(calls.filter(c => c.name === "translate" && c.data.archiveOnly).flatMap(c => c.data.lines.map(l => l.text)))
+      .toEqual(["The rain has stopped", "Light on the water", "No translation yet"]);
+    const cinema = page.locator("#lyrics-cinema");
+    await expect(cinema).toHaveCSS("background-color", base === "OLED Black" ? "rgb(0, 0, 0)" : "rgb(255, 255, 255)");
+    await cinema.screenshot({ path: info.outputPath("native.png") });
+    await cinema.evaluate(root => {
+      root.style.width = "200px";
+      const line = root.firstElementChild;
+      line.onclick = () => { window.seek = "first"; };
+      line.querySelector(".ULuul4Syvtoi_fq4QdBs").textContent = "雨停了，远处的天空慢慢亮起来，街上的灯也一盏盏熄灭了。";
+    });
+    await expect.poll(() => translated.first().evaluate(el => el.getBoundingClientRect().height)).toBeGreaterThan(13.5);
+    const bounds = await translated.first().boundingBox();
+    await page.mouse.click(bounds.x + 10, bounds.y + 10);
+    expect(await page.evaluate(() => window.seek)).toBe("first");
+    await load();
+    await expect(translated).toHaveCount(2);
+    await chooseTranslation(page);
+    await expect(translated).toHaveCount(0);
+    await expect(page.locator("#lyrics-cinema .ULuul4Syvtoi_fq4QdBs").first()).toHaveCSS("font-size", "24px");
+    await page.evaluate(() => lyricsMenu.find(item => item.label === "Open Translation Settings…").choose());
+    expect(calls.at(-1)).toEqual({ name: "open-settings", data: {} });
+    expect(await page.evaluate(() => lyricsMenu.find(item => item.label === "Chinese Translation").checked)).toBe(false);
+  });
+}
+
+test("fullscreen lyrics send one ordered song after late rows, native translations, archives and repeats", async ({ page }) => {
+  const texts = Array.from({ length: 45 }, (_, i) => `Verse ${i}`);
+  const rows = texts.slice(0, 30).map(text => translationRow(text)).join("") + translationRow("Verse 2") +
+    translationRow("Native", "原译") + translationRow("Saved");
+  const requests = [];
+  const { pair } = await translationPage(page, rows, {
+    online: true, archive: { Saved: "存档" }, respond: lines => {
+      requests.push(lines.map(line => line.text));
+      return lines.map(({ id, text }) => ({ id, text: `译${text}` })).reverse();
+    },
+  });
+  await pair();
+  const root = page.locator("#lyrics-cinema");
+  await expect(root.locator("[data-glass-translation=archive]")).toHaveText("存档");
+  await root.evaluate((el, html) => {
+    el.insertAdjacentHTML("beforeend", html);
+    window.scrollTo(0, 1000);
+  }, texts.slice(30).map(text => translationRow(text)).join(""));
+  await expect(root.locator("[data-glass-translation=online]")).toHaveText(
+    [...texts.slice(0, 30), "Verse 2", ...texts.slice(30)].map(text => `译${text}`));
+  expect(requests).toEqual([texts]);
+});
+
+test("fullscreen lyrics split only at the line or character limit without dropping boundary rows", async ({ page }) => {
+  const texts = Array.from({ length: 160 }, (_, i) => `Line ${i}`);
+  texts.push("A".repeat(3000), "B".repeat(3000), "Final");
+  const requests = [];
+  const { pair } = await translationPage(page, texts.map(text => translationRow(text)).join(""), {
+    online: true, respond: lines => {
+      requests.push(lines.map(line => line.text));
+      return lines.map(({ id }) => ({ id, text: `段${requests.length}句${id}` }));
+    },
+  });
+  await pair();
+  const rendered = page.locator("#lyrics-cinema [data-glass-translation=online]");
+  await expect(rendered).toHaveCount(163);
+  await expect(rendered.nth(159)).toHaveText("段1句160");
+  await expect(rendered.last()).toHaveText("段3句1");
+  expect(requests).toEqual([texts.slice(0, 160), texts.slice(160, 162), ["Final"]]);
+});
+
+test("fullscreen lyrics deduplicate a chorus, replace late translations and ignore a stale track", async ({ page }) => {
+  let release;
+  const delayed = new Promise(resolve => { release = resolve; });
+  const rows = translationRow("<span>Blue </span><span>sky</span>") + translationRow("Blue sky") +
+    translationRow("Clouds above", "天上的云") + translationRow("♪");
+  const { calls, pair } = await translationPage(page, rows, { online: true, respond: async lines => {
+    if (lines[0].text === "Old song") await delayed;
+    return lines.map(({ id, text }) => ({ id, text: text === "Blue sky" ? "蓝天" : text === "New song" ? "新歌" : "旧歌" }));
+  } });
+  await pair();
+  const cinema = page.locator("#lyrics-cinema");
+  const generated = cinema.locator("[data-glass-translation]");
+  await expect(generated).toHaveText(["蓝天", "蓝天"]);
+  expect(calls.filter(c => c.name === "translate" && !c.data.archiveOnly).flatMap(c => c.data.lines.filter(l => !l.nativeAvailable).map(l => l.text)))
+    .toEqual(["Blue sky"]);
+  await expect(page.locator("[data-testid] [data-glass-translation]")).toHaveCount(0);
+  await cinema.locator(".MFEBmMwUCW5Qmg8VwGim").first().evaluate(row => {
+    row.insertAdjacentHTML("beforeend", '<div class="ULuul4Syvtoi_fq4QdBs">晴空</div>');
+  });
+  await expect(cinema.locator("[data-glass-native-translation]")).toHaveText(["晴空", "天上的云"]);
+  await expect(generated).toHaveText(["蓝天"]);
+  await cinema.evaluate((root, html) => { root.innerHTML = html; }, translationRow("Old song"));
+  await expect.poll(() => calls.findLast(c => c.name === "translate" && !c.data.archiveOnly)?.data.lines[0].text).toBe("Old song");
+  await cinema.evaluate(root => {
+    Spicetify.Player.data.item.uri = "spotify:track:b";
+    Spicetify.Player.dispatchEvent(new Event("songchange"));
+    root.querySelector(".tUO1WBVA3vpkKoCsTCU_").textContent = "New song";
+  });
+  release();
+  await expect(generated).toHaveText(["新歌"]);
+  await cinema.evaluate((root, line) => {
+    root.outerHTML = `<section><div class="over-cinema-scroll"></div>
+      <div style="--cinema-mode-bg-color-from:black"><div id="other" style="--lyrics-color-background:black;--lyrics-color-active:white">
+        ${line}</div></div></section>`;
+  }, translationRow("New song"));
+  await expect(page.locator("#other [data-glass-translation]")).toHaveText(["新歌"]);
+  await chooseTranslation(page);
+  await expect(page.locator("[data-glass-translation]")).toHaveCount(0);
+});
+
+test("fullscreen lyrics self-test reports pairing and real row counts without enabling online translation", async ({ page }, info) => {
+  const { pair, calls } = await translationPage(page, translationRow("Blue sky", "蓝天"));
+  const check = () => page.evaluate(() => lyricsMenu.find(item => item.label === "Test Translation…").choose());
+  await check();
+  const modal = page.getByRole("status");
+  await expect(modal).toContainText("尚未配对");
+  await expect(modal).toContainText("已关闭");
+  await page.evaluate(() => Spicetify.PopupModal.hide());
+  await pair();
+  await expect(page.locator("[data-glass-native-translation]")).toHaveCount(1);
+  expect(await page.evaluate(() => window.notice)).toContain("Spotify 原译 → 本机存档");
+  await check();
+  await expect(modal).toContainText("连接和配对正常");
+  await expect(modal).toContainText("已采用原译 1 行");
+  await expect(modal).toContainText("联网补译：关闭");
+  await modal.screenshot({ path: info.outputPath("status.png") });
+  expect(calls.at(-1).data.archiveOnly).toBe(true);
+  expect(calls.at(-1).data.lines.map(line => [line.lang, line.nativeAvailable]))
+    .toEqual([["ko", true], ["ja", true], ["en", true], ["fr", true]]);
+});
+
+test("fullscreen lyrics wait for the visible panel and reconnect after it is hidden", async ({ page }) => {
+  const { pair, calls } = await translationPage(page, "", { archive: { Rain: "雨" } });
+  await page.evaluate(line => {
+    document.querySelector("#lyrics-cinema").hidden = true;
+    document.body.insertAdjacentHTML("beforeend", `<section id="panel">
+      <div style="--lyrics-color-background:black;--lyrics-color-active:white">${line}</div></section>`);
+  }, translationRow("Rain"));
+  await pair();
+  const panel = page.locator("#panel");
+  const archived = panel.locator("[data-glass-translation]");
+  await panel.evaluate(root => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => {
+    root.style.setProperty("--cinema-mode-bg-color-from", "black");
+    resolve();
+  }))));
+  for (let i = 0; i < 2; i++) {
+    await panel.evaluate(root => { root.hidden = false; });
+    await expect(archived).toHaveText(["雨"]);
+    await panel.evaluate(root => { root.hidden = true; });
+    await expect(archived).toHaveCount(0);
+  }
+  expect(calls.filter(c => c.name === "translate")).toHaveLength(2);
+});
+
+test("fullscreen lyrics restore archived lines offline and prefer later Spotify Chinese", async ({ page }) => {
+  const { pair, calls } = await translationPage(page, translationRow("Rain") + translationRow("Sky", "天空"), {
+    archive: { Rain: "雨", Sky: "旧译" },
+  });
+  await pair();
+  const archived = page.locator('#lyrics-cinema [data-glass-translation="archive"]');
+  await expect(archived).toHaveText(["雨"]);
+  await expect(archived).toHaveCSS("font-size", "10px");
+  await expect(archived).toHaveCSS("font-weight", "500");
+  await expect(archived).toHaveCSS("margin-top", "-0.5px");
+  await expect(page.locator("#lyrics-cinema [data-glass-native-translation]")).toHaveText(["天空"]);
+  await archived.evaluate(node => node.parentElement.insertAdjacentHTML("beforeend", '<div class="ULuul4Syvtoi_fq4QdBs">下雨了</div>'));
+  await expect(archived).toHaveCount(0);
+  await expect(page.locator("#lyrics-cinema [data-glass-native-translation]")).toHaveText(["下雨了", "天空"]);
+  expect(calls.some(c => c.name === "translate" && !c.data.archiveOnly)).toBe(false);
+});
+
+test("fullscreen lyrics leave translation unchecked when the companion cannot connect", async ({ page }) => {
+  await translationPage(page, translationRow("Still here", "还在"), { failed: true });
+  await chooseTranslation(page);
+  expect(await page.evaluate(() => window.notice)).toContain("npm start");
+  await page.evaluate(() => lyricsMenu.find(item => item.label === "Test Translation…").choose());
+  await expect(page.getByRole("status")).toContainText("无法完成自检");
+  expect(await page.evaluate(() => lyricsMenu.find(item => item.label === "Chinese Translation").checked)).toBe(false);
+  await expect(page.locator("#lyrics-cinema .ULuul4Syvtoi_fq4QdBs")).toHaveCSS("font-size", "24px");
 });
 
 test("fullscreen lyrics distinguish past, current and upcoming lines without changing the sidebar", async ({ page }) => {
