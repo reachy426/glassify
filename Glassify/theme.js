@@ -117,6 +117,7 @@
 
   // Cinema can mount beside the main view, with its scroller and lyrics in separate branches.
   const mountedLyrics = new Map();
+  let syncMiniRoots;
   function watchLyrics(shell) {
     const selector = `${lyricRoots}, ${lyricColors}`;
     function attach(root) {
@@ -128,6 +129,7 @@
         stopLanguage();
         stopTranslation?.();
       });
+      syncMiniRoots?.();
     }
     function observePanels() {
       observer.disconnect();
@@ -146,6 +148,7 @@
           if (document.body.contains(root)) continue;
           stop();
           mountedLyrics.delete(root);
+          syncMiniRoots?.();
         }
       }
       for (const record of records) {
@@ -163,6 +166,7 @@
       observer.disconnect();
       for (const stop of mountedLyrics.values()) stop();
       mountedLyrics.clear();
+      syncMiniRoots?.();
     };
   }
 
@@ -1582,6 +1586,8 @@
       [data-glass-mini] {
         --ink: var(--spice-text);
         --shade: var(--spice-main);
+        --mini-fade: rgba(var(--spice-rgb-main), .92),
+          rgba(var(--spice-rgb-main), .7) calc(100% - 32px), transparent;
         --text-base: var(--ink);
         --text-subdued: var(--ink);
         --essential-base: var(--ink);
@@ -1594,6 +1600,56 @@
         grid-template: "media" 100% / 100% !important;
         overflow: hidden;
         isolation: isolate;
+      }
+      /* Spotify adds the queue as a sibling of the media and controls. */
+      [data-glass-mini]:has(> .ifkTarfmtxXGT9L5dUWL) {
+        grid-template: "media" 100vmin "extra" minmax(0, 1fr) / 100% !important;
+      }
+      [data-glass-mini]::after,
+      [data-glass-mini] > :is(.glass-mini-lyrics, .glass-mini-caption, .glass-mini-volume,
+        [data-testid="document-pip-hover-element"]) {
+        grid-area: media;
+      }
+      [data-glass-mini] > .ifkTarfmtxXGT9L5dUWL {
+        grid-area: extra;
+        display: block;
+        position: relative;
+        z-index: 3;
+        height: auto;
+        min-height: 0;
+        overflow: hidden;
+        background: var(--spice-main);
+        color: var(--spice-text);
+        --text-subdued: var(--spice-subtext);
+      }
+      [data-glass-mini] .rQqJzjRRsVniwWgNFEtY {
+        display: flex;
+        flex-direction: column;
+        padding: 10px 8px 6px;
+        box-sizing: border-box;
+      }
+      [data-glass-mini] .bV8it1_eiWt4hUBAOBVB {
+        flex: 1;
+        width: 100%;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(var(--spice-rgb-text), .25) transparent;
+        color: var(--spice-subtext);
+      }
+      [data-glass-mini] .bV8it1_eiWt4hUBAOBVB::after { display: none }
+      [data-glass-mini] .ApXacwCrghgt7D_pON1F { color: var(--spice-text) }
+      [data-glass-mini] .lIonJp2gonnPZGgboRRg {
+        flex-shrink: 0;
+        box-sizing: border-box;
+        margin: 0;
+        padding: 7px 8px;
+      }
+      [data-glass-mini] .lIonJp2gonnPZGgboRRg:is(:hover, :focus-within)::before {
+        background: rgba(var(--spice-rgb-text), .09);
+        opacity: 1;
+        border-radius: 6px;
       }
       [data-glass-mini] :is([data-testid="pip-hover-element"], .bZbahvfcpU50g8Bgtnp7),
       [data-glass-mini] .SCaSogBVoxtfQ2MBmVk5,
@@ -1615,14 +1671,10 @@
         content: "";
         position: absolute;
         inset: auto 0 0;
-        height: 36px;
-        width: min(204px, 100vw);
-        margin: auto;
+        height: 112px;
         z-index: 1;
         pointer-events: none;
-        background: linear-gradient(to top, rgba(var(--spice-rgb-main), .72),
-          rgba(var(--spice-rgb-main), .52) 55%, transparent);
-        mask-image: linear-gradient(to right, transparent, black 18%, black 82%, transparent);
+        background: linear-gradient(to top, var(--mini-fade));
       }
       :has(> [data-glass-mini]) > [style*="--mini-player-drag-display"] {
         position: fixed;
@@ -1662,17 +1714,6 @@
         align-items: center;
         gap: 6px !important;
       }
-      [data-glass-mini] [data-testid="document-pip-player-controls"]::before {
-        content: "";
-        position: absolute;
-        inset: -28px 0;
-        z-index: -1;
-        pointer-events: none;
-        background: radial-gradient(circle closest-side,
-          color-mix(in srgb, var(--mini-glow) 78%, transparent),
-          color-mix(in srgb, var(--mini-glow) 60%, transparent) 60%,
-          color-mix(in srgb, var(--mini-glow) 30%, transparent) 80%, transparent);
-      }
       [data-glass-mini] [data-testid="document-pip-player-controls"] > :has(
         [data-testid="control-button-playpause"], [data-testid^="control-button-skip-"]
       ) {
@@ -1699,21 +1740,32 @@
         margin: 0 !important;
         padding: 0 !important;
       }
-      [data-glass-mini] [data-testid="document-pip-player-controls"] button {
-        filter: drop-shadow(0 0 1px #0009) drop-shadow(0 2px 3px #0006);
-      }
       [data-glass-mini] [data-testid="document-pip-player-controls"] button svg {
         width: 16px;
         height: 16px;
+      }
+      [data-glass-mini] [data-testid="control-button-playpause"] {
+        background: var(--ink) !important;
+        border-radius: 50%;
+        color: var(--shade) !important;
+      }
+      [data-glass-mini] [data-testid="control-button-playpause"] :is(span, div, svg) {
+        background: transparent !important;
+        color: var(--shade) !important;
+      }
+      [data-glass-mini] [data-testid="control-button-playpause"] :is(svg, path) {
+        fill: currentColor !important;
       }
       [data-glass-mini] [data-testid="document-pip-player-controls"] > :not(:has(
         [data-testid="control-button-playpause"], [data-testid^="control-button-skip-"], button[aria-checked]:not([role])
       )) { display: none }
       [data-glass-mini] > :has([data-testid="context-item-info-title"]) {
         position: absolute;
-        grid-area: auto;
+        grid-area: media !important;
         inset: auto 8px 36px auto;
         display: flex;
+        justify-content: center;
+        width: 48px;
         align-items: center;
         padding: 0;
         height: 44px;
@@ -1755,8 +1807,7 @@
       .glass-mini-lyrics {
         top: 0;
         padding: 12px 40px 32px;
-        background: linear-gradient(rgba(var(--spice-rgb-main), .92),
-          rgba(var(--spice-rgb-main), .7) calc(100% - 32px), transparent);
+        background: linear-gradient(to bottom, var(--mini-fade));
         text-shadow: 0 1px 4px var(--shade);
         font: 700 clamp(16px, 5.8vmin, 24px)/1.32 var(--glass-font-lyrics, system-ui),
           var(--glass-font-lyrics-hans, "Songti SC"), "Songti TC", sans-serif;
@@ -1764,55 +1815,30 @@
         overflow-wrap: anywhere;
       }
       .glass-mini-lyrics:empty { display: none }
-      :not([data-glass-mini]) > .glass-compact-volume { display: none }
-      .glass-mini-caption, .glass-compact-volume { text-shadow: var(--overlay-shadow) }
-      [data-glass-mini] > .glass-compact-volume:not([hidden]) {
+      .glass-mini-caption { text-shadow: var(--overlay-shadow) }
+      .glass-mini-volume { display: none }
+      [data-glass-mini] > .glass-mini-volume {
         position: absolute;
+        inset: auto auto 36px 8px;
         z-index: 3;
-        bottom: 8px;
-        left: 50%;
-        transform: translateX(-50%);
         display: grid;
-        grid-template-columns: 32px 84px 32px;
-        align-items: center;
-        gap: 4px;
-        font: 11px system-ui;
-        font-variant-numeric: tabular-nums;
-        opacity: 0;
-        color: var(--ink);
-      }
-      .glass-compact-volume::before { content: "Vol"; text-align: right }
-      .glass-compact-volume input {
-        appearance: none;
-        width: 100%;
-        height: 24px;
-        margin: 0;
+        place-items: center;
+        width: 48px;
+        height: 44px;
+        padding: 0;
+        border: 0;
         background: transparent;
+        color: var(--ink);
         cursor: pointer;
       }
-      .glass-compact-volume input::-webkit-slider-runnable-track {
-        height: 2px;
-        background: linear-gradient(to right, var(--spice-accent) var(--glass-volume),
-          rgba(var(--spice-rgb-text), .3) var(--glass-volume));
-      }
-      .glass-compact-volume input::-webkit-slider-thumb {
-        appearance: none;
-        width: 8px;
-        height: 8px;
-        margin-top: -3px;
-        border-radius: 50%;
-        background: var(--spice-accent);
-      }
-      [data-glass-mini]:has(> .glass-compact-volume:not([hidden]):is(:hover, :has(:focus-visible), [data-dragging])) {
-        > .glass-mini-caption { visibility: hidden }
-        > .glass-compact-volume:not([hidden]) { opacity: 1 }
-      }
-      body:not(:hover, :has(:focus-visible, [data-dragging])) {
+      .glass-mini-volume:disabled { opacity: .45; cursor: default }
+      .glass-mini-volume svg { width: 22px; height: 22px; fill: currentColor }
+      body:not(:hover, :has(:focus-visible)) {
         :has(> [data-glass-mini]) > [style*="--mini-player-drag-display"],
         [data-glass-mini]::after,
         [data-glass-mini] > :has([data-testid="context-item-info-title"]),
         [data-glass-mini] [data-testid="document-pip-player-controls"],
-        .glass-mini-caption, .glass-compact-volume {
+        .glass-mini-caption, .glass-mini-volume {
           opacity: 0 !important;
           pointer-events: none;
         }
@@ -1834,10 +1860,6 @@
         target.style.setProperty(rgb, source.getPropertyValue(rgb));
       }
       target.style.setProperty("--overlay-shadow", source.getPropertyValue("--overlay-shadow"));
-      const preview = source.getPropertyValue("--preview-color").trim();
-      target.style.setProperty("--mini-glow", root.hasAttribute("data-glass-monochrome") ? "var(--spice-main)"
-        : root.hasAttribute("data-glass-light") ? `color-mix(in oklab, var(--spice-card) 70%, ${preview || "var(--spice-card)"})`
-        : preview || "#333");
       for (const suffix of ["", "-hans", "-hant", "-ja"]) {
         const name = `--glass-font-lyrics${suffix}`;
         target.style.setProperty(name, root.style.getPropertyValue(name));
@@ -1862,12 +1884,14 @@
       syncTheme();
       theme.observe(root, { attributeFilter: ["style", "data-glass-palette"] });
       const stopLyrics = miniLyrics(frame, player, tall);
-      const stopVolume = typeof player.setVolume === "function"
-        ? watchSlot(document, ".main-nowPlayingBar-nowPlayingBar", bar => watchCompactVolume(bar, frame)) : null;
+      const stopVolume = watchSlot(document, ".Root__now-playing-bar", bar =>
+        watchSlot(bar, '.main-nowPlayingBar-right [data-testid="volume-bar-toggle-mute-button"]',
+          source => miniVolume(frame, source, player)));
       // Spotify requests 300×300. Chromium may restore a rectangle and only
       // allows a PiP resize during a user gesture, never in the enter event.
-      function square() {
-        if (!frame.hasAttribute("data-glass-mini") || win.innerWidth === win.innerHeight ||
+      function square(event) {
+        if (win.innerWidth === win.innerHeight || !frame.contains(event.target) ||
+            !frame.hasAttribute("data-glass-mini") || frame.querySelector(".ifkTarfmtxXGT9L5dUWL") ||
             win !== win.top || !win.navigator.userActivation.isActive) return;
         win.resizeBy(0, win.innerWidth - win.innerHeight);
       }
@@ -1876,13 +1900,48 @@
         win.removeEventListener("click", square);
         tall.removeEventListener("change", layout);
         frame.removeAttribute("data-glass-mini");
-        stopVolume?.();
+        stopVolume();
         stopLyrics();
         theme.disconnect();
         style.remove();
       };
     });
     win.addEventListener("pagehide", stop, { once: true });
+  }
+
+  function miniVolume(frame, source, player) {
+    const button = frame.ownerDocument.createElement("button");
+    button.type = "button";
+    button.className = "glass-mini-volume";
+    function sync() {
+      button.disabled = source.matches(":disabled, [aria-disabled=true]");
+      const label = source.getAttribute("aria-label") || source.title || "Mute";
+      button.setAttribute("aria-label", label);
+      button.title = label;
+      const icon = source.querySelector("svg");
+      if (icon && !icon.isEqualNode(button.firstElementChild)) button.replaceChildren(icon.cloneNode(true));
+    }
+    button.addEventListener("click", () => source.click());
+    if (player.getVolume && player.setVolume) {
+      button.addEventListener("wheel", event => {
+        if (button.disabled || !event.deltaY || event.ctrlKey) return;
+        event.preventDefault();
+        const current = player.getVolume();
+        if (!Number.isFinite(current)) return;
+        const delta = event.deltaMode === 0 ? event.deltaY / 2000 : Math.sign(event.deltaY) * .05;
+        const next = Math.max(0, Math.min(1, current - delta));
+        if (next !== current) player.setVolume(next);
+      }, { passive: false });
+    }
+    const observer = new MutationObserver(sync);
+    observer.observe(source, { subtree: true, childList: true,
+      attributeFilter: ["aria-label", "aria-disabled", "disabled", "d", "href"] });
+    sync();
+    frame.append(button);
+    return () => {
+      observer.disconnect();
+      button.remove();
+    };
   }
 
   function miniLyrics(frame, player, tall) {
@@ -1894,25 +1953,45 @@
     caption.className = "glass-mini-caption";
     caption.dir = "auto";
     const stopLanguage = watchLyricLanguage(line);
-    let generation = 0, lines = [], current = -1, lastNative;
+    let generation = 0, lines = [], current = -1, previous, previousText;
+    const activeRow = ".xp5WpqjB3u9hFHWKn2aE";
     function show(text) {
       if (line.textContent !== text) line.textContent = text;
     }
     function nativeLine() {
       for (const root of mountedLyrics.keys()) {
-        const source = root.querySelector(".xp5WpqjB3u9hFHWKn2aE .tUO1WBVA3vpkKoCsTCU_");
+        const source = root.querySelector(`${activeRow} .tUO1WBVA3vpkKoCsTCU_`);
         if (source) return source;
       }
     }
-    function sync() {
-      if (!lines.length) {
-        const source = nativeLine();
-        if (source && source === lastNative?.source && source.textContent === lastNative.text) return;
-        lastNative = null;
-        show(source?.textContent.trim() ?? "");
-        return;
+    function syncNative() {
+      const source = nativeLine();
+      const text = source?.textContent.trim() ?? "";
+      if (source && source === previous && text === previousText) return;
+      previous = null;
+      show(text);
+    }
+    // Paused players don't emit progress. Follow only mounted lyric panels
+    // until the timed response arrives, including panels opened after PiP.
+    const nativeChanges = new MutationObserver(records => {
+      if (records.some(r => r.type !== "attributes" || r.target.matches(activeRow) ||
+          r.oldValue?.includes("xp5WpqjB3u9hFHWKn2aE"))) syncNative();
+    });
+    function observeNative() {
+      nativeChanges.disconnect();
+      for (const root of mountedLyrics.keys()) {
+        nativeChanges.observe(root, { subtree: true, childList: true, characterData: true,
+          attributeFilter: ["class"], attributeOldValue: true });
       }
-      const ms = player.getProgress();
+      syncNative();
+    }
+    function stopNative() {
+      if (syncMiniRoots === observeNative) syncMiniRoots = null;
+      nativeChanges.disconnect();
+      previous = null;
+    }
+    function sync(event) {
+      const ms = typeof event?.data === "number" ? event.data : player.getProgress();
       if (ms >= (lines[current]?.time ?? -Infinity) && ms < (lines[current + 1]?.time ?? Infinity)) return;
       current = lines.findLastIndex(row => row.time <= ms);
       show(lines[current]?.text ?? "");
@@ -1921,17 +2000,26 @@
       ++generation;
       player.removeEventListener("onprogress", sync);
       player.removeEventListener("onplaypause", sync);
+      player.removeEventListener("onprogress", ready);
+      player.removeEventListener("onplaypause", ready);
+      stopNative();
       line.remove();
       caption.remove();
       show("");
       lines = [];
       current = -1;
     }
+    function currentItem() {
+      return player.data?.item ?? Spicetify.Platform.PlayerAPI.getState()?.item;
+    }
+    function ready() {
+      if (currentItem()?.uri) load();
+    }
     async function load(event) {
       clear();
       if (!tall.matches) return;
       const id = generation;
-      const item = player.data?.item;
+      const item = currentItem();
       const track = item?.uri?.match(/^spotify:track:([a-zA-Z0-9]{22})$/)?.[1];
       const metadata = item?.metadata ?? {};
       caption.textContent = [
@@ -1940,13 +2028,18 @@
         metadata.title || item?.name || frame.querySelector('[data-testid="context-item-info-title"]')?.textContent,
       ].filter(Boolean).join(" - ");
       frame.append(line, caption);
-      if (!track) return;
-      const previous = event?.type === "songchange" && nativeLine();
-      lastNative = previous && { source: previous, text: previous.textContent };
-      player.addEventListener("onprogress", sync);
-      player.addEventListener("onplaypause", sync);
-      sync();
-      if (!Spicetify.CosmosAsync?.get) return;
+      if (event?.type === "songchange") {
+        previous = nativeLine();
+        previousText = previous?.textContent.trim();
+      }
+      syncMiniRoots = observeNative;
+      observeNative();
+      if (!item?.uri) {
+        player.addEventListener("onprogress", ready);
+        player.addEventListener("onplaypause", ready);
+        return;
+      }
+      if (!track || !Spicetify.CosmosAsync?.get) return;
       const image = item.images?.[0]?.url || metadata.image_xlarge_url || metadata.image_url;
       const path = image ? `/image/${encodeURIComponent(image)}` : "";
       let lyrics;
@@ -1958,12 +2051,17 @@
         // Offline or no timed lyrics: keep following Spotify's highlighted row.
         return;
       }
-      if (id !== generation || item.uri !== player.data?.item?.uri || !Array.isArray(lyrics?.lines) ||
+      if (id !== generation || item.uri !== currentItem()?.uri || !Array.isArray(lyrics?.lines) ||
           !["LINE_SYNCED", "SYLLABLE_SYNCED"].includes(lyrics.syncType)) return;
       for (const row of lyrics.lines) {
         const time = Number(row.startTimeMs);
         if (Number.isFinite(time) && time >= (lines.at(-1)?.time ?? 0)) lines.push({ time, text: row.words?.trim() ?? "" });
       }
+      if (!lines.some(row => row.text)) return;
+      stopNative();
+      player.addEventListener("onprogress", sync);
+      player.addEventListener("onplaypause", sync);
+      show("");
       sync();
     }
     tall.addEventListener("change", load);
@@ -2033,7 +2131,9 @@
   function watchCompactActions(player) {
     const corner = document.createElement("div");
     corner.className = "glass-compact-corner";
-    player.append(corner);
+    const leftCorner = corner.cloneNode();
+    leftCorner.classList.add("glass-shuffle-corner");
+    player.append(corner, leftCorner);
     function action(group, selector, name) {
       return watchSlot(player, group, (area) => watchSlot(area, selector, (button) => {
         button.dataset.glassAction = name;
@@ -2043,19 +2143,22 @@
     const shuffle = action(".player-controls__left",
       'button[data-testid="control-button-shuffle"], button[aria-disabled]:not([data-testid])', "shuffle");
     const lyrics = action(".main-nowPlayingBar-right", 'button[data-testid="lyrics-button"]', "lyrics");
+    const mini = action(".main-nowPlayingBar-right", 'button[data-testid="pip-toggle-button"]', "mini");
     // Hide is also aria-checked, but only gains data-feedback-curated after saving.
     const save = action(".main-nowPlayingBar-left",
       'button[data-testid="add-button"], button.main-addButton-button, .main-nowPlayingWidget-actionButtonWrapper button[aria-checked]:not([role="switch"], [data-feedback-curated])', "save");
     return () => {
       shuffle();
       lyrics();
+      mini();
       save();
       corner.remove();
+      leftCorner.remove();
     };
   }
 
   // Spotify can switch its own slider to vertical dragging in narrow windows.
-  function watchCompactVolume(player, host = player) {
+  function watchCompactVolume(player) {
     return watchSlot(player, ".main-nowPlayingBar-right .volume-bar__slider-container input[type=range]", (source) => {
       const group = source.closest(".volume-bar");
       if (!group) return;
@@ -2116,7 +2219,7 @@
       const observer = new MutationObserver(sync);
       observer.observe(group, { subtree: true, childList: true, attributeFilter: ["value", "max", "disabled", "aria-disabled"] });
       sync();
-      host.append(control);
+      player.append(control);
       return () => {
         observer.disconnect();
         control.remove();

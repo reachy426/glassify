@@ -172,7 +172,7 @@ test("compact volume stays separate from native corner actions aligned with Play
         <button aria-checked="false" aria-label="Save"><span>+</span></button>
       </div>`);
     player.querySelector(".main-nowPlayingBar-right").insertAdjacentHTML("beforeend",
-      '<div class="main-nowPlayingBar-extraControls"><button data-testid="lyrics-button">L</button></div>');
+      '<div class="main-nowPlayingBar-extraControls"><button data-testid="lyrics-button">L</button><button data-testid="pip-toggle-button">PiP</button></div>');
     player.querySelector("#play").insertAdjacentHTML("beforebegin", `
       <div class="player-controls__left" style="position:absolute">
         <button aria-label="Shuffle" aria-disabled="false">S</button>
@@ -190,7 +190,8 @@ test("compact volume stays separate from native corner actions aligned with Play
     };
   }, volumeGroup);
   const player = page.locator(bar);
-  const buttons = [page.getByLabel("Shuffle"), page.getByTestId("lyrics-button"), page.getByLabel("Save")];
+  const shuffle = page.getByLabel("Shuffle");
+  const buttons = [page.getByTestId("pip-toggle-button"), page.getByTestId("lyrics-button"), page.getByLabel("Save")];
   const center = async el => {
     const b = await el.boundingBox();
     return [b.x + b.width / 2, b.y + b.height / 2];
@@ -209,18 +210,26 @@ test("compact volume stays separate from native corner actions aligned with Play
       expect(await center(button)).toEqual([tx, y]);
       await button.click();
     }
+    await page.mouse.move(6, 610);
+    await expect(shuffle).toHaveCSS("opacity", "1");
+    expect(await center(shuffle)).toEqual([width - (await center(buttons[2]))[0], y]);
+    await shuffle.click();
     await expect(buttons[2]).toHaveAttribute("aria-checked", String(width === 1280));
     await expect(buttons[2]).toBeVisible();
     await page.mouse.move(width - 4, 638);
     await expect(player.locator(".prog-tooltip")).toHaveCSS("opacity", "1");
     await expect(buttons[0]).toHaveCSS("opacity", "0");
   }
-  expect(await page.evaluate(() => clicked)).toEqual(["shuffle", "lyrics", "save", "shuffle", "lyrics", "save"]);
+  expect(await page.evaluate(() => clicked)).toEqual(["mini", "lyrics", "save", "shuffle", "mini", "lyrics", "save", "shuffle"]);
   await buttons[1].evaluate(b => b.replaceWith(b.cloneNode(true)));
   await page.mouse.move(10, 10);
   await page.keyboard.press("Tab");
   await buttons[1].focus();
   await expect(buttons[0]).toHaveCSS("opacity", "1");
+  const slot = await center(buttons[0]);
+  await page.locator(".over-cinema-scroll").evaluate(el => el.remove());
+  await expect(buttons[0]).toBeHidden();
+  expect(await center(shuffle)).toEqual(slot);
   await page.locator(mode).click();
   await expect(player.locator("[data-glass-action]")).toHaveCount(0);
   await expect(buttons[2]).toBeVisible();
@@ -899,6 +908,8 @@ test("mini player lyrics show only the current line over square artwork with nat
     };
     play("a");
     Spicetify.Player.getProgress = () => progress;
+    window.miniVolume = .5;
+    Spicetify.Player.getVolume = () => window.miniVolume;
     Spicetify.Player.setVolume = value => window.miniVolume = value;
     window.requests = [];
     Spicetify.CosmosAsync = { get: async url => {
@@ -926,7 +937,7 @@ test("mini player lyrics show only the current line over square artwork with nat
           <div style="display:flex" data-testid="document-pip-player-controls">
             <div><button data-testid="control-button-skip-back">Prev</button></div>
             <div><button data-testid="control-button-playpause" style="min-width:48px;min-height:48px">
-              <span style="width:48px;height:48px">Play</span></button></div>
+              <span style="width:48px;height:48px;background:white;color:white"><svg viewBox="0 0 16 16"><title>Play</title><path fill="white" d="M4 1L15 8L4 15Z"/></svg></span></button></div>
             <div><button data-testid="control-button-skip-forward">Next</button></div>
           </div>
           <div data-hold-to-double-speed-interactive><input style="width:100%;margin:0" type="range"></div>
@@ -942,11 +953,17 @@ test("mini player lyrics show only the current line over square artwork with nat
   await page.locator(bar).evaluate((el, html) => el.insertAdjacentHTML("beforeend", html), volumeGroup);
   const transport = frame.getByTestId("document-pip-player-controls");
   const caption = frame.locator(".glass-mini-caption");
-  const volume = frame.locator(".glass-compact-volume");
+  await page.getByTestId("volume-bar-toggle-mute-button").evaluate(button => {
+    button.innerHTML = '<svg viewBox="0 0 16 16"><path d="M1 6H4L9 2V14L4 10H1Z M11 5Q15 8 11 11V9Q12 8 11 7Z"/></svg>';
+    button.ariaLabel = "Mute";
+    button.onclick = () => { button.ariaLabel = button.ariaLabel === "Mute" ? "Unmute" : "Mute"; };
+  });
+  const volume = frame.locator(".glass-mini-volume");
   const seekBar = frame.locator("[data-hold-to-double-speed-interactive] input");
   await page.mouse.move(900, 500);
   await expect(transport).toHaveCSS("opacity", "0");
   await expect(caption).toHaveCSS("opacity", "0");
+  await expect(volume).toHaveCSS("opacity", "0");
   await expect(active).toBeVisible();
   await expect(seekBar).toBeVisible();
   const cover = await frame.getByTestId("document-pip-cover-art").boundingBox();
@@ -964,15 +981,22 @@ test("mini player lyrics show only the current line over square artwork with nat
     if (name === "playpause") expect(await button.locator("span").boundingBox()).toEqual(box);
   }
   await expect(caption).toHaveCSS("opacity", "1");
-  await expect(volume).toHaveCSS("opacity", "0");
-  await page.mouse.move(cover.x + 190, cover.y + 360);
   await expect(volume).toHaveCSS("opacity", "1");
-  await expect(caption).toBeHidden();
-  await volume.locator("input").click();
-  await expect.poll(() => page.evaluate(() => window.miniVolume)).toBeCloseTo(.5, 1);
-  await page.mouse.move(cover.x + 190, cover.y + 190);
+  await expect(volume.locator("svg")).toBeVisible();
+  const speaker = await volume.boundingBox();
+  const saved = await frame.getByRole("button", { name: "Save" }).boundingBox();
+  expect(speaker.x + speaker.width / 2 + saved.x + saved.width / 2).toBeCloseTo(cover.x * 2 + cover.width, 1);
+  expect(speaker.y + speaker.height / 2).toBe(cover.y + 322);
+  await volume.click();
+  await expect(volume).toHaveAccessibleName("Unmute");
+  await volume.click();
+  await expect(volume).toHaveAccessibleName("Mute");
+  for (const [deltaY, value] of [[-100, .55], [100, .5], [3000, 0], [-3000, 1]]) {
+    await volume.dispatchEvent("wheel", { deltaY });
+    expect(await page.evaluate(() => window.miniVolume)).toBeCloseTo(value);
+  }
+  await page.mouse.move(cover.x + 190, cover.y + 360);
   await expect(caption).toBeVisible();
-  await expect(volume).toHaveCSS("opacity", "0");
   for (const name of ["Settings", "Save", "Play", "Close"]) {
     const button = frame.getByRole("button", { name });
     const box = await button.boundingBox();
@@ -984,6 +1008,24 @@ test("mini player lyrics show only the current line over square artwork with nat
   }
   const seek = await seekBar.boundingBox();
   expect(seek.y + seek.height / 2).toBeCloseTo(cover.y + cover.height - 1, 0);
+  const fixed = [frame.getByTestId("document-pip-cover-art"), active, transport, volume, caption, seekBar,
+    frame.getByTestId("control-button-playpause"), frame.getByRole("button", { name: "Save" })];
+  const geometry = () => Promise.all(fixed.map(el => el.boundingBox()));
+  const beforeQueue = await geometry();
+  await page.locator("iframe").evaluate(f => f.height = 580);
+  await panel.evaluate(el => {
+    el.insertAdjacentHTML("afterbegin", `<div class="ifkTarfmtxXGT9L5dUWL" style="grid-area:extra">
+      <div class="rQqJzjRRsVniwWgNFEtY" style="height:100%"><div>Queue</div>
+        <div role="list" class="bV8it1_eiWt4hUBAOBVB" style="display:flex;flex-direction:column">
+          ${Array.from({ length: 16 }, (_, i) => `<div role="button" class="lIonJp2gonnPZGgboRRg"><span class="ApXacwCrghgt7D_pON1F">Track ${i + 1}</span> — Aster</div>`).join("")}
+        </div>
+      </div></div>`);
+  });
+  const queue = frame.getByRole("list");
+  expect((await queue.boundingBox()).y).toBeGreaterThanOrEqual(cover.y + cover.height);
+  await queue.evaluate(el => el.scrollTop = 100);
+  expect(await queue.evaluate(el => el.scrollTop)).toBe(100);
+  expect(await geometry()).toEqual(beforeQueue);
   const topOffset = () => active.evaluate(p => p.getBoundingClientRect().top);
   await expect.poll(topOffset).toBe(0);
   const mismatch = await page.evaluate(async names => {
@@ -1001,8 +1043,16 @@ test("mini player lyrics show only the current line over square artwork with nat
   expect(mismatch).toBeNull();
   for (const name of ["OLED Black", "Pure White"]) {
     await chooseAppearance(page, name);
+    const play = frame.getByTestId("control-button-playpause");
+    await expect(play).toHaveCSS("background-color", name === "Pure White" ? "rgb(0, 0, 0)" : "rgb(255, 255, 255)");
+    await expect(play.locator("path")).toHaveCSS("fill", name === "Pure White" ? "rgb(255, 255, 255)" : "rgb(0, 0, 0)");
+    await expect(frame.locator(".ifkTarfmtxXGT9L5dUWL")).toHaveCSS("background-color",
+      name === "Pure White" ? "rgb(255, 255, 255)" : "rgb(0, 0, 0)");
     await page.locator("iframe").screenshot({ path: info.outputPath(name + ".png") });
   }
+  await frame.locator(".ifkTarfmtxXGT9L5dUWL").evaluate(el => el.remove());
+  await page.locator("iframe").evaluate(f => f.height = 380);
+  await expect.poll(geometry).toEqual(beforeQueue);
   await page.evaluate(() => {
     progress = 4100;
     Spicetify.Player.dispatchEvent(new Event("onprogress"));
@@ -1020,13 +1070,26 @@ test("mini player lyrics show only the current line over square artwork with nat
   await expect(active).toBeEmpty();
   await page.evaluate(() => document.querySelector(".Root__main-view").insertAdjacentHTML("beforeend",
     '<section data-testid="lyrics-npv-section"><div class="xp5WpqjB3u9hFHWKn2aE"><div class="tUO1WBVA3vpkKoCsTCU_">Right panel line</div></div></section>'));
-  await page.evaluate(() => Spicetify.Player.dispatchEvent(new Event("onprogress")));
+  // No progress events while paused, including on a late mount or seek.
   await expect(active).toHaveText("Right panel line");
+  await page.locator('[data-testid="lyrics-npv-section"]').evaluate(root => {
+    root.firstElementChild.className = "";
+    root.insertAdjacentHTML("beforeend", '<div class="xp5WpqjB3u9hFHWKn2aE"><div class="tUO1WBVA3vpkKoCsTCU_">After seek</div></div>');
+  });
+  await expect(active).toHaveText("After seek");
   await page.evaluate(() => {
     Spicetify.Player.data = null;
     Spicetify.Player.dispatchEvent(new Event("songchange"));
   });
   await expect(caption).toHaveText("Evening Train");
+  await expect(active).toBeEmpty();
+  await page.locator('[data-testid="lyrics-npv-section"] .tUO1WBVA3vpkKoCsTCU_').last().evaluate(el => el.textContent = "Late line");
+  await expect(active).toHaveText("Late line");
+  await page.evaluate(() => {
+    Spicetify.Player.data = { item: { uri: "spotify:track:" + "g".repeat(22) } };
+    Spicetify.Player.dispatchEvent(new Event("onplaypause"));
+  });
+  await expect(active).toHaveText("雨が上がった");
   await expect(panel).toHaveCount(1);
   expect(await frame.getByTestId("document-pip-cover-art").boundingBox()).toEqual(cover);
   await frame.getByTestId("document-pip-hover-element").evaluate(el => el.replaceWith(el.cloneNode(true)));
@@ -1041,7 +1104,7 @@ test("mini player lyrics show only the current line over square artwork with nat
   await page.waitForFunction(() => document.querySelector("iframe").contentWindow.matchMedia("(max-height: 170px)").matches);
   await frame.getByTestId("pip-hover-element").evaluate(el => el.replaceChildren(window.art));
   await page.evaluate(() => play("e"));
-  await expect.poll(() => page.evaluate(() => requests.length)).toBe(3);
+  await expect.poll(() => page.evaluate(() => requests.length)).toBe(4);
   await page.locator("iframe").evaluate(f => f.height = 360);
   await expect(active).toHaveText("雨が上がった");
   await page.evaluate(() => {
@@ -1049,7 +1112,7 @@ test("mini player lyrics show only the current line over square artwork with nat
     play("f");
   });
   await expect(panel).toHaveCount(0);
-  expect(await page.evaluate(() => requests.length)).toBe(4);
+  expect(await page.evaluate(() => requests.length)).toBe(5);
 });
 
 test("Effects keeps blur independent of themes, focus and Canvas sizing", async ({ page }) => {

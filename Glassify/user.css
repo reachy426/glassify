@@ -1243,8 +1243,24 @@ body {
     pointer-events: none !important;
     filter: drop-shadow(var(--overlay-shadow, 0 1px 2px #0006));
 
-    &[data-glass-action="shuffle"] { --slot: 2 }
+    &[data-glass-action="shuffle"], &[data-glass-action="mini"] { --slot: 2 }
     &[data-glass-action="lyrics"] { --slot: 1 }
+  }
+
+  :root:not(:has(#lyrics-cinema, .over-cinema-scroll, [style*="--cinema-mode-bg-color-from"])) & {
+    > .glass-shuffle-corner, [data-glass-action="mini"] { display: none !important }
+  }
+
+  :root:has(#lyrics-cinema, .over-cinema-scroll, [style*="--cinema-mode-bg-color-from"]) & {
+    > .glass-shuffle-corner {
+      left: var(--corner-edge);
+      right: auto;
+      width: calc(var(--corner-button) + 2 * var(--corner-inset));
+    }
+    [data-glass-action="shuffle"] {
+      left: calc(var(--corner-edge) + var(--corner-inset));
+      right: auto;
+    }
   }
 
   &:has(.glass-compact-corner:hover, [data-glass-action]:is(:hover, :focus-visible)) [data-glass-action] {
