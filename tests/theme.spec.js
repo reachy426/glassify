@@ -1050,9 +1050,19 @@ test("mini player lyrics show only the current line over square artwork with nat
       name === "Pure White" ? "rgb(255, 255, 255)" : "rgb(0, 0, 0)");
     await page.locator("iframe").screenshot({ path: info.outputPath(name + ".png") });
   }
-  await frame.locator(".ifkTarfmtxXGT9L5dUWL").evaluate(el => el.remove());
-  await page.locator("iframe").evaluate(f => f.height = 380);
+  await frame.getByRole("button", { name: "Settings" }).evaluate(button => {
+    // An iframe has no OS window. Apply only the deltas requested by the theme.
+    window.resizeBy = (dx, dy) => {
+      window.frameElement.width = innerWidth + dx;
+      window.frameElement.height = innerHeight + dy;
+    };
+    button.onclick = () => document.querySelector(".ifkTarfmtxXGT9L5dUWL").remove();
+  });
+  await frame.getByRole("button", { name: "Settings" }).click();
+  await expect(queue).toHaveCount(0);
+  await expect(page.locator("iframe")).toHaveCSS("height", "380px");
   await expect.poll(geometry).toEqual(beforeQueue);
+  await page.locator("iframe").screenshot({ path: info.outputPath("queue-closed.png") });
   await page.evaluate(() => {
     progress = 4100;
     Spicetify.Player.dispatchEvent(new Event("onprogress"));

@@ -1597,13 +1597,10 @@
         inset: 0;
         margin: 0 !important;
         padding: 0 !important;
-        grid-template: "media" 100% / 100% !important;
+        /* Keep the cover square while the OS processes a queue resize. */
+        grid-template: "media" 100vmin "extra" minmax(0, 1fr) / 100% !important;
         overflow: hidden;
         isolation: isolate;
-      }
-      /* Spotify adds the queue as a sibling of the media and controls. */
-      [data-glass-mini]:has(> .ifkTarfmtxXGT9L5dUWL) {
-        grid-template: "media" 100vmin "extra" minmax(0, 1fr) / 100% !important;
       }
       [data-glass-mini]::after,
       [data-glass-mini] > :is(.glass-mini-lyrics, .glass-mini-caption, .glass-mini-volume,
@@ -1887,17 +1884,26 @@
       const stopVolume = watchSlot(document, ".Root__now-playing-bar", bar =>
         watchSlot(bar, '.main-nowPlayingBar-right [data-testid="volume-bar-toggle-mute-button"]',
           source => miniVolume(frame, source, player)));
-      // Spotify requests 300×300. Chromium may restore a rectangle and only
-      // allows a PiP resize during a user gesture, never in the enter event.
-      function square(event) {
-        if (win.innerWidth === win.innerHeight || !frame.contains(event.target) ||
-            !frame.hasAttribute("data-glass-mini") || frame.querySelector(".ifkTarfmtxXGT9L5dUWL") ||
-            win !== win.top || !win.navigator.userActivation.isActive) return;
+      // Settings live outside the frame. Observe the actual queue removal
+      // while the switch's user activation still permits a PiP resize.
+      const queue = ".ifkTarfmtxXGT9L5dUWL";
+      function square() {
+        if (!tall.matches || win.innerWidth === win.innerHeight || !win.navigator.userActivation.isActive ||
+            frame.querySelector(queue)) return;
         win.resizeBy(0, win.innerWidth - win.innerHeight);
       }
-      win.addEventListener("click", square);
+      const queueChanges = new MutationObserver(records => {
+        for (const record of records) {
+          for (const node of record.removedNodes) {
+            if (node.nodeType === 1 && node.matches(queue)) return square();
+          }
+        }
+      });
+      queueChanges.observe(frame, { childList: true });
+      frame.addEventListener("click", square);
       return () => {
-        win.removeEventListener("click", square);
+        queueChanges.disconnect();
+        frame.removeEventListener("click", square);
         tall.removeEventListener("change", layout);
         frame.removeAttribute("data-glass-mini");
         stopVolume();
