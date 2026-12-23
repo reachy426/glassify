@@ -568,8 +568,10 @@ test("artist bios and media captions have contrast only on artwork", async ({ pa
 });
 
 for (const type of ["album", "playlist"]) {
-  test(type + " cover fills the header through the action row without a banner", async ({ page }) => {
-    await start(page);
+  const behavior = type === "album" ? "cover fills the header" : "uses the theme instead of full-bleed art";
+  test(`${type} ${behavior} through the action row without a banner`, async ({ page }, info) => {
+    if (type === "playlist") await loadAppearance(page);
+    else await start(page);
     await page.evaluate((type) => {
       document.body.classList.add("global-nav");
       const actions = '<div class="main-actionBar-ActionBarContainer" style="height:86px"><div class="main-actionBar-ActionBarRow"><button>Shuffle</button></div></div>';
@@ -579,6 +581,14 @@ for (const type of ["album", "playlist"]) {
     }, type);
     const header = page.getByTestId("entity-header");
     const cover = header.locator("img");
+    if (type === "playlist") {
+      await header.evaluate(el => {
+        el.style.background = "red";
+        el.firstElementChild.style.background = "linear-gradient(red, blue)";
+        el.nextElementSibling.firstElementChild.className = "main-actionBarBackground-background";
+        el.nextElementSibling.firstElementChild.style.background = "red";
+      });
+    }
     const art = () => header.evaluate((el) => {
       const bg = getComputedStyle(el, "::before");
       return [bg.backgroundImage, bg.backgroundSize, bg.backgroundPosition, bg.backgroundRepeat].join(" ");
@@ -587,12 +597,37 @@ for (const type of ["album", "playlist"]) {
       await cover.evaluate((img, fill) => {
         img.src = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="' + fill + '"/></svg>');
       }, color);
-      await expect.poll(art).toContain(color);
+      await expect(cover).toHaveJSProperty("naturalWidth", 64);
+      if (type === "album") await expect.poll(art).toContain(color);
+      else expect(await art()).toMatch(/^none /);
+    }
+    await cover.click({ trial: true });
+    if (type === "playlist") {
+      const actions = page.locator(".main-actionBar-ActionBarContainer");
+      await expect(header.locator(".main-entityHeader-backgroundColor")).toHaveCSS("background-image", "none");
+      await expect(page.locator(".main-actionBarBackground-background")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+      for (const [palette, rgb, text] of [
+        ["iTerm2 Solarized Dark", "rgb(0, 43, 54)", "rgb(143, 159, 161)"],
+        ["Pure White", "rgb(255, 255, 255)", "rgb(0, 0, 0)"],
+      ]) {
+        await chooseAppearance(page, palette);
+        await expect(header.locator("h1")).toHaveCSS("color", text);
+        await expect(header).toHaveCSS("background-color", rgb);
+        await expect(actions).toHaveCSS("background-color", rgb);
+        await expect(header.locator("h1")).toHaveCSS("text-shadow", "none");
+        await page.getByTestId("playlist-page").screenshot({ path: info.outputPath(`playlist-${palette}.png`) });
+      }
+      await page.locator(".main-view-container").evaluate(el => el.insertAdjacentHTML("afterbegin",
+        '<div class="before-scroll-node"><div><div data-testid="background-image"></div></div></div>'));
+      await expect(header).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+      await expect(page.getByTestId("background-image")).toHaveCSS("background-size", "cover");
+      await page.getByTestId("background-image").evaluate(el => el.remove());
+      await expect(header).toHaveCSS("background-color", "rgb(255, 255, 255)");
+      return;
     }
     expect(await art()).toMatch(/cover.*50% 50%.*no-repeat/);
     await expect(header.locator("h1")).toHaveCSS("color", "rgb(255, 255, 255)");
     await expect(page.getByText("Shuffle")).toHaveCSS("color", "rgb(255, 255, 255)");
-    await cover.click({ trial: true });
     await expect.poll(() => header.evaluate((el) => {
       const bg = getComputedStyle(el, "::before");
       return el.getBoundingClientRect().top + parseFloat(bg.top) + parseFloat(bg.height);

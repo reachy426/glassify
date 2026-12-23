@@ -1385,7 +1385,7 @@
   }
 
   function watchCover(header, view) {
-    if (!header.closest('[data-testid="album-page"], [data-testid="playlist-page"]')) return;
+    if (!header.closest('[data-testid="album-page"]')) return;
     return watchSlot(header, ".main-entityHeader-imageContainer img", (image) => {
       function clear() {
         view.removeAttribute("data-glass-cover");

@@ -1733,7 +1733,27 @@ main > div:has(> [data-testid="home-page"]) > div[style*="background-color:"]:em
   }
 }
 
-/* Keep the clickable square cover and fill the space behind it when there is no banner. */
+/* A playlist's square cover is not a banner. Suppress Spotify's sampled color and noise. */
+.global-nav .main-view-container:not(:has(.before-scroll-node [data-testid="background-image"]))
+  [data-testid="playlist-page"] {
+  [data-testid="entity-header"],
+  [data-testid="entity-header"] + div:has(> .main-actionBar-ActionBarContainer),
+  .main-actionBar-ActionBarContainer {
+    background: var(--spice-main) !important;
+  }
+
+  .main-entityHeader-headerText {
+    --text-base: var(--spice-text);
+    color: var(--spice-text);
+  }
+
+  :is(.main-entityHeader-backgroundColor, .main-entityHeader-background,
+      .main-entityHeader-overlay, .main-actionBarBackground-background) {
+    background: transparent !important;
+  }
+}
+
+/* Only albums use their cover as a backdrop when there is no banner. */
 .global-nav .main-view-container[data-glass-cover]:not(:has(.before-scroll-node [data-testid="background-image"])) {
   [data-testid="entity-header"] {
     position: relative;
