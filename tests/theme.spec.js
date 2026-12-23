@@ -162,6 +162,8 @@ async function startVolume(page, preferred = "compact") {
   await page.addScriptTag({ path: join(theme, "theme.js") });
 }
 
+const recommendationButtons = `<button aria-label="Remove recommendation">−</button><button aria-label="Add recommendation">+</button>`;
+
 test("compact volume stays separate from native corner actions aligned with Play and cinema", async ({ page }, info) => {
   await startVolume(page);
   await page.locator(bar).evaluate((player, volume) => {
@@ -245,6 +247,27 @@ test("compact volume stays separate from native corner actions aligned with Play
   await page.locator(mode).click();
   await expect(player.locator("[data-glass-action]")).toHaveCount(0);
   await expect(buttons[2]).toBeVisible();
+});
+
+test("compact Smart Shuffle exposes Add, never Remove, when Spotify replaces the saved track", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 640 });
+  await startVolume(page);
+  const left = page.locator(".main-nowPlayingBar-left");
+  await left.evaluate(el => el.insertAdjacentHTML("beforeend",
+    '<div class="main-nowPlayingWidget-actionButtonWrapper"><button aria-checked="true">Saved</button></div>'));
+  const group = left.locator(".main-nowPlayingWidget-actionButtonWrapper");
+  await group.evaluate((el, html) => {
+    el.innerHTML = html;
+    el.onclick = event => window.selectedAction = event.target.ariaLabel;
+  }, recommendationButtons);
+  await page.mouse.move(1270, 610);
+  const add = group.getByLabel("Add recommendation");
+  await expect(add).toHaveCSS("opacity", "1");
+  await expect(group.getByLabel("Remove recommendation")).toBeHidden();
+  await add.click();
+  expect(await page.evaluate(() => window.selectedAction)).toBe("Add recommendation");
+  await group.evaluate(el => el.innerHTML = '<button aria-checked="false">Save</button>');
+  await expect(group.getByText("Save")).toHaveCSS("opacity", "1");
 });
 
 test("compact volume replaces the caption without moving Play or stealing the bottom seek bar", async ({ page }) => {
@@ -1135,6 +1158,18 @@ test("mini player lyrics show only the current line over square artwork with nat
     await button.click();
     expect(await page.evaluate(() => window.lastButton)).toBe(name);
   }
+  const saveGroup = frame.getByRole("button", { name: "Save" }).locator("..");
+  await saveGroup.evaluate((el, html) => {
+    el.className = "aMYFDEFgs5t4R9snXvSZ";
+    el.innerHTML = `<div class="QvJJnJWhSbtXZfCLd5Ot">${html}</div>`;
+  }, recommendationButtons);
+  const add = frame.getByLabel("Add recommendation");
+  await expect(frame.getByLabel("Remove recommendation")).toBeHidden();
+  await add.click();
+  expect(await page.evaluate(() => window.lastButton)).toBe("+");
+  await page.locator("iframe").screenshot({ path: info.outputPath("recommendation.png") });
+  await frame.locator(".aMYFDEFgs5t4R9snXvSZ").evaluate(el => el.innerHTML = '<button aria-checked="true">Save</button>');
+  await expect(frame.getByRole("button", { name: "Save" })).toBeVisible();
   const seek = await seekBar.boundingBox();
   expect(seek.y + seek.height / 2).toBeCloseTo(cover.y + cover.height - 1, 0);
   const fixed = [frame.getByTestId("document-pip-cover-art"), active, transport, volume, caption, seekBar,

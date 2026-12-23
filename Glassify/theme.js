@@ -1568,6 +1568,9 @@
     watch(document.querySelector(selector));
   }
 
+  // Smart Shuffle renders Remove then Add, both without a checked state.
+  const recommendationAdd = 'button[aria-label]:not([role], [aria-checked]) + button[aria-label]:not([role], [aria-checked])';
+
   // Spotify renders its mini player in a separate Document PiP grid. Keep the
   // native footer, transport, settings and drag targets in that document.
   function watchMiniPlayer(win, player) {
@@ -1756,7 +1759,8 @@
         fill: currentColor !important;
       }
       [data-glass-mini] [data-testid="document-pip-player-controls"] > :not(:has(
-        [data-testid="control-button-playpause"], [data-testid^="control-button-skip-"], button[aria-checked]:not([role])
+        [data-testid="control-button-playpause"], [data-testid^="control-button-skip-"],
+        button[aria-checked]:not([role]), .QvJJnJWhSbtXZfCLd5Ot > ${recommendationAdd}
       )) { display: none }
       [data-glass-mini] > :has([data-testid="context-item-info-title"]) {
         position: absolute;
@@ -1771,7 +1775,10 @@
         margin: 0;
         z-index: 3;
       }
-      [data-glass-mini] > :has([data-testid="context-item-info-title"]) > :not(:has(button[aria-checked])),
+      [data-glass-mini] > :has([data-testid="context-item-info-title"]) > :not(:has(
+        button[aria-checked]:not([role="switch"]), .QvJJnJWhSbtXZfCLd5Ot > ${recommendationAdd}
+      )),
+      [data-glass-mini] .QvJJnJWhSbtXZfCLd5Ot > button:not(${recommendationAdd}),
       [data-glass-mini] .aMYFDEFgs5t4R9snXvSZ button[role="switch"] { display: none }
       [data-glass-mini] [data-testid="document-pip-hover-element"] > [data-hold-to-double-speed-interactive] {
         display: flex;
@@ -2220,7 +2227,9 @@
     const mini = action(".main-nowPlayingBar-right", 'button[data-testid="pip-toggle-button"]', "mini");
     // Hide is also aria-checked, but only gains data-feedback-curated after saving.
     const save = action(".main-nowPlayingBar-left",
-      'button[data-testid="add-button"], button.main-addButton-button, .main-nowPlayingWidget-actionButtonWrapper button[aria-checked]:not([role="switch"], [data-feedback-curated])', "save");
+      `button[data-testid="add-button"], button.main-addButton-button,
+       .main-nowPlayingWidget-actionButtonWrapper button[aria-checked]:not([role="switch"], [data-feedback-curated]),
+       .main-nowPlayingWidget-actionButtonWrapper > ${recommendationAdd}`, "save");
     return () => {
       shuffle();
       lyrics();
