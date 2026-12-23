@@ -20,7 +20,7 @@ description: 诊断 Glassify 专属的性能问题，定位玻璃效果、菜单
 | 静止播放仍持续绘制 | `attachTooltip`, `--progress-timing`, `data-glass-hidden` | 进度跟原生 range；hover 才格式化时间；跳转不补间，不再起定时拉取 Player 或独立 rAF。 |
 | 收缩比完整条贵 | `watchCaption`、`watchPreview`、`[data-player-mode="compact"]::before` | 只在 compact 装观察器，切出要断；静态光晕、组级阴影，不给每个图标或文字叠多层滤镜。 |
 | 失焦或遮住后仍耗电 | `syncWindowFocus`、`applyEffect`、`watchCanvas` | blur 不等于 hidden。Blur All 失焦留玻璃是约定；只暂停离屏且符合条件的 Canvas，不控制播客/画中画。 |
-| 拖右栏卡顿、内存持续上涨 | `watchArtwork`, `watchCover`, `maximizePanel`, `ResizeObserver` 的 cleanup | 只在头部/操作栏尺寸变化时更新变量，旧图片解绑 load/error；原生 max 初始化一次。可见帧不要重复写几何再强读。 |
+| 拖右栏卡顿、内存持续上涨 | `watchArtwork`, `maximizePanel`, `ResizeObserver` 的 cleanup | 只在头部/操作栏尺寸变化时更新变量，旧图片解绑 load/error；原生 max 初始化一次。可见帧不要重复写几何再强读。 |
 
 排查替换节点：`watchSlot` 等待匹配时可能看子树；命中后仅看祖先链。核对 `direct` 与真实层级、父节点替换、清理函数调用次数、事件引用是否相同；检查 `routes.listen` 的 unsubscribe、Mutation/Resize/IntersectionObserver、scroll/visibility、songchange 与 timer。别为“优化”加轮询、强制 GC 或永久合成层。
 

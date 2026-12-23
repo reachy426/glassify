@@ -28,7 +28,7 @@
 `watchArtwork` 同时识别 `[data-testid="entity-header"]` 后的兄弟操作栏（专辑）和紧邻包装里的操作栏（歌单）。`ResizeObserver` 读两个 border box，在 `.main-view-container` 写 `--artwork-height`（总高）和 `--artwork-actions`（操作行高）。拖右栏或按钮换行都必须跟着变；卸载清变量。不靠固定像素或挪动列表填缝。
 
 1. **有 banner**：`.before-scroll-node [data-testid="background-image"]` 及父层，高度跟总高；图片 `center / cover`，不拉伸。保留首图，移除重复的 overscroll 与采样色洗层。
-2. **无 banner 的专辑/歌单**：`watchCover` 取加载成功的原图 `currentSrc` → `--glass-cover`、`data-glass-cover`，`entity-header::before` 向上延伸至导航、向下至操作行。保留可点击方形封面；换图、加载失败、换页时撤销旧背景。榜单和已点赞歌单同样检查。
+2. **无 banner 的专辑/歌单**：标题与操作栏使用主题主色，保留可点击的方形封面，不放大封面或叠加 Spotify 取色渐变。自建歌单、榜单和已点赞歌单同样检查。
 3. **无 banner 的艺人**：标题里首个空层提供底色，`--background-base` 回退 `--spice-main`；遮罩连到操作行。标题及媒体文字白字轻阴影，普通正文不加；操作区非播放按键继承白色，已选状态用 `--spice-button-active`。
 
 对照 `Screenshots/niki.png`、`husbands.png`、`grok-day-liked-songs.png`、`playlist.png`。看初始、图片迟到、滚动前后、两种主题、右栏大小改变和标题可读性。曾经只补标题层会在播放/关注行留下白带。

@@ -9,14 +9,21 @@
 
   // Spotify can replace a whole panel. Once mounted, watch only its ancestor
   // chain, not every mutation inside the panel.
-  function watchSlot(root, selector, mount, direct = false) {
+  function watchSlot(root, selector, mount, direct = false, ignoreWithin) {
     let current, cleanup;
     const observer = new MutationObserver((records) => {
       if (current) {
         if (!root.contains(current)) bind(root.querySelector(selector));
         return;
       }
+      let skipped;
       for (const record of records) {
+        if (!record.addedNodes.length) continue;
+        if (ignoreWithin) {
+          if (skipped?.contains(record.target)) continue;
+          skipped = record.target.closest(ignoreWithin);
+          if (skipped) continue;
+        }
         for (const node of record.addedNodes) {
           if (node.nodeType !== 1 || !root.contains(node)) continue;
           const match = node.matches(selector) ? node : !direct && node.querySelector(selector);
@@ -113,6 +120,7 @@
   );
   const kana = /[\p{Script=Hiragana}\p{Script=Katakana}]/u;
   const lyricRoots = '[data-testid="lyrics-container"], [data-testid="lyrics-npv-section"], #lyrics-cinema';
+  const lyricRow = ".MFEBmMwUCW5Qmg8VwGim";
   const lyricColors = '[style*="--lyrics-color-background:"][style*="--lyrics-color-active:"]';
 
   // Cinema can mount beside the main view, with its scroller and lyrics in separate branches.
@@ -120,6 +128,7 @@
   let syncMiniRoots;
   function watchLyrics(shell) {
     const selector = `${lyricRoots}, ${lyricColors}`;
+    const ignored = `[role="grid"], [role="menu"], #context-menu, ${lyricRow}`;
     function attach(root) {
       if (mountedLyrics.has(root)) return;
       if (!root.matches(lyricRoots) && root.parentElement.closest(`${lyricRoots}, ${lyricColors}`)) return;
@@ -136,28 +145,32 @@
       observer.observe(document.body, { childList: true });
       observer.observe(shell, { childList: true });
       for (const panel of shell.children) {
-        if (!panel.matches(".Root__globalNav, .Root__nav-bar, .Root__now-playing-bar")) {
+        if (!panel.matches(`.Root__globalNav, .Root__nav-bar, .Root__now-playing-bar, [role="grid"], [role="menu"], ${lyricRoots}`)) {
           observer.observe(panel, { childList: true, subtree: true });
         }
       }
     }
     const observer = new MutationObserver((records) => {
       if (records.some((record) => record.target === shell)) observePanels();
-      if (mountedLyrics.size && records.some((record) => record.removedNodes.length)) {
-        for (const [root, stop] of mountedLyrics) {
-          if (document.body.contains(root)) continue;
-          stop();
-          mountedLyrics.delete(root);
-          syncMiniRoots?.();
-        }
-      }
+      let checkRoots = false, skipped;
       for (const record of records) {
-        if (!record.addedNodes.length || record.target.closest('[role="grid"], [role="menu"]')) continue;
+        // Spotify recycles many rows under the same grid in one delivery.
+        if (skipped?.contains(record.target)) continue;
+        skipped = record.target.closest(ignored);
+        if (skipped) continue;
+        if (record.removedNodes.length) checkRoots = true;
         for (const node of record.addedNodes) {
           if (node.nodeType !== 1 || !node.isConnected) continue;
           if (node.matches(selector)) attach(node);
-          if (node.firstElementChild) node.querySelectorAll(selector).forEach(attach);
+          if (node.firstElementChild && !node.matches(ignored)) node.querySelectorAll(selector).forEach(attach);
         }
+      }
+      if (!checkRoots) return;
+      for (const [root, stop] of mountedLyrics) {
+        if (document.body.contains(root)) continue;
+        stop();
+        mountedLyrics.delete(root);
+        syncMiniRoots?.();
       }
     });
     observePanels();
@@ -482,6 +495,7 @@
     return luminance([main >> 16, (main >> 8) & 255, main & 255]) > 0.5;
   }
 
+  let syncMiniTheme;
   function createFontsMenu(Branch, Choice) {
     const families = (names) => Object.fromEntries(names.map((name) => [name, `"${name}"`]));
     const latin = {
@@ -610,6 +624,7 @@
         }
         if (name) style.setProperty(property, fonts[name]);
         else style.removeProperty(property);
+        if (id.startsWith("lyrics")) syncMiniTheme?.(property);
       }
       if (selected) apply(selected);
       let current;
@@ -641,7 +656,7 @@
     const visibility = new ResizeObserver(entries => {
       for (const { target } of entries) syncPanel(target);
     });
-    const rowSelector = ".MFEBmMwUCW5Qmg8VwGim:not(.JraMqx9ZQax6C3ZIaMn2)";
+    const rowSelector = `${lyricRow}:not(.JraMqx9ZQax6C3ZIaMn2)`;
     const original = ".tUO1WBVA3vpkKoCsTCU_";
     const native = ".ULuul4Syvtoi_fq4QdBs";
     const generated = "[data-glass-translation]";
@@ -804,6 +819,10 @@
           // while another request is pending.
           const parent = record.target.nodeType === 3 ? record.target.parentElement : record.target;
           const row = parent?.closest(rowSelector);
+          if (parent?.matches(generated)) continue;
+          if (row) current.changed?.add(row);
+          else if (record.type === "childList") current.changed = null;
+          else continue;
           if (row && current.running) {
             const source = row.querySelector(original);
             const alt = row.querySelector(native);
@@ -815,7 +834,7 @@
       });
       current = {
         uri: track(), id: crypto.randomUUID(), abort: new AbortController(), observer,
-        seen: new WeakMap(), stale, results: new Map(), misses: new Map(), readyAt: 0,
+        seen: new WeakMap(), stale, changed: null, results: new Map(), misses: new Map(), readyAt: 0,
       };
       roots.forEach(observe);
       Spicetify.Player.addEventListener("songchange", changeTrack);
@@ -833,6 +852,7 @@
       for (const parent of roots) if (parent.contains(root)) return;
       roots.add(root);
       if (current) {
+        current.changed = null;
         observe(root);
         schedule();
       } else startSession();
@@ -842,6 +862,7 @@
       if (!roots.delete(root)) return;
       clear(root);
       if (!roots.size) return stopSession();
+      current.changed = null;
       current.observer.disconnect();
       roots.forEach(observe);
       schedule();
@@ -899,15 +920,19 @@
       if (!node.parentNode) row.append(node);
     }
 
-    // Re-read the live rows before applying a completed batch. No retained DOM
-    // references across requests, and duplicate choruses share one result.
+    // Keep unsettled rows in the batch through archive and online replies.
+    // A structural change invalidates the subset and restores document order.
     function collect(session) {
-      const { settings, results } = session;
+      const { settings, results, changed } = session;
+      const rows = changed && changed.size > 1
+        ? [...changed].sort((a, b) => a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1)
+        : changed;
       const pending = new Map();
       for (const root of roots) {
         if (!root.isConnected || !root.checkVisibility({ visibilityProperty: true })) continue;
         if (!root.style.getPropertyValue("--glass-translation-size")) styleRoot(root, settings.style);
-        for (const row of root.querySelectorAll(rowSelector)) {
+        for (const row of rows ?? root.querySelectorAll(rowSelector)) {
+          if (rows && (!root.contains(row) || !row.matches(rowSelector))) continue;
           if (row.closest(sidebar)) continue;
           const source = row.querySelector(original);
           const alt = row.querySelector(native);
@@ -934,7 +959,8 @@
       if (session !== current || session.running || document.hidden) return;
       if (track() !== session.uri) return changeTrack();
       if (!session.uri?.startsWith("spotify:track:") || session.failed) return;
-      if (![...roots].some(root => root.querySelector(rowSelector))) return;
+      if (session.changed?.size === 0) return;
+      if (!session.settings && ![...roots].some(root => root.querySelector(rowSelector))) return;
       session.running = true;
       const { signal } = session.abort;
       try {
@@ -948,7 +974,11 @@
         while (!signal.aborted && session.uri === track() && !document.hidden) {
           session.dirty = false;
           const pending = collect(session);
-          if (!pending.length) return;
+          if (!pending.length) {
+            if (session.changed) session.changed.clear();
+            else session.changed = new Set();
+            return;
+          }
           // Finish all local lookups before packing only eligible misses in song order.
           const online = pending.every(line => line.online);
           if (online && performance.now() < session.readyAt) {
@@ -1108,6 +1138,7 @@
         root.style.setProperty(rgbProperty, `${value >> 16},${(value >> 8) & 255},${value & 255}`);
       });
       previousColors = colors;
+      syncMiniTheme?.();
     }
 
     const seedCache = new Map();
@@ -1353,7 +1384,7 @@
       const stopArtwork = watchSlot(
         shell,
         ".Root__main-view",
-        (main) => watchSlot(main, '.main-view-container [data-testid="entity-header"]', watchArtwork),
+        (main) => watchSlot(main, '.main-view-container [data-testid="entity-header"]', watchArtwork, false, '[role="grid"]'),
         true,
       );
       const stopRight = watchSlot(
@@ -1384,35 +1415,12 @@
     });
   }
 
-  function watchCover(header, view) {
-    if (!header.closest('[data-testid="album-page"]')) return;
-    return watchSlot(header, ".main-entityHeader-imageContainer img", (image) => {
-      function clear() {
-        view.removeAttribute("data-glass-cover");
-        header.style.removeProperty("--glass-cover");
-      }
-      function update() {
-        header.style.setProperty("--glass-cover", `url(${JSON.stringify(image.currentSrc)})`);
-        view.setAttribute("data-glass-cover", "");
-      }
-      image.addEventListener("load", update);
-      image.addEventListener("error", clear);
-      if (image.complete && image.naturalWidth) update();
-      return () => {
-        image.removeEventListener("load", update);
-        image.removeEventListener("error", clear);
-        clear();
-      };
-    });
-  }
-
   function watchArtwork(header) {
     const view = header.closest(".main-view-container");
     // Albums render the bar beside the header; playlists wrap it with the track list.
     const bars = '[data-testid="entity-header"] ~ .main-actionBar-ActionBarContainer, ' +
       '[data-testid="entity-header"] + div > .main-actionBar-ActionBarContainer';
     return watchSlot(header.parentElement, bars, (actions) => {
-      const stopCover = watchCover(header, view);
       // The action row can wrap or change height when the sidebars resize.
       let headerHeight = 0, actionHeight = 0;
       const size = new ResizeObserver((entries) => {
@@ -1428,11 +1436,10 @@
       size.observe(actions, { box: "border-box" });
       return () => {
         size.disconnect();
-        stopCover?.();
         view.style.removeProperty("--artwork-actions");
         view.style.removeProperty("--artwork-height");
       };
-    });
+    }, false, '[role="grid"]');
   }
 
   function maximizePanel(range) {
@@ -1586,8 +1593,8 @@
       [data-glass-mini] {
         --ink: var(--spice-text);
         --shade: var(--spice-main);
-        --mini-fade: rgba(var(--spice-rgb-main), .92),
-          rgba(var(--spice-rgb-main), .7) calc(100% - 32px), transparent;
+        --mini-fade: rgba(var(--spice-rgb-main), .72),
+          rgba(var(--spice-rgb-main), .5) calc(100% - 32px), transparent;
         --text-base: var(--ink);
         --text-subdued: var(--ink);
         --essential-base: var(--ink);
@@ -1654,7 +1661,9 @@
       [data-glass-mini] .QvWLxeGYFYVlpgyk_B7D,
       [data-glass-mini] .kE5TqNLSJBDg5PUxNsEu,
       [data-glass-mini] [data-testid="document-pip-cover-art"],
-      [data-glass-mini] [data-testid="document-pip-cover-art"] img {
+      [data-glass-mini] [data-testid="document-pip-cover-art"] img,
+      [data-glass-mini] .zP8RkaHAmFjjFP0aF9Uf:has(> .glass-mini-cover),
+      [data-glass-mini] .glass-mini-cover {
         margin: 0 !important;
         padding: 0 !important;
         width: 100% !important;
@@ -1664,15 +1673,8 @@
         border-radius: 0 !important;
         object-fit: cover;
       }
-      [data-glass-mini]::after {
-        content: "";
-        position: absolute;
-        inset: auto 0 0;
-        height: 112px;
-        z-index: 1;
-        pointer-events: none;
-        background: linear-gradient(to top, var(--mini-fade));
-      }
+      .zP8RkaHAmFjjFP0aF9Uf:has(> .glass-mini-cover) > svg { display: none }
+      .glass-mini-cover { display: block; pointer-events: none }
       :has(> [data-glass-mini]) > [style*="--mini-player-drag-display"] {
         position: fixed;
         inset: 0 0 auto;
@@ -1793,26 +1795,38 @@
         color: var(--ink);
         user-select: none;
       }
+      [data-glass-mini]::after {
+        content: "";
+        position: absolute;
+        inset: auto 0 0;
+        height: 112px;
+        z-index: 1;
+        pointer-events: none;
+        background: linear-gradient(to top, var(--mini-fade));
+      }
       .glass-mini-caption {
         bottom: 11px;
         margin-inline: 16px;
         font: 500 13px/18px system-ui;
+        text-shadow: 0 1px 2px rgba(var(--spice-rgb-shadow), .4);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
       }
       .glass-mini-lyrics {
         top: 0;
-        padding: 12px 40px 32px;
+        padding: 12px 6px 32px;
         background: linear-gradient(to bottom, var(--mini-fade));
         text-shadow: 0 1px 4px var(--shade);
-        font: 700 clamp(16px, 5.8vmin, 24px)/1.32 var(--glass-font-lyrics, system-ui),
+        font: 700 clamp(14px, 4.8vmin, 21px)/1.18 var(--glass-font-lyrics, system-ui),
           var(--glass-font-lyrics-hans, "Songti SC"), "Songti TC", sans-serif;
-        text-wrap: balance;
+        letter-spacing: -0.05em;
+        text-wrap: wrap;
         overflow-wrap: anywhere;
       }
+      /* Keep the full line width when the window controls appear. */
+      body:is(:hover, :has(:focus-visible)) .glass-mini-lyrics { padding-top: 34px }
       .glass-mini-lyrics:empty { display: none }
-      .glass-mini-caption { text-shadow: var(--overlay-shadow) }
       .glass-mini-volume { display: none }
       [data-glass-mini] > .glass-mini-volume {
         position: absolute;
@@ -1831,11 +1845,11 @@
       .glass-mini-volume:disabled { opacity: .45; cursor: default }
       .glass-mini-volume svg { width: 22px; height: 22px; fill: currentColor }
       body:not(:hover, :has(:focus-visible)) {
+        [data-glass-mini]::after { height: 64px }
         :has(> [data-glass-mini]) > [style*="--mini-player-drag-display"],
-        [data-glass-mini]::after,
         [data-glass-mini] > :has([data-testid="context-item-info-title"]),
         [data-glass-mini] [data-testid="document-pip-player-controls"],
-        .glass-mini-caption, .glass-mini-volume {
+        .glass-mini-volume {
           opacity: 0 !important;
           pointer-events: none;
         }
@@ -1848,25 +1862,26 @@
       }
     `;
 
-    function syncTheme() {
-      const source = getComputedStyle(root);
-      for (const token of colorTokens) {
-        const name = `--spice-${token}`;
-        target.style.setProperty(name, source.getPropertyValue(name));
-        const rgb = `--spice-rgb-${token}`;
-        target.style.setProperty(rgb, source.getPropertyValue(rgb));
+    function copyProperty(source, name) {
+      const value = source.getPropertyValue(name);
+      if (target.style.getPropertyValue(name) !== value) target.style.setProperty(name, value);
+    }
+    function syncTheme(font) {
+      if (!font) {
+        const source = getComputedStyle(root);
+        for (const token of colorTokens) {
+          copyProperty(source, `--spice-${token}`);
+          copyProperty(source, `--spice-rgb-${token}`);
+        }
+        return;
       }
-      target.style.setProperty("--overlay-shadow", source.getPropertyValue("--overlay-shadow"));
-      for (const suffix of ["", "-hans", "-hant", "-ja"]) {
-        const name = `--glass-font-lyrics${suffix}`;
-        target.style.setProperty(name, root.style.getPropertyValue(name));
-      }
+      copyProperty(root.style, font);
+      if (!root.style.getPropertyValue(font)) return;
       for (const face of document.fonts) {
         if (face.family.startsWith("Glassify ") && !doc.fonts.has(face)) doc.fonts.add(face);
       }
     }
 
-    const theme = new MutationObserver(syncTheme);
     // Anchor to the artwork, not the transient hover controls or Player.data.
     const stop = watchSlot(doc, '.SCaSogBVoxtfQ2MBmVk5, [data-testid="document-pip-cover-art"]', (art) => {
       const frame = art.closest('[style*="--cinema-mode-top-offset"], .JQpolEIyZYKI45mcyx4H');
@@ -1878,9 +1893,10 @@
       layout();
       tall.addEventListener("change", layout);
       frame.append(style);
+      syncMiniTheme = syncTheme;
       syncTheme();
-      theme.observe(root, { attributeFilter: ["style", "data-glass-palette"] });
-      const stopLyrics = miniLyrics(frame, player, tall);
+      for (const suffix of ["", "-hans", "-hant", "-ja"]) syncTheme(`--glass-font-lyrics${suffix}`);
+      const stopLyrics = miniLyrics(frame, art, player, tall);
       const stopVolume = watchSlot(document, ".Root__now-playing-bar", bar =>
         watchSlot(bar, '.main-nowPlayingBar-right [data-testid="volume-bar-toggle-mute-button"]',
           source => miniVolume(frame, source, player)));
@@ -1908,7 +1924,7 @@
         frame.removeAttribute("data-glass-mini");
         stopVolume();
         stopLyrics();
-        theme.disconnect();
+        if (syncMiniTheme === syncTheme) syncMiniTheme = null;
         style.remove();
       };
     });
@@ -1950,7 +1966,37 @@
     };
   }
 
-  function miniLyrics(frame, player, tall) {
+  function watchMissingCover(art, item) {
+    // Spotify replaces the failed image with a 181px music-note tile.
+    return watchSlot(art, ".zP8RkaHAmFjjFP0aF9Uf", tile => {
+      const meta = item.metadata ?? {};
+      const sources = new Set();
+      for (const url of [meta.image_url, meta.image_large_url, meta.image_xlarge_url,
+        ...item.images?.map(image => image.url) ?? [], meta.image_small_url]) {
+        if (!url) continue;
+        const src = url.replace(/^spotify:image:([a-f0-9]{40})$/i, "https://i.scdn.co/image/$1");
+        if (src.startsWith("https://")) sources.add(src);
+      }
+      if (!sources.size) return;
+      const img = tile.ownerDocument.createElement("img");
+      img.className = "glass-mini-cover";
+      img.alt = "";
+      const urls = sources.values();
+      function next() {
+        const src = urls.next().value;
+        if (src) img.src = src;
+      }
+      img.onerror = next;
+      img.onload = () => tile.append(img);
+      next();
+      return () => {
+        img.onload = img.onerror = null;
+        img.remove();
+      };
+    });
+  }
+
+  function miniLyrics(frame, art, player, tall) {
     const doc = frame.ownerDocument;
     const line = doc.createElement("div");
     line.className = "glass-mini-lyrics";
@@ -1959,7 +2005,7 @@
     caption.className = "glass-mini-caption";
     caption.dir = "auto";
     const stopLanguage = watchLyricLanguage(line);
-    let generation = 0, lines = [], current = -1, previous, previousText;
+    let generation = 0, lines = [], current = -1, previous, previousText, stopCover;
     const activeRow = ".xp5WpqjB3u9hFHWKn2aE";
     function show(text) {
       if (line.textContent !== text) line.textContent = text;
@@ -2009,6 +2055,8 @@
       player.removeEventListener("onprogress", ready);
       player.removeEventListener("onplaypause", ready);
       stopNative();
+      stopCover?.();
+      stopCover = null;
       line.remove();
       caption.remove();
       show("");
@@ -2045,7 +2093,9 @@
         player.addEventListener("onplaypause", ready);
         return;
       }
-      if (!track || !Spicetify.CosmosAsync?.get) return;
+      if (!track) return;
+      stopCover = watchMissingCover(art, item);
+      if (!Spicetify.CosmosAsync?.get) return;
       const image = item.images?.[0]?.url || metadata.image_xlarge_url || metadata.image_url;
       const path = image ? `/image/${encodeURIComponent(image)}` : "";
       let lyrics;
@@ -2111,23 +2161,41 @@
     caption.className = "glass-track-caption";
     caption.setAttribute("aria-hidden", "true");
     player.append(caption);
-    const stop = watchSlot(player, ".main-nowPlayingBar-left", (left) => {
-      function update() {
-        const title = left.querySelector('[data-testid="context-item-link"]')?.textContent.trim();
-        const artist = left.querySelector('[data-testid="now-playing-widget-v2-byline"]')?.textContent.trim();
-        const text = [artist, title].filter(Boolean).join(" - ");
-        if (caption.textContent !== text) caption.textContent = text;
-      }
-      const observer = new MutationObserver(update);
-      observer.observe(left, { childList: true, subtree: true, characterData: true });
-      update();
-      return () => {
-        observer.disconnect();
-        caption.textContent = "";
-      };
-    });
+    const playback = Spicetify.Player;
+    let stop;
+    function render(artist, title) {
+      const text = [artist, title].filter(Boolean).join(" - ");
+      if (caption.textContent !== text) caption.textContent = text;
+    }
+    function sync(event) {
+      stop?.();
+      stop = null;
+      // Player data arrives before Spotify replaces the hidden now-playing widget.
+      const item = (event?.data ?? playback.data)?.item;
+      const title = item?.metadata?.title || item?.name;
+      const artist = item?.artists?.map(a => a.name).join(", ") || item?.metadata?.artist_name;
+      render(artist, title);
+      if (title && artist) return;
+      stop = watchSlot(player, ".main-nowPlayingBar-left", (left) => {
+        function update() {
+          const name = left.querySelector('[data-testid="context-item-link"]')?.textContent.trim();
+          if (title && title !== name) return;
+          render(left.querySelector('[data-testid="now-playing-widget-v2-byline"]')?.textContent.trim(), name);
+        }
+        const observer = new MutationObserver(update);
+        observer.observe(left, { childList: true, subtree: true, characterData: true });
+        update();
+        return () => {
+          observer.disconnect();
+          if (!title) caption.textContent = "";
+        };
+      });
+    }
+    playback.addEventListener("songchange", sync);
+    sync();
     return () => {
-      stop();
+      playback.removeEventListener("songchange", sync);
+      stop?.();
       caption.remove();
     };
   }

@@ -19,7 +19,7 @@ description: Glassify 的 Spotify 原生界面对照和定位入口。用于按�
 | 资料库 → 隐藏 / 封面窄栏 / 完整浮层；进详情页自动隐藏 | `setupLibrary`, `data-library-open`, `--library-width` | `.glass-library-toggle`, `.Root__nav-bar`, `.main-yourLibraryX-headerIsCollapsed` | layout |
 | 搜索框 → 居中底线、隐藏提示、居中单双列结果 | 原生 `aria-expanded`，无独立 JS 搜索器 | `.main-globalNav-searchContainer`, `#search-dropdown`, `--search-backdrop` | layout |
 | 首页筛选、列表表头、播客标签页 → 吸顶避让、滚动遮罩 | 原生滚动状态 | `.main-view-container__scroll-node-child`, `.main-trackList-trackListHeader`, `[data-testid="episode"]`, `@container scroll-state` | layout |
-| 专辑、歌单、艺人详情 → 头图延伸至操作栏、媒体上白字 | `watchArtwork`, `watchCover`, `data-glass-cover` | `--artwork-actions`, `--artwork-height`, `.before-scroll-node`, `.main-actionBar-ActionBarRow` | artwork |
+| 专辑、歌单、艺人详情 → 头图延伸至操作栏、媒体上白字 | `watchArtwork` | `--artwork-actions`, `--artwork-height`, `.before-scroll-node`, `.main-actionBar-ActionBarRow` | artwork |
 | 右栏 → 初始原生最大宽、可拖、收起为窄条、接缝直角 | `maximizePanel`, `watchCanvas` | `.LayoutResizer__inline-start`, `[data-npv-root]::after`, `[data-canvas-surface]` | canvas |
 | 浮动控制栏 → 固定 / 自动 / 收缩、曲目说明、封面光晕 | `setupPlayerMode`, `watchCaption`, `watchPreview` | `.main-nowPlayingBar-nowPlayingBar`, `.glass-player-mode`, `--preview-color` | player |
 | 时间与进度 → 悬浮计时、跳转不补间、收缩贴底 | `attachTooltip`, `data-glass-jump`, `data-glass-hidden` | `.playback-bar`, `.prog-tooltip`, `--progress-timing` | player |

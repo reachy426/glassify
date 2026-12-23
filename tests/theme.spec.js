@@ -162,7 +162,7 @@ async function startVolume(page, preferred = "compact") {
   await page.addScriptTag({ path: join(theme, "theme.js") });
 }
 
-test("compact volume stays separate from native corner actions aligned with Play and cinema", async ({ page }) => {
+test("compact volume stays separate from native corner actions aligned with Play and cinema", async ({ page }, info) => {
   await startVolume(page);
   await page.locator(bar).evaluate((player, volume) => {
     player.insertAdjacentHTML("beforeend", volume);
@@ -203,6 +203,10 @@ test("compact volume stays separate from native corner actions aligned with Play
     await page.mouse.move(width - 6, 610);
     await expect(player.locator(".glass-compact-volume")).toHaveCSS("opacity", "0");
     await expect(player.getByLabel("Hide in this playlist")).toBeHidden();
+    for (const action of [shuffle, buttons[0], buttons[1]]) {
+      await expect(action).toHaveCSS("filter", "none");
+      await expect(action).toHaveCSS("color", "rgb(0, 0, 0)");
+    }
     const [, y] = await center(page.locator("#play"));
     for (const [i, button] of buttons.entries()) {
       await expect(button).toHaveCSS("opacity", "1");
@@ -212,6 +216,7 @@ test("compact volume stays separate from native corner actions aligned with Play
     }
     await page.mouse.move(6, 610);
     await expect(shuffle).toHaveCSS("opacity", "1");
+    if (width === 480) await page.screenshot({ path: info.outputPath("corners.png"), clip: { x: 0, y: 560, width, height: 80 } });
     expect(await center(shuffle)).toEqual([width - (await center(buttons[2]))[0], y]);
     await shuffle.click();
     await expect(buttons[2]).toHaveAttribute("aria-checked", String(width === 1280));
@@ -230,6 +235,13 @@ test("compact volume stays separate from native corner actions aligned with Play
   await page.locator(".over-cinema-scroll").evaluate(el => el.remove());
   await expect(buttons[0]).toBeHidden();
   expect(await center(shuffle)).toEqual(slot);
+  const shell = page.locator(".Root__top-container");
+  await shell.evaluate(el => el.insertAdjacentHTML("beforeend", '<section class="yoaS9L1JP71xc7tqUzHg" aria-hidden="false"></section>'));
+  await expect(buttons[0]).toBeVisible();
+  await shell.locator(".yoaS9L1JP71xc7tqUzHg").evaluate(el => el.setAttribute("aria-hidden", "true"));
+  await expect(buttons[0]).toBeHidden();
+  await shell.evaluate(el => el.insertAdjacentHTML("beforeend", '<div id="lyrics-cinema"></div>'));
+  await expect(buttons[0]).toBeVisible();
   await page.locator(mode).click();
   await expect(player.locator("[data-glass-action]")).toHaveCount(0);
   await expect(buttons[2]).toBeVisible();
@@ -567,74 +579,59 @@ test("artist bios and media captions have contrast only on artwork", async ({ pa
   await expect(page.getByText("Plain bio")).toHaveCSS("text-shadow", "none");
 });
 
-for (const type of ["album", "playlist"]) {
-  const behavior = type === "album" ? "cover fills the header" : "uses the theme instead of full-bleed art";
-  test(`${type} ${behavior} through the action row without a banner`, async ({ page }, info) => {
-    if (type === "playlist") await loadAppearance(page);
-    else await start(page);
-    await page.evaluate((type) => {
+for (const type of ["album", "playlist", "editable playlist"]) {
+  test(`${type} uses the theme color without a banner`, async ({ page }, info) => {
+    await loadAppearance(page);
+    const editable = type === "editable playlist";
+    const pageId = type === "album" ? "album-page" : "playlist-page";
+    const actions = `<div class="main-actionBar-ActionBarContainer" style="height:86px;background:red">
+      <div class="main-actionBar-ActionBarRow"><button>Shuffle</button></div>
+    </div>`;
+    const wash = `<div class="${editable ? "rRzDzkFoPB1jsHaUjsDT" : "main-actionBarBackground-background"}" style="background:red"></div>`;
+    await page.locator(".Root__main-view").evaluate((el, html) => {
       document.body.classList.add("global-nav");
-      const actions = '<div class="main-actionBar-ActionBarContainer" style="height:86px"><div class="main-actionBar-ActionBarRow"><button>Shuffle</button></div></div>';
-      const header = '<div data-testid="entity-header" style="height:212px"><div class="main-entityHeader-backgroundColor"></div><button class="main-entityHeader-imageContainer"><img width="120" height="120"></button><div class="main-entityHeader-headerText"><h1>Title</h1></div></div>';
-      const contents = type === "album" ? '<div></div>' + actions : '<div style="background:white"><div></div>' + actions + '</div>';
-      document.querySelector(".Root__main-view").innerHTML = '<div class="main-view-container"><div class="main-view-container__scroll-node-child"><section data-testid="' + type + '-page">' + header + contents + '<section>Tracks</section></section></div></div>';
-    }, type);
+      el.innerHTML = html;
+    }, `<div class="main-view-container"><section data-testid="${pageId}">
+      <div data-testid="entity-header" style="height:212px;background:red">
+        <div class="${editable ? "A0hGajCN2_Y1J_AjxSJh" : "main-entityHeader-backgroundColor"}" style="background:linear-gradient(red,blue)"></div>
+        <button class="main-entityHeader-imageContainer"><img width="120" height="120"></button>
+        <div class="main-entityHeader-headerText"><h1>Title</h1></div>
+      </div>
+      ${type === "album" ? wash + actions : `<div style="background:red">${wash}${actions}</div>`}
+      <section>Tracks</section>
+    </section></div>`);
     const header = page.getByTestId("entity-header");
     const cover = header.locator("img");
-    if (type === "playlist") {
-      await header.evaluate(el => {
-        el.style.background = "red";
-        el.firstElementChild.style.background = "linear-gradient(red, blue)";
-        el.nextElementSibling.firstElementChild.className = "main-actionBarBackground-background";
-        el.nextElementSibling.firstElementChild.style.background = "red";
-      });
-    }
-    const art = () => header.evaluate((el) => {
-      const bg = getComputedStyle(el, "::before");
-      return [bg.backgroundImage, bg.backgroundSize, bg.backgroundPosition, bg.backgroundRepeat].join(" ");
-    });
     for (const color of ["red", "blue"]) {
-      await cover.evaluate((img, fill) => {
-        img.src = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="' + fill + '"/></svg>');
+      await cover.evaluate(async (img, fill) => {
+        img.src = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="${fill}"/></svg>`);
+        await img.decode();
       }, color);
-      await expect(cover).toHaveJSProperty("naturalWidth", 64);
-      if (type === "album") await expect.poll(art).toContain(color);
-      else expect(await art()).toMatch(/^none /);
+      expect(await header.evaluate(el => getComputedStyle(el, "::before").backgroundImage)).toBe("none");
     }
     await cover.click({ trial: true });
-    if (type === "playlist") {
-      const actions = page.locator(".main-actionBar-ActionBarContainer");
-      await expect(header.locator(".main-entityHeader-backgroundColor")).toHaveCSS("background-image", "none");
-      await expect(page.locator(".main-actionBarBackground-background")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-      for (const [palette, rgb, text] of [
-        ["iTerm2 Solarized Dark", "rgb(0, 43, 54)", "rgb(143, 159, 161)"],
-        ["Pure White", "rgb(255, 255, 255)", "rgb(0, 0, 0)"],
-      ]) {
-        await chooseAppearance(page, palette);
-        await expect(header.locator("h1")).toHaveCSS("color", text);
-        await expect(header).toHaveCSS("background-color", rgb);
-        await expect(actions).toHaveCSS("background-color", rgb);
-        await expect(header.locator("h1")).toHaveCSS("text-shadow", "none");
-        await page.getByTestId("playlist-page").screenshot({ path: info.outputPath(`playlist-${palette}.png`) });
-      }
-      await page.locator(".main-view-container").evaluate(el => el.insertAdjacentHTML("afterbegin",
-        '<div class="before-scroll-node"><div><div data-testid="background-image"></div></div></div>'));
-      await expect(header).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-      await expect(page.getByTestId("background-image")).toHaveCSS("background-size", "cover");
-      await page.getByTestId("background-image").evaluate(el => el.remove());
-      await expect(header).toHaveCSS("background-color", "rgb(255, 255, 255)");
-      return;
+    const bar = page.locator(".main-actionBar-ActionBarContainer");
+    await expect(header.locator(":scope > div").first()).toHaveCSS("background-image", "none");
+    await expect(page.locator("div:has(+ .main-actionBar-ActionBarContainer)")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    for (const [palette, rgb, text] of [
+      ["iTerm2 Solarized Dark", "rgb(0, 43, 54)", "rgb(143, 159, 161)"],
+      ["Pure White", "rgb(255, 255, 255)", "rgb(0, 0, 0)"],
+    ]) {
+      await chooseAppearance(page, palette);
+      await expect(header.locator("h1")).toHaveCSS("color", text);
+      await expect(header).toHaveCSS("background-color", rgb);
+      await expect(bar).toHaveCSS("background-color", rgb);
+      await expect(header.locator("h1")).toHaveCSS("text-shadow", "none");
+      await page.getByTestId(pageId).screenshot({ path: info.outputPath(`${type}-${palette}.png`) });
     }
-    expect(await art()).toMatch(/cover.*50% 50%.*no-repeat/);
-    await expect(header.locator("h1")).toHaveCSS("color", "rgb(255, 255, 255)");
-    await expect(page.getByText("Shuffle")).toHaveCSS("color", "rgb(255, 255, 255)");
-    await expect.poll(() => header.evaluate((el) => {
-      const bg = getComputedStyle(el, "::before");
-      return el.getBoundingClientRect().top + parseFloat(bg.top) + parseFloat(bg.height);
-    })).toBeCloseTo((await page.getByText("Tracks").boundingBox()).y);
-    await cover.evaluate((img) => img.remove());
-    await expect.poll(art).not.toContain("blue");
-    await expect(header.locator("h1")).toHaveCSS("text-shadow", "none");
+    await page.locator(".main-view-container").evaluate(el => el.insertAdjacentHTML("afterbegin",
+      '<div class="before-scroll-node"><div><div data-testid="background-image"></div></div></div>'));
+    await expect(header).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(page.getByTestId("background-image")).toHaveCSS("background-size", "cover");
+    await header.evaluate(el => el.prepend(document.querySelector('[data-testid="background-image"]')));
+    await expect(header).toHaveCSS("background-color", "rgb(255, 0, 0)");
+    await page.getByTestId("background-image").evaluate(el => el.remove());
+    await expect(header).toHaveCSS("background-color", "rgb(255, 255, 255)");
   });
 }
 
@@ -817,6 +814,25 @@ test("wide library temporarily compacts the player without blocking clicks below
   await expect(caption).toHaveCount(0);
 });
 
+test("compact caption shows song changes before the old widget updates", async ({ page }) => {
+  await startVolume(page);
+  const caption = page.locator(".glass-track-caption");
+  await expect(caption).toHaveText("Kaiju");
+  const change = item => page.evaluate(item => {
+    const player = Spicetify.Player;
+    player.data = { item };
+    player.dispatchEvent(Object.assign(new Event("songchange"), { data: player.data }));
+  }, item);
+  await change({ metadata: { artist_name: "Aster", title: "Rain" } });
+  await expect(caption).toHaveText("Aster - Rain");
+  await change({ name: "Sky", artists: [{ name: "A" }, { name: "B" }] });
+  await page.getByTestId("context-item-link").evaluate(el => el.textContent = "Rain");
+  await expect(caption).toHaveText("A, B - Sky");
+  await change({ metadata: {} });
+  await page.getByTestId("context-item-link").evaluate(el => el.textContent = "Live");
+  await expect(caption).toHaveText("Live");
+});
+
 test("only clicking already selected artwork minimizes cinema", async ({ page }) => {
   await start(page);
   await page.locator(".Root__top-container").evaluate((root) => {
@@ -922,6 +938,58 @@ function chooseAppearance(page, name) {
   return page.evaluate((label) => window.choices.find((item) => item.label === label).choose(), name);
 }
 
+test("mini player recovers missing artwork and drops it when the song or native cover changes", async ({ page }, info) => {
+  await page.evaluate(() => {
+    Object.defineProperty(window, "documentPictureInPicture", { value: new EventTarget() });
+  });
+  await loadAppearance(page);
+  await page.route("https://i.scdn.co/image/**", route => {
+    if (route.request().url().endsWith("a".repeat(40))) return route.abort();
+    return route.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="teal"/><circle cx="32" cy="32" r="16" fill="orange"/></svg>',
+    });
+  });
+  await page.evaluate(() => {
+    const iframe = document.createElement("iframe");
+    iframe.width = iframe.height = 313;
+    iframe.style.border = "none";
+    document.body.prepend(iframe);
+    const win = iframe.contentWindow;
+    win.document.body.style.margin = "0";
+    win.document.body.innerHTML = `<main style="display:grid;--cinema-mode-top-offset:0">
+      <div data-testid="pip-hover-element"><div class="SCaSogBVoxtfQ2MBmVk5">
+        <div class="zP8RkaHAmFjjFP0aF9Uf" style="width:181px;height:181px">
+          <svg data-testid="document-pip-cover-art-placeholder"></svg>
+        </div>
+      </div></div></main>`;
+    window.track = (id, metadata) => {
+      Spicetify.Player.data = { item: { uri: "spotify:track:" + id.repeat(22), metadata } };
+      Spicetify.Player.dispatchEvent(new Event("songchange"));
+    };
+    track("a", { title: "Evening Train", image_url: "spotify:image:" + "a".repeat(40),
+      image_small_url: "spotify:image:" + "b".repeat(40) });
+    documentPictureInPicture.dispatchEvent(Object.assign(new Event("enter"), { window: win }));
+  });
+  const frame = page.frameLocator("iframe");
+  const image = frame.locator("img");
+  const note = frame.getByTestId("document-pip-cover-art-placeholder");
+  await page.mouse.move(900, 500);
+  await expect(frame.locator(".glass-mini-caption")).toHaveText("Evening Train");
+  await expect(image).toBeVisible();
+  expect(await image.evaluate(el => [el.naturalWidth, el.width, el.height])).toEqual([64, 313, 313]);
+  await expect(note).toBeHidden();
+  await page.locator("iframe").screenshot({ path: info.outputPath("recovered.png") });
+  await page.evaluate(() => track("b", { title: "No artwork" }));
+  await expect(image).toHaveCount(0);
+  await expect(note).toBeVisible();
+  await page.evaluate(() => track("c", { image_url: "https://i.scdn.co/image/" + "c".repeat(40) }));
+  await expect(image).toBeVisible();
+  await note.evaluate(el => el.parentElement.outerHTML = '<img data-testid="document-pip-cover-art" src="https://i.scdn.co/image/native">');
+  await expect(frame.getByTestId("document-pip-cover-art")).toBeVisible();
+  await expect(image).toHaveCount(1);
+});
+
 test("mini player lyrics show only the current line over square artwork with native floating controls", async ({ page }, info) => {
   await page.evaluate(() => {
     Object.defineProperty(window, "documentPictureInPicture", { value: new EventTarget() });
@@ -949,7 +1017,7 @@ test("mini player lyrics show only the current line over square artwork with nat
     window.requests = [];
     Spicetify.CosmosAsync = { get: async url => {
       requests.push(url);
-      const song = ["雨が上がった", "The last train leaves", "车窗映着晚霞", "The lights turn blue", "海を渡る"];
+      const song = ["雨が上がった", "The last train leaves", "车窗映着傍晚的霞光和远处渐渐亮起的万家灯火", "The lights turn blue as the train rolls past the river", "海を渡る"];
       const result = { lyrics: { syncType: "LINE_SYNCED", lines: song.map((words, i) => ({ startTimeMs: String(i * 1000), words })) } };
       if (url.includes("/track/b")) await new Promise(resolve => { window.release = resolve; });
       if (url.includes("/track/c")) return { lyrics: { syncType: "UNSYNCED", lines: result.lyrics.lines } };
@@ -983,7 +1051,13 @@ test("mini player lyrics show only the current line over square artwork with nat
   const frame = page.frameLocator("iframe");
   const active = frame.locator(".glass-mini-lyrics");
   const panel = frame.locator("[data-glass-mini]");
-  await expect(active).toHaveText("车窗映着晚霞");
+  await expect(active).toHaveText("车窗映着傍晚的霞光和远处渐渐亮起的万家灯火");
+  const lyricLines = () => active.evaluate(el => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    return new Set([...range.getClientRects()].map(rect => Math.round(rect.top))).size;
+  });
+  expect(await lyricLines()).toBe(1);
   await expect(frame.locator(".glass-mini-caption")).toHaveText("Aster - Evening Train");
   await page.locator(bar).evaluate((el, html) => el.insertAdjacentHTML("beforeend", html), volumeGroup);
   const transport = frame.getByTestId("document-pip-player-controls");
@@ -997,7 +1071,19 @@ test("mini player lyrics show only the current line over square artwork with nat
   const seekBar = frame.locator("[data-hold-to-double-speed-interactive] input");
   await page.mouse.move(900, 500);
   await expect(transport).toHaveCSS("opacity", "0");
-  await expect(caption).toHaveCSS("opacity", "0");
+  await expect(caption).toHaveCSS("opacity", "1");
+  await expect(caption).not.toHaveCSS("text-shadow", "none");
+  expect(await panel.evaluate(el => getComputedStyle(el, "::after").backgroundImage)).toContain("linear-gradient");
+  await page.locator("iframe").screenshot({ path: info.outputPath("idle-title.png") });
+  const seekLyric = time => page.evaluate(ms => {
+    progress = ms;
+    Spicetify.Player.dispatchEvent(new Event("onprogress"));
+  }, time);
+  await seekLyric(3100);
+  await expect.poll(lyricLines).toBe(2);
+  await page.locator("iframe").screenshot({ path: info.outputPath("wrapped-lyrics.png") });
+  await seekLyric(2000);
+  await expect.poll(lyricLines).toBe(1);
   await expect(volume).toHaveCSS("opacity", "0");
   await expect(active).toBeVisible();
   await expect(seekBar).toBeVisible();
@@ -1007,6 +1093,14 @@ test("mini player lyrics show only the current line over square artwork with nat
   expect(cover).toEqual(await page.locator("iframe").boundingBox());
   await page.mouse.move(cover.x + 190, cover.y + 190);
   await expect(transport).toHaveCSS("opacity", "1");
+  expect(await lyricLines()).toBe(1);
+  const settings = await frame.getByRole("button", { name: "Settings" }).boundingBox();
+  const textTop = await active.evaluate(el => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    return range.getBoundingClientRect().top;
+  });
+  expect(cover.y + textTop).toBeGreaterThan(settings.y + settings.height);
   await expect(transport).toHaveCSS("width", "128px");
   await expect(transport).toHaveCSS("height", "44px");
   for (const [i, name] of ["skip-back", "playpause", "skip-forward"].entries()) {
@@ -1063,6 +1157,13 @@ test("mini player lyrics show only the current line over square artwork with nat
   expect(await geometry()).toEqual(beforeQueue);
   const topOffset = () => active.evaluate(p => p.getBoundingClientRect().top);
   await expect.poll(topOffset).toBe(0);
+  const chooseFont = name => page.evaluate(label => {
+    fontsMenu.find(group => group.label === "Lyrics · Simplified Chinese").items.find(item => item.label === label).choose();
+  }, name);
+  await chooseFont("Yuppy SC");
+  await expect(active).toHaveCSS("font-family", /Yuppy SC/);
+  await chooseFont("Reset to Default");
+  await expect(active).not.toHaveCSS("font-family", /Yuppy SC/);
   const mismatch = await page.evaluate(async names => {
     const mini = document.querySelector("iframe").contentDocument;
     for (const name of names) {
@@ -1755,6 +1856,27 @@ test("fullscreen lyrics restore archived lines offline and prefer later Spotify 
   expect(calls.some(c => c.name === "translate" && !c.data.archiveOnly)).toBe(false);
 });
 
+test("fullscreen lyrics refresh reused lines in song order and restore removed native translations", async ({ page }) => {
+  const { pair, calls } = await translationPage(page, translationRow("Rain") + translationRow("Sky") + translationRow("Rain"), {
+    archive: { Rain: "雨", Sky: "天", Moon: "月", Star: "星" },
+  });
+  await pair();
+  const root = page.locator("#lyrics-cinema");
+  const translated = root.locator("[data-glass-translation]");
+  await expect(translated).toHaveText(["雨", "天", "雨"]);
+  await root.evaluate(el => {
+    const lines = el.querySelectorAll(".tUO1WBVA3vpkKoCsTCU_");
+    lines[2].firstChild.data = "Star";
+    lines[0].textContent = "Moon";
+  });
+  await expect(translated).toHaveText(["月", "天", "星"]);
+  expect(calls.at(-1).data.lines.map(line => line.text)).toEqual(["Moon", "Star"]);
+  await root.evaluate(el => el.children[1].insertAdjacentHTML("beforeend", '<div class="ULuul4Syvtoi_fq4QdBs">天空</div>'));
+  await expect(root.locator("[data-glass-native-translation]")).toHaveText("天空");
+  await root.locator("[data-glass-native-translation]").evaluate(el => el.remove());
+  await expect(translated).toHaveText(["月", "天", "星"]);
+});
+
 test("fullscreen lyrics leave translation unchecked when the companion cannot connect", async ({ page }) => {
   await translationPage(page, translationRow("Still here", "还在"), { failed: true });
   await chooseTranslation(page);
@@ -1966,10 +2088,16 @@ test("profile menu account tray is narrowed to fit its content", async ({ page }
   await page.evaluate(() => {
     document.body.insertAdjacentHTML(
       "beforeend",
-      '<div id="context-menu"><div id="account-tray" style="--account-switcher-tray-width:320px;width:var(--account-switcher-tray-width);height:8px"></div></div>',
+      `<div id="context-menu"><div class="main-contextMenu-menu" role="menu">
+        <div id="account-tray" style="--account-switcher-tray-width:320px;width:var(--account-switcher-tray-width);height:8px"></div>
+        <div class="sJz1Qb7lttFnYNhonzSm" style="width:var(--account-switcher-tray-width)">Profile</div>
+        <button style="width:var(--account-switcher-tray-width, 100px)">Settings</button>
+      </div></div>`,
     );
   });
   await expect(page.locator("#account-tray")).toHaveCSS("width", "220px");
+  await expect(page.getByText("Profile", { exact: true })).toHaveCSS("width", "220px");
+  await expect(page.getByRole("button", { name: "Settings" })).toHaveCSS("width", "100px");
 });
 
 test("bundled Ghostty schemes keep their palette colors", () => {

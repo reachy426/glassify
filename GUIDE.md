@@ -56,7 +56,7 @@ Click the dot above Play to cycle through **Fixed** (solid dot, always visible),
 In **Compact**, hover near the lower-right corner or use Tab to reveal Spotify’s Shuffle, Lyrics and Save controls when available.
 In fullscreen lyrics, Shuffle moves to the lower left, opposite Save. Mini Player takes its place on the right.
 
-Spotify’s **Mini Player** shows the current lyric at the top of the square artwork and the seek bar along the bottom. Hover over the window to show controls. Click the speaker on the left to mute or unmute, or scroll over it to adjust volume. If timed lyrics are unavailable it follows the highlighted Spotify line when present. Video and the short strip keep their native view. No translation companion is needed.
+Spotify’s **Mini Player** shows the current lyric at the top of the square artwork. The artist, title and seek bar stay visible at the bottom. Hover over the window to show controls. Click the speaker on the left to mute or unmute, or scroll over it to adjust volume. If timed lyrics are unavailable it follows the highlighted Spotify line when present. Video and the short strip keep their native view. No translation companion is needed.
 
 Enable **Queue** in Mini Player settings to show a scrollable list below the square artwork. Drag the bottom edge down to see more tracks without resizing the artwork or controls.
 

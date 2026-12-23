@@ -28,7 +28,8 @@
 }
 
 /* Spotify reserves 320px for updates even when there are none. */
-#context-menu * {
+#context-menu :is(.Hn89GGLE8yNyzGkF9Exg, .UIY6UB0F8h2ORAx31VLX, .oW0BiEh5GVfKyg9PqZ4M,
+  .kZo871xcxF4UMCG3rhHt, .sJz1Qb7lttFnYNhonzSm, .FDgvNlbaquQOIKUbY0ib, [style*="--account-switcher-tray-width:"]) {
   --account-switcher-tray-width: 220px !important;
 }
 
@@ -477,7 +478,7 @@ body {
 
   .main-trackList-trackListHeader, .Root__main-view .main-topBar-background, .main-contextMenu-menu {
     background-color: color-mix(in srgb, var(--spice-player) max(46%, var(--glass-opacity)), transparent) !important;
-    backdrop-filter: blur(18px);
+    backdrop-filter: blur(8px);
   }
 }
 
@@ -1241,17 +1242,31 @@ body {
     padding: 0;
     opacity: 0 !important;
     pointer-events: none !important;
-    filter: drop-shadow(var(--overlay-shadow, 0 1px 2px #0006));
+    &[data-glass-action="save"] {
+      filter: drop-shadow(var(--overlay-shadow, 0 1px 2px #0006));
+    }
+    &:not([data-glass-action="save"]) {
+      &, svg {
+        filter: none !important;
+        text-shadow: none;
+      }
+      &:not([aria-checked="true"], [aria-pressed="true"], [data-active="true"]) {
+        color: var(--spice-text) !important;
+        :root[data-glass-light] & { color: #000 !important }
+        svg { color: inherit !important }
+      }
+    }
 
     &[data-glass-action="shuffle"], &[data-glass-action="mini"] { --slot: 2 }
     &[data-glass-action="lyrics"] { --slot: 1 }
   }
 
-  :root:not(:has(#lyrics-cinema, .over-cinema-scroll, [style*="--cinema-mode-bg-color-from"])) & {
+  /* Match Cinema nodes, not inline styles that change on every scroll or menu layout. */
+  .Root__top-container:not(:has(> #lyrics-cinema, .over-cinema-scroll, .QkWpHgKU0KPSQGTuVpP3, .yoaS9L1JP71xc7tqUzHg[aria-hidden="false"])) & {
     > .glass-shuffle-corner, [data-glass-action="mini"] { display: none !important }
   }
 
-  :root:has(#lyrics-cinema, .over-cinema-scroll, [style*="--cinema-mode-bg-color-from"]) & {
+  .Root__top-container:has(> #lyrics-cinema, .over-cinema-scroll, .QkWpHgKU0KPSQGTuVpP3, .yoaS9L1JP71xc7tqUzHg[aria-hidden="false"]) & {
     > .glass-shuffle-corner {
       left: var(--corner-edge);
       right: auto;
@@ -1672,7 +1687,7 @@ main > div:has(> [data-testid="home-page"]) > div[style*="background-color:"]:em
 }
 
 /* Keep text over artwork independent of the page palette. */
-.global-nav .main-view-container:is([data-glass-cover], :has(.before-scroll-node [data-testid="background-image"]))
+.global-nav .main-view-container:has(.before-scroll-node [data-testid="background-image"])
   [data-testid="entity-header"] .main-entityHeader-headerText,
 .global-nav [data-testid="artist-page"] [data-testid="entity-header"] .main-entityHeader-headerText,
 .Root__right-sidebar [data-npv-root]:has([data-canvas-surface]) :is(.main-trackInfo-overlay, .encore-over-media-set),
@@ -1733,9 +1748,10 @@ main > div:has(> [data-testid="home-page"]) > div[style*="background-color:"]:em
   }
 }
 
-/* A playlist's square cover is not a banner. Suppress Spotify's sampled color and noise. */
-.global-nav .main-view-container:not(:has(.before-scroll-node [data-testid="background-image"]))
-  [data-testid="playlist-page"] {
+/* Keep square covers separate from real banners, including on editable playlists. */
+.global-nav .main-view-container:not(:has(.before-scroll-node [data-testid="background-image"],
+    [data-testid="entity-header"] [data-testid="background-image"]))
+  :is([data-testid="album-page"], [data-testid="playlist-page"]) {
   [data-testid="entity-header"],
   [data-testid="entity-header"] + div:has(> .main-actionBar-ActionBarContainer),
   .main-actionBar-ActionBarContainer {
@@ -1747,39 +1763,15 @@ main > div:has(> [data-testid="home-page"]) > div[style*="background-color:"]:em
     color: var(--spice-text);
   }
 
+  /* Spotify uses separate layers for sampled colors and seamless gradients. */
   :is(.main-entityHeader-backgroundColor, .main-entityHeader-background,
-      .main-entityHeader-overlay, .main-actionBarBackground-background) {
+      .main-entityHeader-overlay, .main-actionBarBackground-background,
+      .A0hGajCN2_Y1J_AjxSJh, .rRzDzkFoPB1jsHaUjsDT) {
     background: transparent !important;
   }
 }
 
-/* Only albums use their cover as a backdrop when there is no banner. */
-.global-nav .main-view-container[data-glass-cover]:not(:has(.before-scroll-node [data-testid="background-image"])) {
-  [data-testid="entity-header"] {
-    position: relative;
-    isolation: isolate;
-    background: transparent !important;
-
-    > div:empty {
-      display: none;
-    }
-
-    &::before {
-      content: "";
-      position: absolute;
-      inset: calc(-1 * var(--nav-clearance)) 0 calc(-1 * var(--artwork-actions));
-      z-index: -1;
-      pointer-events: none;
-      background: linear-gradient(rgb(0 0 0 / 20%), rgb(0 0 0 / 55%)), var(--glass-cover) center / cover no-repeat;
-    }
-  }
-
-  [data-testid="entity-header"] + div:has(> .main-actionBar-ActionBarContainer) {
-    background: transparent !important;
-  }
-}
-
-.global-nav .main-view-container:is([data-glass-cover], :has(.before-scroll-node [data-testid="background-image"])),
+.global-nav .main-view-container:has(.before-scroll-node [data-testid="background-image"]),
 .global-nav [data-testid="artist-page"] {
   [data-testid="entity-header"] ~ .main-actionBar-ActionBarContainer,
   [data-testid="entity-header"] + div > .main-actionBar-ActionBarContainer {
