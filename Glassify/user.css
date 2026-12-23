@@ -136,6 +136,39 @@ html {
   }
 }
 
+/* Plex's tall default line box needs less leading, not smaller glyphs. */
+:is([data-encore-id="text"], .main-trackList-rowTitle, .main-trackInfo-name, .main-trackInfo-artists) {
+  :root[data-plex-ui] &:not(:lang(ja), :lang(zh)),
+  :root[data-plex-ui-ja] &:lang(ja),
+  :root[data-plex-ui-hans] &:is(:lang(zh-CN), :lang(zh-Hans)),
+  :root[data-plex-ui-hant] &:is(:lang(zh-TW), :lang(zh-Hant), :lang(zh-HK), :lang(zh-MO)) {
+    line-height: 1.15;
+  }
+}
+
+:root[data-plex-title] :is([data-testid="album-page"], [data-testid="playlist-page"])
+  :is([data-testid="entityTitle"], [data-testid="entity-header"] h1) {
+  line-height: 1.08;
+}
+
+:root[data-plex-mono] :is(.main-trackList-number, .main-trackList-rowDuration, .main-trackList-talkSegmentDuration,
+    .main-playbackBarRemainingTime-container, .playback-bar__progress-time-elapsed,
+    [data-testid="playback-position"], [data-testid="playback-duration"], .playback-bar .prog-tooltip) {
+  line-height: 1.1;
+}
+
+:root[data-plex-lyrics] .MFEBmMwUCW5Qmg8VwGim:where(:not([data-glass-lyric-script], :lang(ja))),
+:root[data-plex-lyrics-ja] .MFEBmMwUCW5Qmg8VwGim:where([data-glass-lyric-script="ja"], :lang(ja):not([data-glass-lyric-script])),
+:root[data-plex-lyrics-hans] .MFEBmMwUCW5Qmg8VwGim:where([data-glass-lyric-script="hans"]),
+:root[data-plex-lyrics-hant] .MFEBmMwUCW5Qmg8VwGim:where([data-glass-lyric-script="hant"]) {
+  &:not(.JraMqx9ZQax6C3ZIaMn2) {
+    line-height: 1.15;
+    &:not(:has(+ .JraMqx9ZQax6C3ZIaMn2)) {
+      margin-bottom: 0.25em;
+    }
+  }
+}
+
 /* Leave native spacing intact before instrumental breaks. */
 :root[data-glass-fullscreen-spacing="medium"] :is(#lyrics-cinema, .over-cinema-scroll, [style*="--cinema-mode-bg-color-from"]),
 :root[data-glass-sidebar-spacing="medium"] [data-testid="lyrics-npv-section"] {

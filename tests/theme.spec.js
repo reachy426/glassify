@@ -1334,7 +1334,7 @@ test("Effects keeps blur independent of themes, focus and Canvas sizing", async 
 
 test("regional font choices include GenRyu and Sarasa cuts in the appropriate menus", async ({ page }) => {
   await loadAppearance(page);
-  const choices = await page.evaluate(() => Object.fromEntries(window.fontsMenu.map((menu) =>
+  const choices = await page.evaluate(() => Object.fromEntries(window.fontsMenu.filter(menu => menu.items).map((menu) =>
     [menu.label, menu.items.map((item) => item.label)])));
   for (const options of Object.values(choices)) {
     expect(options[0]).toBe("Reset to Default");
@@ -1355,6 +1355,83 @@ test("regional font choices include GenRyu and Sarasa cuts in the appropriate me
     expect(tc).not.toContain("Sarasa UI J");
     expect(sc).not.toContain("Sarasa UI HC");
   }
+});
+
+test("all-section fonts switch from Plex to regional Sarasa and back to Spotify across reloads", async ({ page }, info) => {
+  async function load() {
+    await page.addStyleTag({ content: `html { --encore-body-font-stack: SpotifyMixUI, sans-serif }
+      body { font-family: var(--encore-body-font-stack) }` });
+    await loadAppearance(page);
+    await page.locator(".Root__main-view").evaluate(el => {
+      el.innerHTML = `<section data-testid="album-page" style="width:360px;font-size:20px;color:var(--spice-text);background:var(--spice-main)">
+        <div data-testid="entity-header"><h1>Evening Train</h1></div>
+        <span class="main-trackList-number">03</span> <span lang="en">Now Playing</span>
+        <div lang="zh-CN">音乐 · 听见风声</div><div lang="zh-TW">音樂 · 聽見風聲</div><div lang="ja">雨はいつか</div>
+        <div data-testid="lyrics-container"><p lang="en">The last train</p><p lang="zh-CN">听见</p>
+          <p lang="zh-TW">聽見</p><p lang="ja">いつか</p></div></section>`;
+    });
+  }
+  const choose = label => page.evaluate(name => fontsMenu.find(item => item.label === `${name} · All Sections`).choose(), label);
+  const album = page.getByTestId("album-page");
+  await load();
+  await choose("IBM Plex Sans");
+  await choose("Sarasa UI");
+  await page.reload();
+  await load();
+  for (const selector of ["h1", ".main-trackList-number", "span[lang=en]", "p[lang=en]"]) {
+    await expect(album.locator(selector)).toHaveCSS("font-family", /^"Glassify Sarasa UI",/);
+  }
+  for (const [lang, family] of [["zh-CN", "SC"], ["zh-TW", "TC"], ["ja", "J"]]) {
+    for (const tag of ["div", "p"]) {
+      await expect(album.locator(`${tag}[lang="${lang}"]`)).toHaveCSS("font-family", new RegExp(`"Sarasa UI ${family}"`));
+    }
+  }
+  await album.screenshot({ path: info.outputPath("sarasa.png") });
+  await choose("Spotify Default");
+  await expect(album.locator("h1")).toHaveCSS("font-family", /^SpotifyMixUI/);
+  await page.reload();
+  await load();
+  for (const field of await album.locator("h1, span, [lang]").all()) {
+    await expect(field).toHaveCSS("font-family", /^SpotifyMixUI/);
+  }
+  await album.screenshot({ path: info.outputPath("spotify.png") });
+  await page.evaluate(() => fontsMenu.find(group => group.label === "Lyrics · Japanese").items[0].choose());
+  await expect(album.locator("p[lang=ja]")).toHaveCSS("font-family", /^"GenRyuMin2 JP"/);
+  await expect(album.locator("div[lang=ja]")).toHaveCSS("font-family", /^SpotifyMixUI/);
+});
+
+test("Plex font preset tightens wrapped lines without shrinking text or instrumental gaps", async ({ page }, info) => {
+  await loadAppearance(page);
+  await page.evaluate(() => fontsMenu.find(item => item.label === "IBM Plex Sans · All Sections").choose());
+  await page.reload();
+  await loadAppearance(page);
+  await page.locator(".Root__main-view").evaluate(el => {
+    el.innerHTML = `<section style="font-size:20px;width:400px;color:var(--spice-text);background:var(--spice-main)">
+      <div data-encore-id="text">Playlist · Ágnes<br>Yesterday</div>
+      <div data-testid="lyrics-container">
+        <div class="MFEBmMwUCW5Qmg8VwGim">Ágnes, gypsy skies<br>Sing it again</div>
+        <div class="MFEBmMwUCW5Qmg8VwGim" lang="zh-CN">听见风声<br>这首歌</div>
+        <div class="MFEBmMwUCW5Qmg8VwGim" lang="zh-TW">聽見風聲<br>這首歌</div>
+        <div class="MFEBmMwUCW5Qmg8VwGim" lang="ja" style="margin-bottom:1.4em">雨はいつか<br>君の街へ</div>
+        <div class="MFEBmMwUCW5Qmg8VwGim JraMqx9ZQax6C3ZIaMn2"></div>
+      </div></section>`;
+  });
+  const ui = page.getByText("Playlist · Ágnes", { exact: false });
+  await expect(ui).toHaveCSS("line-height", "23px");
+  await expect(ui).toHaveCSS("font-family", /^"IBM Plex Sans",/);
+  const lines = page.locator(".MFEBmMwUCW5Qmg8VwGim");
+  for (const [i, family] of ["IBM Plex Sans", "IBM Plex Sans SC", "IBM Plex Sans TC", "IBM Plex Sans JP"].entries()) {
+    const line = lines.nth(i);
+    await expect(line).toHaveCSS("font-family", new RegExp(`"${family}"`));
+    await expect(line).toHaveCSS("font-size", "20px");
+    await expect(line).toHaveCSS("line-height", "23px");
+    await expect(line).toHaveCSS("margin-bottom", i === 3 ? "28px" : "5px");
+  }
+  await page.locator(".Root__main-view section").screenshot({ path: info.outputPath("plex.png") });
+  await page.evaluate(() => fontsMenu.find(group => group.label === "Lyrics · English").items[0].choose());
+  await expect(lines.first()).not.toHaveCSS("font-family", /^"IBM Plex Sans",/);
+  await expect(lines.first()).toHaveCSS("margin-bottom", "0px");
+  await expect(lines.nth(3)).toHaveCSS("font-family", /^"IBM Plex Sans JP"/);
 });
 
 test("profile fonts switch independently, survive palette changes and reload, and reset per section", async ({ page }) => {
@@ -2381,7 +2458,7 @@ test("reset restores Spotify's own interface, heading and time styles without ch
     await expect(page.locator(selector)).toHaveCSS("font-family", /^"SF Mono"/);
   }
   await page.evaluate(() => {
-    for (const menu of window.fontsMenu.filter((group) => !group.label.startsWith("Lyrics"))) {
+    for (const menu of window.fontsMenu.filter((group) => group.items && !group.label.startsWith("Lyrics"))) {
       menu.items.find((item) => item.label === "Reset to Default").choose();
     }
   });

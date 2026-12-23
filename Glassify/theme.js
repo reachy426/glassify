@@ -505,6 +505,7 @@
       "SF Mono": '"SF Mono", Menlo',
       ...families(["Big Caslon", "Geist", "Inter Display", "Helvetica Neue", "Georgia", "Menlo"]),
       "IBM Plex Sans": '"IBM Plex Sans", "IBM Plex Sans Var", "IBM Plex Sans Variable"',
+      "Sarasa UI": '"Glassify Sarasa UI"',
       "IBM Plex Serif": '"IBM Plex Serif", "IBM Plex Serif Var", "IBM Plex Serif Variable"',
       "IBM Plex Mono": '"IBM Plex Mono", "IBM Plex Mono Var", "IBM Plex Mono Variable"',
       ...families([
@@ -602,14 +603,33 @@
       ["lyrics-ja", "Lyrics · Japanese", japanese],
     ];
     const uiOverrides = new Set();
+    const presets = { "IBM Plex Sans": [], "Sarasa UI": [], "Spotify Default": [] };
+    let sarasaLoaded = false;
     const menus = groups.map(([id, label, fonts]) => {
       const key = `glassify:font:${id}`;
       const property = `--glass-font-${id}`;
+      const lyrics = id.startsWith("lyrics");
+      const names = Object.keys(fonts);
+      if (lyrics) names.unshift("Spotify Default");
       const stored = localStorage.getItem(key);
       const saved = previousNames[stored] ?? stored;
-      const selected = Object.hasOwn(fonts, saved) ? saved : "";
+      const selected = names.includes(saved) ? saved : "";
       const style = document.documentElement.style;
+      const plex = fonts === hans ? "IBM Plex Sans SC" : fonts === hant ? "IBM Plex Sans TC"
+        : fonts === japanese ? "IBM Plex Sans JP" : "IBM Plex Sans";
+      const sarasa = fonts === hans ? "Sarasa UI SC" : fonts === hant ? "Sarasa UI TC"
+        : fonts === japanese ? "Sarasa UI J" : "Sarasa UI";
       function apply(name) {
+        document.documentElement.toggleAttribute(`data-plex-${id}`, name === plex);
+        // Keep SC's Han glyphs out of the Latin slot so TC and J can win.
+        if (name === "Sarasa UI" && !sarasaLoaded) {
+          sarasaLoaded = true;
+          for (const [weight, cut] of [[200, "ExtraLight"], [300, "Light"], [400, "Regular"], [600, "SemiBold"], [700, "Bold"]]) {
+            document.fonts.add(new FontFace("Glassify Sarasa UI", `local("Sarasa-UI-SC-${cut}")`, {
+              weight: String(weight), unicodeRange: "U+0000-024F, U+1E00-1EFF, U+2000-206F",
+            }));
+          }
+        }
         if (id.startsWith("ui")) {
           if (name) uiOverrides.add(id);
           else uiOverrides.delete(id);
@@ -622,14 +642,16 @@
           document.fonts.add(new FontFace(alias, `local("${postscript}")`, { weight: "100 900" }));
           faces.delete(name);
         }
-        if (name) style.setProperty(property, fonts[name]);
+        if (name === "Spotify Default") style.setProperty(property, "var(--blackout-stock-body, system-ui)");
+        else if (name) style.setProperty(property, fonts[name]);
         else style.removeProperty(property);
-        if (id.startsWith("lyrics")) syncMiniTheme?.(property);
+        if (lyrics || id.startsWith("ui")) syncMiniTheme?.(property);
       }
       if (selected) apply(selected);
       let current;
-      const items = ["", ...Object.keys(fonts)].map((name) => {
-        const item = new Choice(name || "Reset to Default", selected === name, () => {
+      names.unshift("");
+      const items = names.map((name) => {
+        function select() {
           if (current === item) return;
           apply(name);
           if (name) localStorage.setItem(key, name);
@@ -637,14 +659,22 @@
           current.setState(false);
           item.setState(true);
           current = item;
-        });
+        }
+        const item = new Choice(name || "Reset to Default", selected === name, select);
+        if (name === plex) presets["IBM Plex Sans"].push(select);
+        if (name === sarasa) presets["Sarasa UI"].push(select);
+        if (name === (lyrics ? "Spotify Default" : "")) presets["Spotify Default"].push(select);
         if (selected === name) current = item;
         if (!name) item.divider = true;
         return item;
       });
       return new Branch(label, items);
     });
-    return new Branch("Fonts", menus);
+    const actions = Object.entries(presets).map(([label, choices]) => new Choice(`${label} · All Sections`, false, () => {
+      for (const select of choices) select();
+    }));
+    actions.at(-1).divider = true;
+    return new Branch("Fonts", [...actions, ...menus]);
   }
 
   // Only the local companion can open the settings file or use model credentials.
@@ -1820,6 +1850,10 @@
         overflow: hidden;
         text-overflow: ellipsis;
       }
+      :root[data-plex-ui] .glass-mini-caption, :root[data-sarasa-ui] .glass-mini-caption {
+        font-family: var(--glass-font-ui), var(--glass-font-ui-hans, "PingFang SC"),
+          var(--glass-font-ui-hant, "PingFang TC"), var(--glass-font-ui-ja, "Hiragino Sans"), sans-serif;
+      }
       .glass-mini-lyrics {
         top: 0;
         padding: 12px 6px 32px;
@@ -1833,6 +1867,12 @@
       }
       /* Keep the full line width when the window controls appear. */
       body:is(:hover, :has(:focus-visible)) .glass-mini-lyrics { padding-top: 34px }
+      :root[data-plex-lyrics] .glass-mini-lyrics:not([data-glass-lyric-script]),
+      :root[data-plex-lyrics-hans] .glass-mini-lyrics[data-glass-lyric-script="hans"],
+      :root[data-plex-lyrics-hant] .glass-mini-lyrics[data-glass-lyric-script="hant"],
+      :root[data-plex-lyrics-ja] .glass-mini-lyrics[data-glass-lyric-script="ja"] {
+        line-height: 1.1;
+      }
       .glass-mini-lyrics:empty { display: none }
       .glass-mini-volume { display: none }
       [data-glass-mini] > .glass-mini-volume {
@@ -1883,6 +1923,9 @@
         return;
       }
       copyProperty(root.style, font);
+      const flag = font.replace("--glass-font-", "data-plex-");
+      target.toggleAttribute(flag, root.hasAttribute(flag));
+      if (font === "--glass-font-ui") target.toggleAttribute("data-sarasa-ui", root.style.getPropertyValue(font) === '"Glassify Sarasa UI"');
       if (!root.style.getPropertyValue(font)) return;
       for (const face of document.fonts) {
         if (face.family.startsWith("Glassify ") && !doc.fonts.has(face)) doc.fonts.add(face);
@@ -1902,7 +1945,10 @@
       frame.append(style);
       syncMiniTheme = syncTheme;
       syncTheme();
-      for (const suffix of ["", "-hans", "-hant", "-ja"]) syncTheme(`--glass-font-lyrics${suffix}`);
+      for (const suffix of ["", "-hans", "-hant", "-ja"]) {
+        syncTheme(`--glass-font-lyrics${suffix}`);
+        syncTheme(`--glass-font-ui${suffix}`);
+      }
       const stopLyrics = miniLyrics(frame, art, player, tall);
       const stopVolume = watchSlot(document, ".Root__now-playing-bar", bar =>
         watchSlot(bar, '.main-nowPlayingBar-right [data-testid="volume-bar-toggle-mute-button"]',

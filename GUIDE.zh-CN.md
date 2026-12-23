@@ -24,6 +24,12 @@
 
 在 **Appearance → Fonts** 中选择使用区域，再选择字体。**Reset to Default** 只重置该区域。
 
+**All Sections** 一次替换全部十项字体选择，之后仍可单独修改各区域：
+
+- **IBM Plex Sans**：简中、繁中、日文分别用 SC、TC、JP。行距更紧凑，字号不变。
+- **Sarasa UI**：英文和数字使用 SC 的西文字形，简中、繁中、日文分别用 SC、TC、J。
+- **Spotify Default**：恢复 Spotify 界面和歌词字体。歌词分区的 **Reset to Default** 则恢复 Glassify 的歌词字体。
+
 - **Interface / Lyrics**：界面和歌词的英文、简体、繁体、日文可以分别设置。想让中日文字形风格接近，可以分别试用 Sarasa UI SC、TC、J。
 - **Album & Playlist Titles / Times & Track Numbers**：分别控制专辑与歌单大标题、时间与曲目序号。
 - 界面默认使用 Spotify 字体，按 Spotify 的语言标记选择对应字形。未标记的曲名继承界面语言，不扫描文字猜测语种。

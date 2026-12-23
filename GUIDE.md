@@ -24,6 +24,12 @@ Under **Appearance → Lyrics**, choose **Fullscreen Lyrics** or **Sidebar Lyric
 
 Select a section under **Appearance → Fonts**, then a font. **Reset to Default** resets just that section.
 
+**All Sections** replaces all ten selections. You can still change individual sections afterward.
+
+- **IBM Plex Sans** uses SC, TC and JP for regional text and tighter spacing without reducing font size.
+- **Sarasa UI** uses SC for Latin letters and numbers, and SC, TC and J for regional text.
+- **Spotify Default** restores Spotify's interface and lyrics fonts. In a lyrics section, **Reset to Default** instead restores Glassify's lyrics font.
+
 - **Interface / Lyrics** have independent settings for English, Simplified Chinese, Traditional Chinese and Japanese. For a consistent regional family, try Sarasa UI SC, TC and J.
 - **Album & Playlist Titles / Times & Track Numbers** control headings and numeric labels separately.
 - The interface defaults to Spotify’s fonts. Language overrides follow Spotify’s language tags. Untagged titles inherit the interface language rather than triggering text detection.
